@@ -205,29 +205,44 @@ prueba la mide sin modificar el valor de 12 / 8.
 ## 6. Resultado del código
 
 Ejecución: `freecadcmd` con freecad.vdo fijado a este worktree, HOME aislado (ver sección 7).
-Cifras medidas: 8 pruebas, 5 OK, 3 FALLO. Los valores esperados de las secciones 1 a 5 no se han modificado.
+Cifras medidas antes de la corrección (HEAD 199879b): 8 pruebas, 5 OK, 3 FALLO.
+Tras la corrección de D1 (f6147a2, código): 8 pruebas, 6 OK, 2 FALLO (D2). Los valores esperados de las
+secciones 1 a 5 no se han modificado.
+
+Estado actualizado (en la rama `fix/muebles-d1-d2`):
+- D1: CORREGIDO en código (f6147a2). Oráculos que fijaban el valor anterior: pendientes de aprobación humana.
+- D2: ABIERTO. Decisión de producto pendiente; no se corrige (ver su subsección).
 
 | Mueble | Comprobación | A mano | Código | Estado |
 |---|---|---|---|---|
 | A | Lista de corte COCO + cajón (11 piezas) | 11 piezas, dimensiones de la sección 2 | igual | OK |
 | A | Hoja de puerta (594 x 546 x 18, origen x 3, z 171) | 594 x 546 x 18 | igual | OK |
 | A | Caja del cajón: origen x 42,5, z 18 | 42,5 ; 18 | igual | OK |
-| A | Fachada del cajón: z mínima relativa al fondo de la caja | 2,0 | 0,0 | FALLO (D1) |
-| A | Lista de corte incluye la hoja de puerta (12 piezas) | 12 | 11 | FALLO (D2) |
+| A | Fachada del cajón: z mínima relativa al fondo de la caja | 2,0 | 2,0 tras corrección (antes 0,0) | OK (D1 corregida, f6147a2) |
+| A | Lista de corte incluye la hoja de puerta (12 piezas) | 12 | 11 | FALLO (D2, abierto) |
 | B | Lista de corte COCO + estantes (7 piezas) | 7 piezas, sección 3 | igual | OK |
 | B | Hoja de puerta (594 x 714 x 18, origen 3, 3) | 594 x 714 x 18 | igual | OK |
-| B | Lista de corte incluye la hoja de puerta (8 piezas) | 8 | 7 | FALLO (D2) |
+| B | Lista de corte incluye la hoja de puerta (8 piezas) | 8 | 7 | FALLO (D2, abierto) |
 | C | Lista de corte COCO + zócalo (9 piezas) | 9 piezas, sección 4 | igual | OK |
 
 ### Discrepancia D1: fachada del cajón sin holgura inferior
 
 - Esperado a mano: fachada de z 2 a 148 respecto al fondo de la caja (holgura inferior 2, sección 2.5).
 - Medido (probe sobre `make_cajon`, 150 de frente): fachada z 0 a 146; laterales z 0 a 90.
-- Causa (por lectura del código, no verificada con un cambio): `core/cajon_calculo_bloques.py`,
-  `_posiciones`, fija `"fachada"["z"] = 0.0`. La holgura inferior sí reduce la altura
-  (`_fachada_base`: 150 - 2 - 2 = 146), pero no desplaza la fachada. Resultado: la fachada queda sin
-  holgura inferior y con 4 mm de holgura superior.
-- Estado: registrada, sin corregir. No está en el registro QA-* del plan.
+- Causa (confirmada): `freecad/vdo/core/cajon_calculo_bloques.py`, `_posiciones`, fijaba
+  `"fachada"["z"] = 0.0` (línea 238 antes del cambio). La holgura inferior reducía la altura
+  (`_fachada_base`: 150 - 2 - 2 = 146) pero no desplazaba la fachada. Los demás sólidos (laterales,
+  caja, piso) no dependen de esa posición; la fachada solo se mueve en z.
+- Corrección (f6147a2, rama `fix/muebles-d1-d2`): `_posiciones` recibe `holg_inf` y fija
+  `"z": holg_inf`; `core/cajon_calculo.py` lo pasa en la llamada. Resultado: fachada z 2 a 148. Prueba
+  `test_a_cajon_posicion_y_fachada` en verde.
+- Oráculos que fijan el valor anterior (z = 0), pendientes de aprobación humana (P-05; no se han
+  reemplazado): `tests/fixtures/cajon_*.json` (8 snapshots) y `tests/golden/cajon_despiece.json` (3
+  entradas). En todos los casos el único campo que cambia es `posiciones/fachada/z` (0 a 2). Parches
+  preparados fuera del repo: `/tmp/vdo_plan/fase3/d1d2/oraculos_D1_pendiente_aprobacion.patch`
+  (snapshots) y `/tmp/vdo_plan/fase3/d1d2/golden_D1_pendiente_aprobacion.patch` (golden).
+- Estado: CORREGIDO en código; integración en `minimalismo-ui` pendiente de la aprobación de los
+  oráculos. No está en el registro QA-* del plan.
 
 ### Discrepancia D2: la hoja de puerta no entra en la lista de corte
 
@@ -235,9 +250,21 @@ Cifras medidas: 8 pruebas, 5 OK, 3 FALLO. Los valores esperados de las secciones
 - Medido: 11 y 7. Probe: `PuertaFeature` no define `VDO_Tipo` ni `VDO_Paneles_JSON`
   (`hasattr` = False para ambos). `cad/lista_corte.py::_piezas_todo` solo recoge objetos con
   `VDO_Tipo` "panel" o "contenedor".
-- Pregunta abierta para el usuario: ¿la hoja debe despiezarse como melamina, o es intencional que
-  no entre en la lista de corte (por ejemplo, si se compra o se despieza aparte)?
-- Estado: registrada, sin corregir. No está en el registro QA-* del plan.
+- Evidencia (no se corrige; ver estado):
+  - `cad/puerta.py` (`PuertaFeature`) no tiene `VDO_Tipo`, `VDO_Paneles_JSON` ni `VDO_Material_Ref`.
+    La lista de corte exige esas propiedades y toma el material de cada pieza de `material_ref`
+    (`cad/lista_corte.py`, `_piezas_todo`).
+  - `core/puerta_despiece.py` solo calcula las dimensiones de la hoja (`calcular_dimensiones_batiente`
+    devuelve W, H, montaje, holgura y solape). No genera piezas con largo, ancho, espesor, cantos ni
+    material, que es lo que necesita la lista.
+  - Historial de todas las ramas (`git log --all -S`): `cad/puerta.py` nunca ha tenido `VDO_Tipo` ni
+    `VDO_Paneles_JSON`. La omisión no es una regresión.
+  - La docstring de `extraer_piezas_del_documento` declara el filtro ("Excluye: muros, paneles BIM,
+    otros objetos"). No hay ninguna decisión registrada en `docs/` sobre la hoja.
+- Estado: ABIERTO. Decisión del usuario: si la hoja es melamina del mueble (entonces hay que definir
+  su material, cantos y cómo se despieza; es un cambio de producto, no de cálculo) o si se compra o se
+  despieza aparte (entonces la prueba se ajusta a esa decisión). No se ha añadido a la lista de corte.
+  No está en el registro QA-* del plan.
 
 ### Incidencia de construcción de la prueba (no es discrepancia del código)
 
