@@ -1,7 +1,7 @@
 # Herramientas de auditoría
 
 Métricas reproducibles para comparar el estado del código antes y después de cada fase
-del plan (`docs/PLAN_REFACTOR_VDO.md`).
+del plan (`docs/archivo/PLAN_REFACTOR_VDO.md`).
 
 - `ast_scan.py <carpeta>`: archivos más grandes, funciones de más de 120 líneas.
 - `clones.py <carpeta>`: grupos de funciones con cuerpo AST idéntico.

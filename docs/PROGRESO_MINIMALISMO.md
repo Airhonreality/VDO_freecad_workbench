@@ -412,7 +412,7 @@ Estado de cada decisión de `DECISIONES_DELEGADAS.md` (fuente vigente; `PENDIENT
 
 Archivado en `docs/archivo/` con `git mv` (no se borró nada): `ARQUITECTURA_anterior.md`, `GLOSARIO_anterior.md`, `DEUDA_TECNICA_VDO_anterior.md`, `PLAN_MAESTRO_VDO.md`, `PLAN_CORRECCIONES_F19.md`.
 
-**Pendiente del paso 5 (MN-13):** siguen en `docs/` los planes y registros anteriores (`PLAN_REFACTOR_VDO.md`, `PROGRESO_REFACTOR.md`, `PROGRESO_VDO.md`, `PROGRESO_VDO.yaml`, `REVISION_ARQUITECTURA_CAPAS.md`, `CONTEXTO_TECNICO_VDO.md`, `INVENTARIO_APP_M5.md`, `MANIFIESTO_DISENO_INTERFAZ_VDO.md`) y los ADR `ADR-000`, `001`, `004` y `005`. Es decisión humana (`docs/PENDIENTES_HUMANO.md`, punto 7).
+**Pendiente del paso 5 (MN-13):** siguen en `docs/` los planes y registros anteriores (`PLAN_REFACTOR_VDO.md`, `PROGRESO_REFACTOR.md`, `PROGRESO_VDO.md`, `PROGRESO_VDO.yaml`, `REVISION_ARQUITECTURA_CAPAS.md`, `CONTEXTO_TECNICO_VDO.md`, `INVENTARIO_APP_M5.md`, `MANIFIESTO_DISENO_INTERFAZ_VDO.md`) y los ADR `ADR-000`, `001`, `004` y `005`. Es decisión humana (`docs/PENDIENTES_HUMANO.md`, punto 7). *Nota F5 (2026-12-27):* esos ficheros (salvo `MANIFIESTO_DISENO_INTERFAZ_VDO.md` y los ADR) están ahora en `docs/archivo/`; la lista describe el estado en M11.
 
 ### Decisiones del asistente en M11 (revertibles con `git revert`)
 

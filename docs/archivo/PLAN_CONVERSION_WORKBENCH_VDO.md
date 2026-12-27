@@ -1,6 +1,6 @@
 # Plan de conversión de VDO a Workbench de FreeCAD (versión 4)
 
-> Versión 4 (y sesión 5, ver sección 6 Fase 6 y `docs/REVISION_ARQUITECTURA_CAPAS.md`): refleja la ejecución de la sesión 4 (2026-11-01/02). Las versiones 1–3 se
+> Versión 4 (y sesión 5, ver sección 6 Fase 6 y `docs/archivo/REVISION_ARQUITECTURA_CAPAS.md`): refleja la ejecución de la sesión 4 (2026-11-01/02). Las versiones 1–3 se
 > resumen en la sección 11. **Fuente única de decisiones: sección 7.**
 >
 > **Estado:** Fases 0–5 ejecutadas. Fases 6 y 7 no ejecutadas (motivo en la sección 6, Fases 6 y 7).
@@ -141,7 +141,7 @@ Cada fase termina con una compuerta. Estado: **Hecho** / **Parcial** / **No ejec
 |---|---|
 | Retirar `node_modules/` del índice y añadirlo a `.gitignore` | **Hecho** (sin commit) |
 | Runner único `tools/run_tests.py` (modo puro y modo FreeCAD) | **Hecho** |
-| Matriz de mapeo con `ast` (`tools/matriz_mapeo.py` → `docs/MATRIZ_MAPEO.md`) | **Hecho** (histórica: lee `Macro/`, ya retirado) |
+| Matriz de mapeo con `ast` (`tools/matriz_mapeo.py` → `docs/archivo/MATRIZ_MAPEO.md`) | **Hecho** (histórica: lee `Macro/`, ya retirado) |
 | Línea base de tests (`docs/BASELINE_TESTS_*.txt`, generada desde `HEAD` antes de migrar) | **Hecho** |
 | Investigar avisos de iconos | **Hecho**: causa en `user.cfg` (ver 8.6, D13) |
 
@@ -228,7 +228,7 @@ Excluidos del paquete en esta fase, retirados en la Fase 3: `vdo_clone`, `vdo_in
 H16 verificada. Se implementa la Opción C: VDO sigue siendo autónomo y añade «Nuevo proyecto VDO»
 al menú Archivo cuando BIM está activo (`freecad/vdo/ui/vdo_bim_bridge.py`, API
 `Gui.addWorkbenchManipulator`, la misma que usa BIM). Sin dependencia en `package.xml` (D21).
-**Verificación en GUI pendiente** (ver `docs/REVISION_ARQUITECTURA_CAPAS.md`, sección 7.4).
+**Verificación en GUI pendiente** (ver `docs/archivo/REVISION_ARQUITECTURA_CAPAS.md`, sección 7.4).
 
 ### Fase 7 — Renombrar símbolos al namespace limpio — **No ejecutada**
 
@@ -266,7 +266,7 @@ Estado: **Cerrada** = decidida y aplicada. **Requiere tu acción** = no la puede
 | D21 | Integración BIM por manipulador (Opción C), sin `<depend>BIM</depend>` | **Cerrada** | VDO debe funcionar sin BIM; el manipulador se degrada en silencio (sesión 5) |
 | D22 | Tarjeta literal en la página de inicio: **no** se implementa | **Cerrada** | Las tarjetas de inicio de FreeCAD están codificadas en C++ (`StartGui.so`); se sustituye por la entrada del menú Archivo de BIM y `VDO_AbrirVDO` |
 | D23 | Registro de comandos al cargar la GUI, no en `Initialize()` | **Cerrada** | BIM monta sus menús al activarse; los comandos deben existir antes |
-| D24 | El motor no importa `ui/`: las piezas de interfaz se piden por clave al registro (`core/vdo_ui_registry.py`); los ViewProviders pasan a `ui/vdo_view_providers.py` | **Cerrada** | Dependencia circular core↔ui (`docs/REVISION_ARQUITECTURA_CAPAS.md`, 3.1) |
+| D24 | El motor no importa `ui/`: las piezas de interfaz se piden por clave al registro (`core/vdo_ui_registry.py`); los ViewProviders pasan a `ui/vdo_view_providers.py` | **Cerrada** | Dependencia circular core↔ui (`docs/archivo/REVISION_ARQUITECTURA_CAPAS.md`, 3.1) |
 | D25 | Canónico del Inspector: `ui/vdo_inspector_dock.obtener_o_crear_dock_inspector`; eliminada la copia legacy | **Cerrada** | C11 |
 | D26 | No renombrar símbolos ni módulos (Fase 7 no ejecutada) | **Cerrada** | Los `.FCStd` guardan rutas de proxies Python; renombrar rompe documentos existentes |
 | D27 | Pruebas: aislamiento estático de GUI; mocks de FreeCAD solo en modo puro; `FreeCAD.__spec__` lo define el runner | **Cerrada** | Causa de los 19 fallos preexistentes (contaminación del proceso) |

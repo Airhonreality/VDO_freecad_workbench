@@ -1,4 +1,4 @@
-"""Regla de capas (docs/REVISION_ARQUITECTURA_CAPAS.md, sección 1). Corre en modo puro.
+"""Regla de capas (docs/archivo/REVISION_ARQUITECTURA_CAPAS.md, sección 1). Corre en modo puro.
 
 El motor (freecad/vdo/core/) no puede importar la interfaz ni FreeCADGui/Qt, ni a nivel de
 módulo ni dentro de funciones. La interfaz depende del motor, nunca al revés.

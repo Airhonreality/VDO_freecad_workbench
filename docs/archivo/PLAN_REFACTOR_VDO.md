@@ -4,7 +4,7 @@
 
 Documento ejecutable por un agente. Las decisiones de la sección 2 están **cerradas**: no se
 rediscuten durante la ejecución. Si una decisión resulta imposible de cumplir, se registra en
-`docs/PROGRESO_REFACTOR.md` con la evidencia y se propone una alternativa, sin cambiarla en silencio.
+`docs/archivo/PROGRESO_REFACTOR.md` con la evidencia y se propone una alternativa, sin cambiarla en silencio.
 
 Origen: auditoría de arquitectura y calidad (ver sección 3 para la línea base medida).
 
@@ -32,7 +32,7 @@ Origen: auditoría de arquitectura y calidad (ver sección 3 para la línea base
    revertir esa fase (`git reset --hard` de la rama de la fase, nunca sobre `main` ni sobre
    ramas previas) y registrar el motivo en el progreso. Pasar a la siguiente fase solo si no
    depende de la rota.
-8. **Registro.** Tras cada fase, añadir una entrada en `docs/PROGRESO_REFACTOR.md` (plantilla en §5).
+8. **Registro.** Tras cada fase, añadir una entrada en `docs/archivo/PROGRESO_REFACTOR.md` (plantilla en §5).
 9. **Alcance.** Solo lo que dice la fase. No añadir funcionalidad, no renombrar fuera de lo indicado,
    no reformatear archivos que la fase no toca.
 10. **Antes de borrar:** comprobar importadores con grep (`grep -rn "nombre" freecad tests tools`)
@@ -243,7 +243,7 @@ Aceptación:
 **Objetivo:** dejar el estado documentado y medido para la revisión final.
 
 Pasos:
-1. Recalcular toda la tabla de §3 y registrar "antes / después" en `docs/PROGRESO_REFACTOR.md`.
+1. Recalcular toda la tabla de §3 y registrar "antes / después" en `docs/archivo/PROGRESO_REFACTOR.md`.
 2. Crear `docs/ARQUITECTURA.md`: capas (core / ui / commands / qt_compat), reglas (D-02 a D-19), cómo añadir un módulo, cómo correr tests. Marcar como reemplazo de los documentos archivados.
 3. Actualizar `docs/DEUDA_TECNICA_VDO.md` marcando lo resuelto y lo que queda fuera (D-23, D-24 resto, D-19).
 4. Resumen de la reducción de líneas real (`git diff --stat` de la rama contra `refactor/estabilizar-migracion`).
@@ -252,7 +252,7 @@ Aceptación: todas las métricas de §3 medidas de nuevo y registradas; document
 
 ---
 
-## 5. Plantilla de progreso (`docs/PROGRESO_REFACTOR.md`)
+## 5. Plantilla de progreso (`docs/archivo/PROGRESO_REFACTOR.md`)
 
 Crear este archivo en F1 con la cabecera. Por fase:
 
@@ -286,7 +286,7 @@ Crear este archivo en F1 con la cabecera. Por fase:
 
 Al terminar todas las fases, el agente deja:
 - Las ramas `refactor/f1-…` a `refactor/f9-…` con sus commits.
-- `docs/PROGRESO_REFACTOR.md` completo.
+- `docs/archivo/PROGRESO_REFACTOR.md` completo.
 - La tabla de §3 con valores finales.
 - Una lista de lo que requiere verificación visual o en FreeCAD con GUI.
 

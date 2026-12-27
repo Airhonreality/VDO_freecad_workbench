@@ -4,7 +4,7 @@ Sustituido por docs/PLAN_MINIMALISMO_VDO.md
 
 # Plan maestro VDO — de 5,5 a 10/10
 
-**Estado:** vinculante. Sustituye a `docs/PLAN_REFACTOR_VDO.md` (F1–F9) y al plan de costuras (P0–P9 de la conversación). Lo que ya está hecho en esos planes se incorpora aquí como punto de partida, no se repite como trabajo.
+**Estado:** vinculante. Sustituye a `docs/archivo/PLAN_REFACTOR_VDO.md` (F1–F9) y al plan de costuras (P0–P9 de la conversación). Lo que ya está hecho en esos planes se incorpora aquí como punto de partida, no se repite como trabajo.
 
 **Objetivo:** que una auditoría independiente de arquitectura y calidad, hecha sobre el código final, dé **10/10** según la rúbrica de §2. No quedan trabajos a medias ni deuda técnica sin decisión registrada. Si algo no se puede cerrar, el plan dice cómo se mide y quién lo cierra.
 
@@ -20,7 +20,7 @@ Sustituido por docs/PLAN_MINIMALISMO_VDO.md
 4. **Paridad numérica:** ninguna fase cambia cifras de piezas, BOM, costos, cortes ni geometría. La única excepción autorizada es el color de acento de F12 (decisión M-12), y se verifica visualmente contra la línea base de F0.
 5. **Golden masters primero:** ninguna función de dominio se modifica sin que antes exista un golden test que fije su salida (F2 lo construye para todos los módulos).
 6. **Pruebas en tres niveles** (§5). Un criterio “verde” solo cuenta si se ejecutó en el nivel que lo exige.
-7. **Registro obligatorio:** `docs/PROGRESO_REFACTOR.md` se actualiza al cerrar cada fase con cifras medidas (salida de `tools/auditoria/verificar.py`), no con estimaciones. Las cifras de `PROGRESO_REFACTOR.md` que contradicen el código se corrigen en F0.
+7. **Registro obligatorio:** `docs/archivo/PROGRESO_REFACTOR.md` se actualiza al cerrar cada fase con cifras medidas (salida de `tools/auditoria/verificar.py`), no con estimaciones. Las cifras de `PROGRESO_REFACTOR.md` que contradicen el código se corrigen en F0.
 8. **Criterio de parada:** si una fase rompe un golden test o un criterio y no se arregla en el mismo intento, se revierte esa fase con `git reset` **solo en la rama de la fase**, nunca en `refactor/vdo-10` ya etiquetada. Se registra el motivo.
 9. **Sin alcance nuevo:** no se añaden funciones de producto, fórmulas nuevas ni cambios de UX que no estén aquí.
 10. **Cero excepciones de proceso:** si una decisión de §3 parece errónea, se documenta como `ADR` en `docs/adr/` con la evidencia, y se aplica la decisión tal como está hasta que un humano la cambie.
@@ -129,7 +129,7 @@ Orden por dependencias. Cada fase lista: **objetivo**, **pasos**, **salida** (cr
 Pasos:
 1. Crear `refactor/vdo-10` desde `23c3781`.
 2. Etiquetar (las etiquetas describen el historial; no reescriben nada). Orden real del historial, de más antiguo a más reciente: `83023ca` (F1), `99ae898` (F2), `f033f93` (F3), `e652ce1` (F4), `2e048f1` (F5, snapshots), `c7b0a65` (F5, docs), `23d69a9` (F6 **y** F7 juntos: el commit contiene `vdo_form_builder.py`, la migración de `vdo_zocalo_task.py` y la fusión de `vdo_reengrose_solids`), `4ac90bd` (F9, docs), `23c3781` (F8, código). Etiquetas: `vdo10-f1` → `83023ca`; `vdo10-f2` → `99ae898`; `vdo10-f3` → `f033f93`; `vdo10-f4` → `e652ce1`; `vdo10-f5` → `c7b0a65`; `vdo10-f6` y `vdo10-f7` → `23d69a9` (con nota de mezcla en `PROGRESO_REFACTOR.md`); `vdo10-f9` → `4ac90bd`; `vdo10-f8` → `23c3781`. Nota: F9 (docs) queda antes que F8 (código) en el historial; se registra así para no reordenar.
-3. Crear entorno local `.venv/` (añadir a `.gitignore`) con `ruff` y `mypy`. Registrar versiones en `docs/PROGRESO_REFACTOR.md`.
+3. Crear entorno local `.venv/` (añadir a `.gitignore`) con `ruff` y `mypy`. Registrar versiones en `docs/archivo/PROGRESO_REFACTOR.md`.
 4. Crear `tools/auditoria/verificar.py`: ejecuta cada métrica de §2 y devuelve código ≠ 0 si no se cumple. Incluye los scripts existentes y los nuevos de F9 y F13 (`handlers.py`, `defs_no_usadas.py`).
 5. **Gate de FreeCAD (nativo, pacman):** el usuario lo instala él mismo. Comprobar, en este orden: (a) `pacman -Q freecad` devuelve una versión **1.x**; (b) `command -v freecadcmd` (en Arch el binario de consola puede llamarse `freecadcmd` o `freecad-cli`; registrar cuál existe); (c) `freecadcmd --version` responde. Registrar en `PROGRESO_REFACTOR.md`: versión exacta, ruta del binario y versión del Python embebido (`freecadcmd -c "import sys;print(sys.version)"`). **Si el paquete aún no aparece, F0 se detiene aquí y se pregunta al usuario; no se asume que está instalado.** Sin FreeCAD, F3–F17 solo cierran el nivel 1 y F17 queda bloqueada. El nivel 1 sí puede avanzar mientras tanto.
 6. Capturar línea base en `docs/metricas/base.json` (salida de `verificar.py --json`).
@@ -336,7 +336,7 @@ Riesgo: alto para `coco_unified`. Es el panel más grande; se migra al final de 
 
 Pasos:
 1. Crear `core/errores.py` (M-13).
-2. Clasificar los 65 `except … pass` por sitio (tabla en `docs/PROGRESO_REFACTOR.md`):
+2. Clasificar los 65 `except … pass` por sitio (tabla en `docs/archivo/PROGRESO_REFACTOR.md`):
    - si el error es esperado (p. ej. `KeyError` al buscar una opción opcional): reemplazar por consulta explícita (`dict.get`, comprobación previa) y eliminar el `try`;
    - si es un fallo real: propagar como error tipado o registrar con `app/registro.py` y devolver un resultado explícito;
    - prohibido dejar `pass`.
@@ -479,7 +479,7 @@ Pasos:
 2. `docs/adr/ADR-001` … uno por decisión M-01…M-24 con contexto, decisión, consecuencias y referencia al commit/etiqueta.
 3. `docs/DEUDA_TECNICA.md`: solo ítems con dueño y fecha; si no hay ninguno abierto, el documento lo dice explícitamente.
 4. `docs/GLOSARIO.md` (desde `vdo_diccionario_semantico.md`); los términos de código coinciden con el glosario (test de nombres en `tests/test_docs.py`: cada `[[enlace]]` y cada término de `GLOSARIO` aparece en código o se marca como término de usuario).
-5. `docs/PROGRESO_REFACTOR.md`: entrada final por fase con cifras de `verificar.py`.
+5. `docs/archivo/PROGRESO_REFACTOR.md`: entrada final por fase con cifras de `verificar.py`.
 6. `CHANGELOG.md` con `2.0.0`.
 7. Eliminar duplicados de `docs/` (ya archivados en F1–F9; se verifica).
 

@@ -7,7 +7,7 @@
 
 ---
 
-## 🏗️ Refactorización VDO (fases F1–F8, `docs/PLAN_REFACTOR_VDO.md`)
+## 🏗️ Refactorización VDO (fases F1–F8, `docs/archivo/PLAN_REFACTOR_VDO.md`)
 
 La refactorización ejecutó las fases F1–F8 del plan de refactorización.
 Ítems resueltos por ella:

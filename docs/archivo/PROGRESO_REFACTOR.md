@@ -19,7 +19,7 @@ son medidas con `tools/auditoria/verificar.py`, no estimaciones.
      - `command -v freecadcmd` → `/usr/bin/freecadcmd`
      - `freecadcmd --version` → `FreeCAD 1.1.4 Revision: 45040 (Git)`
      - `freecadcmd -c "import sys; print(sys.version)"` → `3.14.9` (Python embebido)
-     Registrado en `docs/PROGRESO_REFACTOR.md`.
+     Registrado en `docs/archivo/PROGRESO_REFACTOR.md`.
   6. Línea base capturada en `docs/metricas/base.json` (salida de `verificar.py --json`).
   7. `PROGRESO_REFACTOR.md` corregido: cifras reales de §1 (ver tabla a continuación), secciones F6 y F8 añadidas, rama F9 descrita como inexistente, cifras falsas marcadas como corregidas.
   8. Creado `docs/adr/` con `ADR-000-indice.md` que lista M-01…M-24.

@@ -19,7 +19,7 @@ Sustituido por docs/PLAN_MINIMALISMO_VDO.md
 5. **Un commit por subfase**, en `refactor/vdo-10`. Mensaje en español, terminado en `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Sin push. Sin merge a `main`.
 6. **Criterio de parada:** si una subfase rompe un criterio ya cumplido, se revierte esa subfase (sin tocar commits anteriores) y se registra el motivo.
 7. **Entorno:** FreeCAD 1.1.4 nativo (`/usr/bin/freecadcmd`). El paquete se enlaza desde `~/.local/share/FreeCAD/Mod/VDO` → repo. **No cambiar ese enlace** salvo que la subfase lo indique explícitamente, y en ese caso restaurarlo al terminar (verificar con `readlink`).
-8. **Registro:** cada subfase deja entrada en `docs/PROGRESO_REFACTOR.md` con cifras de los comandos de §5, pegadas como salida real.
+8. **Registro:** cada subfase deja entrada en `docs/archivo/PROGRESO_REFACTOR.md` con cifras de los comandos de §5, pegadas como salida real.
 
 ---
 
@@ -308,7 +308,7 @@ Riesgo: alto por dependencia de sesión gráfica.
 Pasos:
 1. `docs/adr/`: ADR-001…ADR-024, uno por decisión M-01…M-24, más ADR-025…ADR-030 para F19-D1…F19-D14 agrupadas. Cada uno: contexto, decisión, consecuencias, referencia a commit.
 2. `docs/DEUDA_TECNICA.md`: reescrito. Cada ítem con responsable (F19-D13) y fecha. Ítems actuales a incluir mientras existan. Si al cierre no queda ninguno, el documento lo dice.
-3. `docs/PROGRESO_REFACTOR.md`: reescrito con una sección por fase real (F0…F19), con cifras pegadas de los comandos. Sin títulos incorrectos. Sin cifras que `verificar.py` contradiga.
+3. `docs/archivo/PROGRESO_REFACTOR.md`: reescrito con una sección por fase real (F0…F19), con cifras pegadas de los comandos. Sin títulos incorrectos. Sin cifras que `verificar.py` contradiga.
 4. `docs/ARQUITECTURA.md`: describe las capas reales y las reglas de `test_arquitectura.py`. Lista de módulos actualizada.
 5. `docs/metricas/final.json` regenerado al final de F19 (no antes).
 6. `CHANGELOG.md`: entrada 2.0.0 (M-23) — pendiente de aprobación del usuario; mientras tanto, entrada en "Sin publicar".
@@ -329,7 +329,7 @@ Pasos:
 5. Revisión por checklist R1–R14 con evidencia por criterio.
 6. Etiqueta `vdo10-f19` sobre el commit de cierre. **No mover `vdo10-final`.**
 
-Salida: informe de cierre en `docs/PROGRESO_REFACTOR.md` con cada criterio marcado. Si alguno no cumple, F19 no se cierra y se dice cuál.
+Salida: informe de cierre en `docs/archivo/PROGRESO_REFACTOR.md` con cada criterio marcado. Si alguno no cumple, F19 no se cierra y se dice cuál.
 
 ---
 

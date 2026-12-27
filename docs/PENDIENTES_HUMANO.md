@@ -46,7 +46,7 @@ Ninguna decisión de esta lista está tomada. El merge de la rama no se ha hecho
 
 ### 7 (nuevo). Planes y ADR anteriores que siguen en `docs/`
 
-- **Hecho:** MN-13 pedía archivar los planes anteriores. Se archivaron `PLAN_MAESTRO_VDO.md` y `PLAN_CORRECCIONES_F19.md`. **Siguen en `docs/`:** `PLAN_REFACTOR_VDO.md`, `PROGRESO_REFACTOR.md`, `PROGRESO_VDO.md`, `PROGRESO_VDO.yaml`, `REVISION_ARQUITECTURA_CAPAS.md`, `CONTEXTO_TECNICO_VDO.md`, `INVENTARIO_APP_M5.md`, `MANIFIESTO_DISENO_INTERFAZ_VDO.md` y los ADR `ADR-000`, `ADR-001`, `ADR-004` y `ADR-005`.
+- **Hecho:** MN-13 pedía archivar los planes anteriores. Se archivaron `PLAN_MAESTRO_VDO.md` y `PLAN_CORRECCIONES_F19.md`. **Siguen en `docs/`:** `PLAN_REFACTOR_VDO.md`, `PROGRESO_REFACTOR.md`, `PROGRESO_VDO.md`, `PROGRESO_VDO.yaml`, `REVISION_ARQUITECTURA_CAPAS.md`, `CONTEXTO_TECNICO_VDO.md`, `INVENTARIO_APP_M5.md`, `MANIFIESTO_DISENO_INTERFAZ_VDO.md` y los ADR `ADR-000`, `ADR-001`, `ADR-004` y `ADR-005`. *Nota F5 (2026-12-27):* los ocho de esa lista marcados como superados (`PLAN_REFACTOR_VDO.md`, `PROGRESO_REFACTOR.md`, `PROGRESO_VDO.md`, `PROGRESO_VDO.yaml`, `REVISION_ARQUITECTURA_CAPAS.md`, `CONTEXTO_TECNICO_VDO.md`, `INVENTARIO_APP_M5.md` y `MATRIZ_MAPEO.md`) están ahora en `docs/archivo/`.
 - **Qué decidir:** si se archivan también (MN-13 lo pide para los planes), y si los ADR anteriores se archivan o se borran. MN-11 los descarta.
 
 ---
