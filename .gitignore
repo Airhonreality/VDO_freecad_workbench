@@ -18,6 +18,9 @@ node_modules/
 # Distribución generada (tools/build_zip.py); no se versiona
 dist/
 
+# Artefactos de tools/vdo_verify.py (informe.json, capturas, demo guardada); no se versionan
+.verif/
+
 # Métricas generadas por verificar.py (se versionan explícitamente: base.json, final.json)
 # docs/metricas/*.tmp.json  (temporales, no se versionan)
 
