@@ -225,6 +225,9 @@ class ColocadorModulo:
             return
         self._finalizado = True
         self._quitar_callbacks()
+        # Un clic puede colocar sin haber recibido antes un movimiento (fallback Coin3D):
+        # el módulo se muestra siempre al quedar colocado (defecto QA GUI).
+        self._mostrar()
         self._status("")
         if self.on_done:
             self.on_done()
