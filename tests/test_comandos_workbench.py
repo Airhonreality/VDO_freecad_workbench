@@ -40,7 +40,10 @@ class SinExecTests(unittest.TestCase):
 _HIJO = r"""
 import os, sys
 raiz = {raiz!r}
+sys.path.insert(0, raiz)
 import FreeCAD as App
+from tests.soporte.freecad_repo import fijar_paquete_freecad
+fijar_paquete_freecad(raiz)
 from freecad.vdo import commands as C
 import json
 out = {{}}

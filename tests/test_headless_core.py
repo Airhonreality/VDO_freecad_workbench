@@ -27,7 +27,10 @@ def _freecad_real_en_hijo():
 _SCRIPT_HIJO = r"""
 import importlib, json, os, sys
 raiz = {raiz!r}
+sys.path.insert(0, raiz)
 import FreeCAD  # arranque real del binario: parte de lo que se mide
+from tests.soporte.freecad_repo import fijar_paquete_freecad
+fijar_paquete_freecad(raiz)
 antes = set(sys.modules)
 carpeta = os.path.join(raiz, "freecad", "vdo", "core")
 for f in sorted(os.listdir(carpeta)):

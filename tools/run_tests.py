@@ -8,12 +8,32 @@ Modo puro:      VDO_TEST_DIR=tests VDO_TEST_OUT=out.txt python3 tools/run_tests.
 Modo FreeCAD:   VDO_TEST_DIR=tests VDO_TEST_OUT=out.txt freecadcmd tools/run_tests.py
   (con flatpak: flatpak run --command=freecadcmd org.freecad.FreeCAD tools/run_tests.py)
 
-Sale con código 0 aunque haya fallos: el resultado va al fichero de salida y al resumen.
+Códigos de salida:
+  0  todos los tests OK o SKIP
+  1  hay FALLO, ERROR o NO_EJECUTADO, o una excepción escapó de la suite
+  2  configuración inválida (falta una variable, VDO_TEST_DIR/VDO_TEST_OUT no válidos)
+
+Aislamiento: el runner fija freecad.__path__ al repo que ejecuta y los hijos lo fijan con
+tests/soporte/freecad_repo.py. NO aísla HOME: FreeCAD lee ~/.config/FreeCAD y
+~/.local/share/FreeCAD al arrancar, antes de que este script se ejecute. Para no tocar el
+perfil del usuario, lanzar con HOME apuntando a un directorio temporal.
 """
 
 import os
 import sys
 import unittest
+
+
+def _forzar_utf8():
+    """Salida en UTF-8 aunque el entorno no lo pida (LANG, PYTHONIOENCODING).
+
+    Sin esto, los mensajes con tildes fallan con UnicodeEncodeError en entornos sin UTF-8.
+    """
+    for flujo in (sys.stdout, sys.stderr):
+        try:
+            flujo.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
 
 class _Registro(unittest.TestResult):
@@ -43,9 +63,18 @@ def _problema_salida(salida):
 
 
 def main():
+    _forzar_utf8()
+    faltan = [v for v in ("VDO_TEST_DIR", "VDO_TEST_OUT") if not os.environ.get(v)]
+    if faltan:
+        print("Falta variable de entorno obligatoria: " + ", ".join(faltan)
+              + ". Ver la cabecera de tools/run_tests.py.", file=sys.stderr)
+        return 2
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     directorio = os.path.join(raiz, os.environ["VDO_TEST_DIR"])
     salida = os.path.join(raiz, os.environ["VDO_TEST_OUT"])
+    if not os.path.isdir(directorio):
+        print(f"VDO_TEST_DIR inválido ({directorio}): no es un directorio", file=sys.stderr)
+        return 2
     problema = _problema_salida(salida)
     if problema:
         print(f"VDO_TEST_OUT inválido ({salida}): {problema}", file=sys.stderr)
@@ -53,10 +82,15 @@ def main():
     sys.path.insert(0, raiz)
     sys.path.insert(0, directorio)
     # Sin guard __name__: freecadcmd ejecuta el script con otro __name__.
-    # Los widgets Qt se liberan en finally: también si la suite lanza una excepción.
+    # Importar freecad (nativo) vacía los globales de __main__: todo lo que se use después
+    # se liga aquí como local antes de esos imports.
+    ejecutar = _ejecutar
+    from tests.soporte.freecad_repo import fijar_paquete_freecad
     from tests.soporte.qt import liberar_widgets
+    fijar_paquete_freecad(raiz)
+    # Los widgets Qt se liberan en finally: también si la suite lanza una excepción.
     try:
-        return _ejecutar(directorio, salida)
+        return ejecutar(directorio, salida)
     finally:
         liberar_widgets()
 
@@ -133,14 +167,24 @@ def _ejecutar(directorio, salida):
                 f"fallos={n_fail} errores={n_error} skip={n_skip} no_ejecutado={n_no_exec}\n")
     print(f"RESUMEN ejecutados={n_ok + n_fail + n_error + n_skip} "
           f"fallos={n_fail} errores={n_error} skip={n_skip} no_ejecutado={n_no_exec} -> {salida}")
-    # Código de salida honesto: cualquier FALLO o ERROR devuelve 1 (F19-D1).
-    # Antes el runner salía con 0 aunque hubiera fallos.
+    # Código de salida honesto: cualquier FALLO, ERROR o NO_EJECUTADO devuelve 1 (F19-D1).
     return 1 if (n_fail or n_error or n_no_exec) else 0
 
 
 # Sin guard __name__: freecadcmd ejecuta el script con otro __name__ y no entraría.
 # No se usa atexit: bajo freecadcmd no se ejecuta.
 #
-# Tras main() no se usan globales del módulo: ver el comentario de _ejecutar(). SystemExit
-# es un builtin y el intérprete vacía stdout/stderr al salir.
-raise SystemExit(main())
+# Una excepción que escape de main() debe dar código distinto de 0. freecadcmd imprime
+# "Exception while processing file" y sale con 0 si no se captura aquí.
+# Tras main() solo se usan imports locales (ver _ejecutar()). El flush es explícito: con
+# salida a fichero, freecadcmd no vaciaba el RESUMEN del buffer de stdout.
+try:
+    _codigo_salida = main()
+except Exception:
+    import traceback
+    traceback.print_exc()
+    _codigo_salida = 1
+import sys as _sys
+_sys.stdout.flush()
+_sys.stderr.flush()
+raise SystemExit(_codigo_salida)
