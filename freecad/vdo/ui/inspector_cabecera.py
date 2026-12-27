@@ -142,7 +142,8 @@ class _MicroHeaderWidget(QtWidgets.QFrame):
         # Espesor (E)
         self.spin_e = VDO_DoubleSpinBox()
         self.spin_e.setDecimals(1)
-        self.spin_e.setRange(3.0, 100.0)
+        # Límite inferior abierto (D-05): la validación en core decide el aviso.
+        self.spin_e.setRange(-100.0, 100.0)
         self.spin_e.setValue(18.0)
         self.spin_e.setSuffix(" mm")
         self.spin_e.setFixedWidth(60)
