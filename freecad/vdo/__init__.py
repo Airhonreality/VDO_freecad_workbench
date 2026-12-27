@@ -4,11 +4,8 @@ No hay __init__.py en freecad/: el paquete freecad es un espacio de nombres comp
 con FreeCAD y los addons.
 """
 
-import os
-
-# Fijar la plataforma Qt antes de cualquier import de Qt del paquete (P1: un solo lugar).
-if os.environ.get("QT_QPA_PLATFORM") is None:
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# No se fija QT_QPA_PLATFORM aquí: forzar "offscreen" en el arranque deja FreeCAD sin ventana
+# real. La plataforma la elige Qt (o el usuario). Las pruebas la fijan en tests/soporte/.
 
 # Logs del paquete a la consola de FreeCAD (E1). Un solo punto; sin FreeCAD no hace nada.
 from .registro import instalar_consola_freecad as _instalar_consola_freecad
