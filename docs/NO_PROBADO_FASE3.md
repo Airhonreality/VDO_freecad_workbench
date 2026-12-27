@@ -1,6 +1,6 @@
 # NO PROBADO: matriz de automatización (F3-1)
 
-Resultado: 23 pruebas nuevas en verde; 4 defectos confirmados y registrados como `expectedFailure` (no cuentan como OK).
+Resultado: 19 pruebas en verde + 4 expectedFailure = 23 pruebas nuevas; los 4 expectedFailure son defectos confirmados y registrados como `expectedFailure` (no cuentan como OK).
 Suite GUI completa sobre minimalismo-ui 41be8ae + F3-1 (HOME aislado, offscreen): RESUMEN ejecutados=420 fallos=3 errores=0 skip=26 no_ejecutado=0.
 Los 3 fallos son de test_muebles_referencia (D1 fachada de cajón y D2 hoja de puerta fuera de la lista de corte, F3-2, abiertos en ESTADO.md). No los causa F3-1. Antes de rebasar (base 03140d2) la suite daba 411 ejecutados y 0 fallos.
 Mutaciones (7/7 detectadas): ver sección final.
