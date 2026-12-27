@@ -67,6 +67,11 @@ class AccionesInspectorMixin:
         Una medida rechazada no toca el objeto: se avisa y la cabecera vuelve al
         último valor válido del COCO.
         """
+        if (float(obj.Ancho) == w and float(obj.Alto) == h
+                and float(obj.FondoModulo) == d and float(obj.Espesor) == e):
+            # Edición sin cambio (Enter o salida del campo sin modificar el valor):
+            # no abre transacción, así que no deja entrada de deshacer.
+            return
         doc = getattr(obj, "Document", None)
         tx = False
         try:
