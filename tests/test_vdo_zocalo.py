@@ -5,13 +5,16 @@ import unittest
 from tests.soporte.requisitos import requiere_freecad
 
 try:
+    from freecad.vdo.core import zocalo_core as Z  # puro: sin FreeCAD
+except ImportError:
+    Z = None
+
+try:
     import FreeCAD as App
 
     from freecad.vdo.cad import zocalo as ZC
-    from freecad.vdo.core import zocalo_core as Z
 except ImportError:
     App = None
-    Z = None
     ZC = None
 
 
@@ -23,7 +26,6 @@ def _freecad_real():
         return False
 
 
-@requiere_freecad
 class ZocaloGeometryTests(unittest.TestCase):
     def test_geometria_con_trasera(self):
         g = Z.calcular_geometria_zocalo(
