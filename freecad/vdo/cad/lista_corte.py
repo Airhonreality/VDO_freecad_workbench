@@ -16,6 +16,7 @@ except ImportError:
     raise ImportError("Este módulo requiere FreeCAD con GUI") from None
 
 from freecad.vdo.core import manifest
+from freecad.vdo.core import optimizer_lista_corte as LC
 from freecad.vdo.core import reengrose_despiece as VDO_RE_DESPIECE
 from freecad.vdo.core import reengrose_modelo as VDO_RE_MODELO
 from freecad.vdo.core import reengrose_modificador as VDO_RE_MODIFICADOR
@@ -66,10 +67,58 @@ def extraer_piezas_panel(obj: Any) -> list[dict[str, Any]]:
             cantos=cantos,
             material_ref=getattr(obj, "VDO_Material_Ref", MELAMINA_ESTANDAR),
             orientacion=orientacion)
+    info_grupo = _grupo_desde_padre(obj)
     for pieza in piezas:
         pieza.setdefault("herrajes", getattr(obj, "VDO_Hardware", ""))
         pieza.setdefault("herrajes_qty", getattr(obj, "VDO_HardwareQty", 0))
+        if info_grupo and not pieza.get("grupo"):
+            pieza["grupo"] = info_grupo["grupo"]
+            pieza["operacion"] = info_grupo["operacion"]
     return piezas
+
+
+def _grupo_desde_padre(obj: Any) -> dict[str, str] | None:
+    """Grupo de fabricación que el contenedor padre asigna a este hijo."""
+    padre = getattr(obj, "ParentCOCO", None)
+    if padre is None:
+        return None
+    try:
+        entradas = LC.paneles_desde_json(getattr(padre, "VDO_Paneles_JSON", ""))
+    except ValueError as exc:
+        App.Console.PrintWarning(f"[VDO] JSON de paneles del padre invalido: {exc}\n")
+        return None
+    return LC.grupo_de_entradas(entradas, (obj.Name, obj.Label))
+
+
+def _piezas_json(obj: Any) -> list[dict[str, Any]]:
+    """Piezas del JSON de un contenedor (despiece sin materializar)."""
+    try:
+        return LC.paneles_desde_json(getattr(obj, "VDO_Paneles_JSON", ""))
+    except ValueError as exc:
+        App.Console.PrintWarning(f"[VDO] JSON de paneles invalido en '{obj.Label}': {exc}\n")
+        return []
+
+
+def _piezas_de_objeto(obj: Any, visitados: set[str]) -> list[dict[str, Any]]:
+    """Piezas de un objeto VDO (panel o contenedor), sin contar dos veces.
+
+    Un contenedor materializado aporta sus hijos panel; si no los tiene,
+    aporta su JSON. ``visitados`` (por nombre de objeto) evita repetir un
+    objeto cuando el recorrido alcanza a la vez al contenedor y a sus hijos.
+    """
+    tipo = getattr(obj, "VDO_Tipo", None)
+    if tipo not in ("panel", "contenedor") or obj.Name in visitados:
+        return []
+    visitados.add(obj.Name)
+    if tipo == "panel":
+        return extraer_piezas_panel(obj)
+    hijos = [h for h in (getattr(obj, "Hijos", None) or []) if h is not None]
+    if LC.contenedor_materializado(getattr(h, "VDO_Tipo", "") for h in hijos):
+        piezas: list[dict[str, Any]] = []
+        for hijo in hijos:
+            piezas.extend(_piezas_de_objeto(hijo, visitados))
+        return piezas
+    return _piezas_json(obj)
 
 
 def extraer_piezas_del_documento(modo: str = "todo") -> list[dict[str, Any]]:
@@ -80,72 +129,24 @@ def extraer_piezas_del_documento(modo: str = "todo") -> list[dict[str, Any]]:
     Filtro: Paneles (VDO_Tipo == "panel") y Contenedores (VDO_Tipo == "contenedor")
     Excluye: muros, paneles BIM, otros objetos
     """
-    import json
-
     doc = App.ActiveDocument
     if not doc:
         App.Console.PrintMessage("❌ No hay documento activo")
         return []
 
-    piezas: list[dict[str, Any]] = []
-
     if modo == "seleccion":
-        _piezas_seleccion(piezas, json)
+        objetos = [sel.Object for sel in Gui.Selection.getSelectionEx()]
     elif modo == "grupo":
-        # Solo el módulo activo
         modulo = doc.ActiveObject
-        if modulo and hasattr(modulo, "VDO_Tipo"):
-            if modulo.VDO_Tipo == "panel":
-                piezas.extend(extraer_piezas_panel(modulo))
-            elif modulo.VDO_Tipo == "contenedor" and hasattr(modulo, "VDO_Paneles_JSON") \
-                    and modulo.VDO_Paneles_JSON:
-                try:
-                    paneles_json = json.loads(modulo.VDO_Paneles_JSON)
-                    piezas.extend(paneles_json)
-                except Exception as exc:
-                    App.Console.PrintWarning(
-                        f"[VDO] JSON de paneles invalido: {exc}\n")
+        objetos = [] if modulo is None else [modulo]
+    else:  # "todo"
+        objetos = list(doc.Objects)
 
-    else:  # "todo":
-        _piezas_todo(piezas, json, doc)
-
+    visitados: set[str] = set()
+    piezas: list[dict[str, Any]] = []
+    for obj in objetos:
+        piezas.extend(_piezas_de_objeto(obj, visitados))
     return piezas
-
-
-def _piezas_seleccion(piezas: list[dict[str, Any]], json: Any) -> None:
-    # Solo objetos seleccionados
-    selected = Gui.Selection.getSelectionEx()
-    for sel in selected:
-        obj = sel.Object
-        if hasattr(obj, "VDO_Tipo"):
-            if obj.VDO_Tipo == "panel":
-                piezas.extend(extraer_piezas_panel(obj))
-            elif obj.VDO_Tipo == "contenedor" and hasattr(obj, "VDO_Paneles_JSON") \
-                    and obj.VDO_Paneles_JSON:
-                # Extraer paneles del contenedor (ej: COCO_4C)
-                try:
-                    paneles_json = json.loads(obj.VDO_Paneles_JSON)
-                    piezas.extend(paneles_json)
-                except Exception as exc:
-                    App.Console.PrintWarning(
-                        f"[VDO] JSON de paneles invalido: {exc}\n")
-
-
-def _piezas_todo(piezas: list[dict[str, Any]], json: Any, doc: Any) -> None:
-    # Todas las piezas del documento
-    for obj in doc.Objects:
-        if hasattr(obj, "VDO_Tipo"):
-            if obj.VDO_Tipo == "panel":
-                piezas.extend(extraer_piezas_panel(obj))
-            elif obj.VDO_Tipo == "contenedor" and hasattr(obj, "VDO_Paneles_JSON") \
-                    and obj.VDO_Paneles_JSON:
-                # Extraer paneles del contenedor (ej: COCO_4C)
-                try:
-                    paneles_json = json.loads(obj.VDO_Paneles_JSON)
-                    piezas.extend(paneles_json)
-                except Exception as exc:
-                    App.Console.PrintWarning(
-                        f"[VDO] JSON de paneles invalido: {exc}\n")
 
 
 def _escribir_cabecera_csv(writer: Any) -> None:

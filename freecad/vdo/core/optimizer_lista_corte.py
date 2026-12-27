@@ -1,8 +1,10 @@
 """Lista de corte: lectura del CSV de vdo_cutting_list y expansión a piezas unitarias."""
 
 import csv
+import json
 import logging
 import os
+from collections.abc import Iterable
 from typing import Any
 
 from freecad.vdo.core import defaults as _VDO_D
@@ -105,3 +107,50 @@ def _medidas_corte(pieza: dict[str, Any], descontar_cantos: bool) -> tuple[float
     w -= _espesor_canto(cantos, "norte") + _espesor_canto(cantos, "sur")
     h -= _espesor_canto(cantos, "este") + _espesor_canto(cantos, "oeste")
     return max(0.0, w), max(0.0, h)
+
+
+# ----------------------------------------------------------------------
+# 4. Reglas de extracción de piezas (puras: sin FreeCAD)
+# ----------------------------------------------------------------------
+def paneles_desde_json(texto: str | None) -> list[dict[str, Any]]:
+    """Parsea ``VDO_Paneles_JSON`` de un contenedor.
+
+    Cadena vacía o nula -> lista vacía. JSON inválido o que no es una lista
+    -> ``ValueError`` (el llamador decide cómo avisar).
+    """
+    if not texto:
+        return []
+    try:
+        datos = json.loads(texto)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"JSON de paneles inválido: {exc}") from exc
+    if not isinstance(datos, list):
+        raise ValueError("JSON de paneles: se esperaba una lista")
+    return datos
+
+
+def contenedor_materializado(tipos_hijos: Iterable[str]) -> bool:
+    """True si el contenedor tiene sus piezas como hijos de tipo ``panel``.
+
+    Un contenedor publica su despiece dos veces: en ``VDO_Paneles_JSON`` y
+    como objetos panel hijos. Si ya hay hijos panel, el JSON se descarta:
+    los hijos llevan cantos y material al día, y leer ambos contaría cada
+    pieza dos veces (un COCO de 5 tableros salía con 10 líneas).
+    """
+    return any(tipo == "panel" for tipo in tipos_hijos)
+
+
+def grupo_de_entradas(entradas: list[dict[str, Any]],
+                      nombres: Iterable[str]) -> dict[str, str] | None:
+    """Grupo de fabricación (p. ej. pacha) de un hijo según su contenedor.
+
+    ``entradas`` es el JSON de paneles del padre ya parseado; ``nombres``
+    son el ``Name`` y el ``Label`` del hijo. El hijo no conserva el grupo:
+    vive en la entrada del padre con la misma clave de nombre.
+    """
+    claves = set(nombres)
+    for entrada in entradas:
+        if entrada.get("nombre") in claves and entrada.get("grupo"):
+            return {"grupo": entrada["grupo"],
+                    "operacion": entrada.get("operacion", "")}
+    return None
