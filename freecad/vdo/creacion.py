@@ -84,11 +84,13 @@ def crear_modulo_interactivo(
     if obj is None:
         raise RuntimeError("La factory no devolvió un objeto")
 
+    nombre_obj = obj.Name  # capturado antes: abortar la transacción elimina el objeto
+
     def cancelar() -> None:
         if tx_propia:
             doc.abortTransaction()
-        if doc.getObject(obj.Name) is not None:
-            doc.removeObject(obj.Name)
+        if doc.getObject(nombre_obj) is not None:
+            doc.removeObject(nombre_obj)
         doc.recompute()
 
     def confirmar() -> None:

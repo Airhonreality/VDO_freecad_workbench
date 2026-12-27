@@ -171,7 +171,7 @@ def enfocar_inspector_universal(obj):
             inspector = dock.widget()
             if inspector is not None:
                 from freecad.vdo.ui.selection_bridge import VDOSelectionBridge
-                tipo = VDOSelectionBridge.classify_object(obj)
+                tipo = VDOSelectionBridge().classify_object(obj)
                 if hasattr(inspector, "_on_selection_changed"):
                     inspector._on_selection_changed(obj, tipo)
                 return True
