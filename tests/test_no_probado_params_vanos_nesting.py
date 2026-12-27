@@ -215,6 +215,28 @@ class VanosTests(unittest.TestCase):
         self.assertEqual(len(self._hojas()), 1)
 
 
+def _sin_addon_nesting():
+    """Deja el proceso como si el addon no estuviera instalado; devuelve los parches a parar.
+
+    Otro test (test_nesting_workflow_init) puede dejar stubs en sys.modules y el atributo
+    ``nesting_workflow`` en el paquete. Entonces el workflow se importa y CmdNesting abre el
+    diálogo modal (exec_), que bloquea la suite. Se quitan ambos y se prohíbe exec_.
+    """
+    import sys
+    import freecad.vdo.ui as ui_pkg
+    from freecad.vdo.qt_compat import QtWidgets
+    parches = [mock.patch.dict(sys.modules), mock.patch.dict(ui_pkg.__dict__),
+               mock.patch.object(QtWidgets.QDialog, "exec_", side_effect=RuntimeError("exec_ bloqueado en la prueba")),
+               mock.patch.object(QtWidgets.QDialog, "exec", side_effect=RuntimeError("exec bloqueado en la prueba"))]
+    for parche in parches:
+        parche.start()
+    for nombre in list(sys.modules):
+        if nombre.startswith("freecad.nestingworkbench") or nombre == "freecad.vdo.ui.nesting_workflow":
+            del sys.modules[nombre]
+    ui_pkg.__dict__.pop("nesting_workflow", None)
+    return parches
+
+
 @requiere_freecad
 class NestingSinAddonTests(unittest.TestCase):
     """(g) Nesting sin el addon Nesting Workbench: debe avisar, no fallar en silencio."""
@@ -225,13 +247,13 @@ class NestingSinAddonTests(unittest.TestCase):
 
     def setUp(self):
         self.doc = App.newDocument("TestNestingSinAddon")
+        for parche in _sin_addon_nesting():
+            self.addCleanup(parche.stop)
 
     def tearDown(self):
         App.closeDocument(self.doc.Name)
 
     def test_importar_el_workflow_sin_addon_lanza_importerror_con_mensaje_en_consola(self):
-        import sys
-        sys.modules.pop("freecad.vdo.ui.nesting_workflow", None)
         with mock.patch.object(App.Console, "PrintError") as imprimir:
             with self.assertRaises(ImportError):
                 importlib.import_module("freecad.vdo.ui.nesting_workflow")
