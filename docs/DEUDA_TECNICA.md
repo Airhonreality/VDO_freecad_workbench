@@ -2,6 +2,8 @@
 
 **Estado a 2026-11-06 (cierre de M11).** Este es el único registro de deuda. Sustituye a `docs/DEUDA_TECNICA_VDO.md`, que se archivó en `docs/archivo/` tras fusionar lo que seguía abierto.
 
+> **Nota F5 (2026-12-27):** las cifras de este registro son de 2026-11-06. Hoy `tools/auditoria/ciclos.py` da 0 componentes (U-01 a U-03 figuran como RESUELTOS) y las cifras vigentes de capas están en `docs/metricas/minimalismo_2026-12-27_b4e9d4e.txt`.
+
 **Cómo leer las tablas**
 - **Responsable:** *usuario* = decisión o revisión humana; *ejecutor* = trabajo del asistente.
 - **Fecha:** *propuesta*. Las fechas son propuestas del ejecutor y el usuario debe confirmarlas. Ninguna está aprobada.
