@@ -19,8 +19,20 @@ from freecad.vdo.core.facade_contract import (
 )
 from freecad.vdo.datos.valores import (
     BLUM_TANDEM,
+    DELTA_TELESCOPICA,
     MELAMINA_ESTANDAR,
 )
+
+
+def delta_efectivo(marca_id: Any, tipo_corredera: str) -> float:
+    """Reducción de ancho entre el ancho libre (LI) y la caja, en mm.
+
+    Es el delta de la marca, salvo en telescópica. La caja queda centrada en el
+    vano con delta/2 de holgura a cada lado (cad/colocacion_insertos.py).
+    """
+    if str(tipo_corredera).strip().lower() == CORREDERA_TELESCOPICA:
+        return DELTA_TELESCOPICA
+    return float(obtener_marca(marca_id)["delta_ancho"])
 
 
 def _leer_entradas(config: dict[str, Any]) -> tuple[
@@ -47,14 +59,11 @@ def _leer_entradas(config: dict[str, Any]) -> tuple[
     marca_id = config.get("marca", BLUM_TANDEM)
 
     marca = obtener_marca(marca_id)
-    delta = float(marca["delta_ancho"])
     mecanizado = dict(marca.get("mecanizado", {}))
 
     # --- Tipo de corredera: ajusta delta para telescópica ---
     tipo_corredera = str(config.get("tipo_corredera", CORREDERA_OCULTA)).strip().lower()
-    if tipo_corredera == CORREDERA_TELESCOPICA:
-        # Telescópica: holgura lateral 12.7 mm por lado → delta = 25.4 mm
-        delta = 25.4
+    delta = delta_efectivo(marca_id, tipo_corredera)
 
     # Añadir tipo_corredera al resultado para el generador 3D
     _tipo_corredera_result = tipo_corredera

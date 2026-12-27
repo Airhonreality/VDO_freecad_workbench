@@ -21,12 +21,17 @@ from freecad.vdo.cad.propiedades import (
     asignar_propiedades,
 )
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
+from freecad.vdo.cad.colocacion_insertos import (
+    posicion_cajon_en_coco,
+    posicion_insertos_en_coco,
+)
 from freecad.vdo.core.aperturas import (
     APERTURA_45_GRADOS,
     APERTURA_GOLA,
     APERTURA_PUSH_OPEN,
     APERTURA_TIRADOR,
 )
+from freecad.vdo.core.cajon_calculo_bloques import delta_efectivo
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.facade_contract import CALLE_ENTRE_FRENTES_DEFAULT
 from freecad.vdo.datos.valores import BLUM_TANDEM
@@ -200,22 +205,22 @@ class CocoUnifiedTaskPanel(
             "sistema_apertura", APERTURA_TIRADOR)})
         asignar_propiedades(existente, {"HardwareSKU": cfg.get("hardware_sku", "")})
         asignar_propiedades(existente, {"VDO_Vano_ID": cfg.get("vdo_vano_id", "")})
-        asignar_propiedades(existente, {"Ancho": float(cfg.get("ancho", w))})
-        asignar_propiedades(existente, {"Alto": float(cfg.get("alto", h))})
+        # El formulario deja ancho/alto/pos_x/pos_z en 0.0: la medida y la posición
+        # salen de la celda resuelta, no de la configuración.
+        asignar_propiedades(existente, {"Ancho": float(cfg.get("ancho") or w)})
+        asignar_propiedades(existente, {"Alto": float(cfg.get("alto") or h)})
         asignar_propiedades(existente, {"Espesor": int(cfg.get("espesor", 18))})
-        asignar_propiedades(existente, {"PosX": float(cfg.get("pos_x", x))})
+        px, pz = posicion_insertos_en_coco(
+            float(coco_obj.Alto), float(coco_obj.Ancho), float(coco_obj.Espesor), x, z)
+        asignar_propiedades(existente, {"PosX": px})
         asignar_propiedades(existente, {"PosY": float(cfg.get("pos_y", 0.0))})
-        asignar_propiedades(existente, {"PosZ": float(cfg.get("pos_z", z))})
+        asignar_propiedades(existente, {"PosZ": pz})
         asignar_propiedades(existente, {"VDO_Anclaje": cfg.get("anclaje", "inferior_izquierda_frente")})
 
         # Vínculo padre-hijo
         asignar_propiedades(existente, {"ParentCOCO": coco_obj})
         asignar_placement_local(existente, App.Placement(
-            App.Vector(
-                float(cfg.get("pos_x", x)),
-                float(cfg.get("pos_y", 0.0)),
-                float(cfg.get("pos_z", z)),
-            ), App.Rotation()))
+            App.Vector(px, float(cfg.get("pos_y", 0.0)), pz), App.Rotation()))
 
         hijos_nuevos.append(existente)
 
@@ -236,6 +241,10 @@ class CocoUnifiedTaskPanel(
             CORREDERA_TELESCOPICA,
         )
         tipo_corredera = CORREDERA_OCULTA if corredera == "Oculta" else CORREDERA_TELESCOPICA
+        # Caja centrada en el vano: origen de la cavidad más delta/2 (cad/colocacion_insertos).
+        x_caja, z_base = posicion_cajon_en_coco(
+            float(coco_obj.Alto), float(coco_obj.Ancho), float(coco_obj.Espesor),
+            x, z, delta_efectivo(BLUM_TANDEM, tipo_corredera))
 
         apertura_map = {
             "Tirador": APERTURA_TIRADOR,
@@ -267,10 +276,10 @@ class CocoUnifiedTaskPanel(
                 existente, w, coco_obj, h_frente, tipo_corredera, sistema_apertura)
 
             # Vínculo padre-hijo con z escalonado
-            z_local = z + i * (h_frente + CALLE_ENTRE_FRENTES_DEFAULT)
+            z_local = z_base + i * (h_frente + CALLE_ENTRE_FRENTES_DEFAULT)
             asignar_propiedades(existente, {"ParentCOCO": coco_obj})
             asignar_placement_local(existente, App.Placement(
-                App.Vector(x, 0.0, z_local), App.Rotation()))
+                App.Vector(x_caja, 0.0, z_local), App.Rotation()))
 
             hijos_nuevos.append(existente)
 

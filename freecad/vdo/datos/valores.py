@@ -8,3 +8,6 @@ MELAMINA_ESTANDAR = "melamina_standar"
 BLUM_TANDEM = "blum_tandem"
 OCULTA = "oculta"
 TIRADOR = "tirador"
+
+# Telescópica: holgura lateral 12.7 mm por lado -> reducción de ancho 25.4 mm (QA-D11, H3).
+DELTA_TELESCOPICA = 25.4
