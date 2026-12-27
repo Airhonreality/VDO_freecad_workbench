@@ -38,7 +38,7 @@ El script fija `freecad.vdo` a `VDO_REPO` y lo comprueba al inicio (log: `FIJADO
 | 8 | Task panels restantes | `08a_cajon_task.png`, `08b_puerta_task.png`, `08c_zocalo_task.png`, `08d_chassis.png`, `08e_optimizador.png`, `08g_inspector_universal.png` | OK, excepto lista de corte (08f) | | |
 | 8f | Lista de corte (dentro de panel 8) | ninguna | NO CAPTURADO: falla sin piezas reales (`'NoneType' object has no attribute 'ShapeColor'`) | | |
 
-**Totales:** 8 paneles de la lista; 15 capturas generadas; 1 captura no generada (8f).
+**Totales:** 8 paneles de la lista; 14 capturas generadas (`01`, `02`, `03`, `04`, `05`, `06`, `07`, `07b`, `08a`, `08b`, `08c`, `08d`, `08e`, `08g`); 1 captura no generada: 8f (lista de corte), por fallo sin piezas reales (`'NoneType' object has no attribute 'ShapeColor'`).
 
 **Nota sobre 1 y 2:** el diálogo de Nesting muestra los tres grupos en una sola página. La captura 02 es idéntica a la 01 y no aporta un panel distinto.
 
@@ -69,7 +69,7 @@ Sin campos vacíos ni solapamientos graves visibles en las capturas, salvo los i
 
 ## Pendiente (no cubierto por V1)
 
-- **V2 (Xvfb):** no ejecutado. Requiere instalar `xvfb` con privilegios; sin permiso no se intenta.
+- **V2 (Xvfb):** Xvfb ya estaba instalado desde 2026-12-24 (comprobado por el revisor). No se usó para V1 y no se considera V2 aprobado. V2 sigue siendo decisión del usuario.
 - **V3 (control de pantalla):** no ejecutado.
 - **V4 (revisión humana):** pendiente del usuario, panel por panel. Ningún panel está aprobado.
 - **Golden de capturas:** no creado. Requiere aprobación del usuario por panel (`tests/golden/ui/`).
