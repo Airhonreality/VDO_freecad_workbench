@@ -13,6 +13,7 @@ from typing import ClassVar
 
 import FreeCAD as App
 
+from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.paths import ruta_icono
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 
@@ -62,7 +63,12 @@ class _ComandoCreacion(_ComandoBase):
         if _gui_activa():
             from freecad.vdo.ui.interfaz import abrir_panel, colocar
             interfaz = {"abrir_panel": abrir_panel, "colocar": colocar}
-        crear_modulo_interactivo(self.MODULE_KEY, dict(self.CONFIG), **interfaz)
+        try:
+            crear_modulo_interactivo(self.MODULE_KEY, dict(self.CONFIG), **interfaz)
+        except ParametroInvalido as exc:
+            # Medida rechazada: se avisa sin excepción cruda en la consola (D-05).
+            from freecad.vdo.ui.avisos import avisar_medida_invalida
+            avisar_medida_invalida(None, exc.mensaje)
 
 
 class CmdCrearHoja(_ComandoBase):

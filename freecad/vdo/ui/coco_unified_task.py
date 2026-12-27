@@ -27,9 +27,11 @@ from freecad.vdo.core.aperturas import (
     APERTURA_PUSH_OPEN,
     APERTURA_TIRADOR,
 )
+from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.facade_contract import CALLE_ENTRE_FRENTES_DEFAULT
 from freecad.vdo.datos.valores import BLUM_TANDEM
 from freecad.vdo.qt_compat import QtWidgets
+from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.coco_unified_celdas import CocoUnifiedCeldasMixin
 from freecad.vdo.ui.coco_unified_construccion import (
     CocoUnifiedConstruccionMixin,
@@ -298,6 +300,14 @@ class CocoUnifiedTaskPanel(
             self._vdo_begin()
             if self._escribir_coco() and self._confirmar():
                 return True
+        except ParametroInvalido as exc:
+            # Medida no válida (D-05): no se escribió nada. El panel sigue abierto
+            # para que el usuario corrija el valor; se restauran los campos.
+            self._vdo_cerrar("abort")
+            restaurar_propiedades(self.obj, foto)
+            avisar_medida_invalida(self.form, exc.mensaje)
+            self._restaurar_dimensiones_widgets()
+            return False
         except Exception as exc:
             resultado = self._fallar_accept(exc)
             restaurar_propiedades(self.obj, foto)

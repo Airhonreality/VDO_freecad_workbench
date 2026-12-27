@@ -5,8 +5,11 @@ import logging
 
 import FreeCAD as App
 
+from freecad.vdo.cad.coco import asignar_dimensiones_coco
 from freecad.vdo.cad.documento import recalcular
 from freecad.vdo.cad.propiedades import anadir_propiedad_texto, asignar_propiedades
+from freecad.vdo.core.errores import ParametroInvalido
+from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.inspector_cabecera import (
     _CLAVE_BREADCRUMB_A_NIVEL,
     _RUTA_BREADCRUMB_DEFECTO,
@@ -54,35 +57,46 @@ class AccionesInspectorMixin:
     def _on_dimensiones_header_cambiadas(self, w, h, d, e):
         obj = self._obj_actual
         if obj is not None:
-            # Una transacción por edición: sin ella, el inspector no deja entrada de deshacer.
-            doc = getattr(obj, "Document", None)
-            tx = False
-            try:
-                if doc is not None:
-                    doc.openTransaction("Editar dimensiones COCO")
-                    tx = True
-                if hasattr(obj, "Ancho"):
-                    asignar_propiedades(obj, {"Ancho": w})
-                if hasattr(obj, "Alto"):
-                    asignar_propiedades(obj, {"Alto": h})
-                if hasattr(obj, "FondoModulo"):
-                    asignar_propiedades(obj, {"FondoModulo": d})
-                if hasattr(obj, "Espesor"):
-                    try:
-                        asignar_propiedades(obj, {"Espesor": e})
-                    except TypeError as exc:
-                        _LOG.debug("inspector_acciones: espesor asignado con firma alternativa: %s", exc)
-                        asignar_propiedades(obj, {"Espesor": round(e)})
-                if doc is not None:
-                    recalcular(doc)
-                if tx:
-                    doc.commitTransaction()
-            except Exception:
-                if tx:
-                    doc.abortTransaction()
-                App.Console.PrintWarning(
-                    "[VDO] No se pudieron actualizar las dimensiones del header")
+            self._aplicar_dimensiones_header(obj, w, h, d, e)
         self._actualizar_vista_completa()
+
+    def _aplicar_dimensiones_header(self, obj, w, h, d, e):
+        """Escribe las medidas de la cabecera en una transacción, o avisa y restaura (D-05).
+
+        Una transacción por edición: sin ella, el inspector no deja entrada de deshacer.
+        Una medida rechazada no toca el objeto: se avisa y la cabecera vuelve al
+        último valor válido del COCO.
+        """
+        doc = getattr(obj, "Document", None)
+        tx = False
+        try:
+            if doc is not None:
+                doc.openTransaction("Editar dimensiones COCO")
+                tx = True
+            asignar_dimensiones_coco(obj, {"ancho": w, "alto": h, "fondo": d, "espesor": e})
+            if doc is not None:
+                recalcular(doc)
+            if "Invalid" in obj.State:
+                raise ParametroInvalido(
+                    "El mueble no se puede regenerar con esas medidas; se mantienen las anteriores.")
+            if tx:
+                doc.commitTransaction()
+        except ParametroInvalido as exc:
+            if tx:
+                doc.abortTransaction()
+            avisar_medida_invalida(self, exc.mensaje)
+            self._restaurar_cabecera(obj)
+        except Exception as exc:
+            if tx:
+                doc.abortTransaction()
+            App.Console.PrintWarning(
+                f"[VDO] No se pudieron actualizar las dimensiones del header: {exc}\n")
+            self._restaurar_cabecera(obj)
+
+    def _restaurar_cabecera(self, obj):
+        """Vuelve a poner en la cabecera las medidas que tiene el objeto."""
+        self.micro_header.cargar_dimensiones(
+            float(obj.Ancho), float(obj.Alto), float(obj.FondoModulo), float(obj.Espesor))
 
     def _on_habitante_vano_cambiado(self, tipo_hab, cfg):
         obj = self._obj_actual

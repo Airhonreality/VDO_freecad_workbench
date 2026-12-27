@@ -8,6 +8,7 @@ import json
 
 import FreeCAD as App
 
+from freecad.vdo.cad.coco import asignar_dimensiones_coco
 from freecad.vdo.cad.colocacion import aplicar_rotacion
 from freecad.vdo.cad.propiedades import (
     anadir_propiedad_texto,
@@ -16,17 +17,31 @@ from freecad.vdo.cad.propiedades import (
 from freecad.vdo.core import frames as VDO_FR
 from freecad.vdo.datos.formularios import COCO_EXPOSICION
 
+# Campo de COCO_MEDIDAS -> propiedad del objeto (para restaurar los campos).
+_CAMPOS_DIMENSION = (("alto", "Alto"), ("ancho", "Ancho"),
+                     ("fondo_modulo", "FondoModulo"), ("espesor", "Espesor"))
+
 
 class CocoUnifiedEscrituraMixin:
     """Mixin del panel COCO: escritura de los bloques en el objeto."""
 
     def _asignar_dimensiones(self):
         # Campos simples desde la especificacion COCO_MEDIDAS (D-74).
+        # Se validan los cuatro juntos: si uno no vale, no se escribe nada (D-05).
         self.form_coco.interpretar_texto()
-        for clave, prop in (("alto", "Alto"), ("ancho", "Ancho"),
-                            ("fondo_modulo", "FondoModulo"),
-                            ("espesor", "Espesor")):
-            asignar_propiedades(self.obj, {prop: self.form_coco.valor(clave)})
+        asignar_dimensiones_coco(self.obj, {
+            "alto": self.form_coco.valor("alto"),
+            "ancho": self.form_coco.valor("ancho"),
+            "fondo": self.form_coco.valor("fondo_modulo"),
+            "espesor": self.form_coco.valor("espesor"),
+        })
+
+    def _restaurar_dimensiones_widgets(self):
+        """Devuelve los campos de medidas a los valores que tiene el objeto."""
+        for clave, prop in _CAMPOS_DIMENSION:
+            campo = self.form_coco.campos.get(clave)
+            if campo is not None and campo.widget is not None:
+                campo.widget.setValue(getattr(self.obj, prop))
 
     def _guardar_estructura(self):
         if hasattr(self, "box_chassis") and self.box_chassis is not None:

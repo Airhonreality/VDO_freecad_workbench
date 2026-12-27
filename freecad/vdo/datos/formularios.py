@@ -289,19 +289,20 @@ COCO_ESTADOS_EXPOSICION = (
     ("Apoyado", "apoyado"),
 )
 
+# Límite inferior abierto (D-05): ver CABECERA_MEDIDES.
 COCO_MEDIDAS = ("Medidas Generales", (
     {"tipo": "vdo_double_spin", "clave": "alto", "etiqueta": "Alto (mm):",
-     "valor_defecto": 1.0, "rango": (1, 3000), "decimales": 1, "sufijo": " mm",
+     "valor_defecto": 1.0, "rango": (-3000, 3000), "decimales": 1, "sufijo": " mm",
      "tooltip": ("Alto exterior total del mueble, de piso a techo, incluyendo "
                  "tapa y base.")},
     {"tipo": "vdo_double_spin", "clave": "ancho", "etiqueta": "Ancho (mm):",
-     "valor_defecto": 1.0, "rango": (1, 3000), "decimales": 1, "sufijo": " mm",
+     "valor_defecto": 1.0, "rango": (-3000, 3000), "decimales": 1, "sufijo": " mm",
      "tooltip": "Ancho exterior total del mueble, de lateral a lateral."},
     {"tipo": "vdo_double_spin", "clave": "fondo_modulo", "etiqueta": "Fondo módulo (mm):",
-     "valor_defecto": 1.0, "rango": (1, 1500), "decimales": 1, "sufijo": " mm",
+     "valor_defecto": 1.0, "rango": (-1500, 1500), "decimales": 1, "sufijo": " mm",
      "tooltip": "Profundidad exterior del mueble, desde el frente hasta el fondo."},
     {"tipo": "spin", "clave": "espesor", "etiqueta": "Espesor (mm):",
-     "valor_defecto": 1, "rango": (1, 50), "sufijo": " mm",
+     "valor_defecto": 1, "rango": (-50, 50), "sufijo": " mm",
      "tooltip": "Espesor del tablero de laterales, base, techo y divisiones."},
 ))
 

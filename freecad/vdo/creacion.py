@@ -34,6 +34,7 @@ from freecad.vdo.core.dto import (
     ZocaloDTO,
     ZocaloResultado,
 )
+from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.module_specs import get_spec
 from freecad.vdo.core.view_base import diagnostico_viewprovider
 
@@ -80,7 +81,13 @@ def crear_modulo_interactivo(
     cfg = _config_creacion(spec, doc, config, module_key)
     tx_propia = _abrir_transaccion(doc, spec, module_key)
 
-    obj = spec["factory_fn"](doc, cfg)
+    try:
+        obj = spec["factory_fn"](doc, cfg)
+    except ParametroInvalido:
+        # Medida rechazada antes de crear nada: no debe quedar la transacción abierta.
+        if tx_propia:
+            doc.abortTransaction()
+        raise
     if obj is None:
         raise RuntimeError("La factory no devolvió un objeto")
 
