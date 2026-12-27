@@ -204,4 +204,57 @@ prueba la mide sin modificar el valor de 12 / 8.
 
 ## 6. Resultado del código
 
-Se completa tras ejecutar `tests/test_muebles_referencia.py` (ver sección 7).
+Ejecución: `freecadcmd` con freecad.vdo fijado a este worktree, HOME aislado (ver sección 7).
+Cifras medidas: 8 pruebas, 5 OK, 3 FALLO. Los valores esperados de las secciones 1 a 5 no se han modificado.
+
+| Mueble | Comprobación | A mano | Código | Estado |
+|---|---|---|---|---|
+| A | Lista de corte COCO + cajón (11 piezas) | 11 piezas, dimensiones de la sección 2 | igual | OK |
+| A | Hoja de puerta (594 x 546 x 18, origen x 3, z 171) | 594 x 546 x 18 | igual | OK |
+| A | Caja del cajón: origen x 42,5, z 18 | 42,5 ; 18 | igual | OK |
+| A | Fachada del cajón: z mínima relativa al fondo de la caja | 2,0 | 0,0 | FALLO (D1) |
+| A | Lista de corte incluye la hoja de puerta (12 piezas) | 12 | 11 | FALLO (D2) |
+| B | Lista de corte COCO + estantes (7 piezas) | 7 piezas, sección 3 | igual | OK |
+| B | Hoja de puerta (594 x 714 x 18, origen 3, 3) | 594 x 714 x 18 | igual | OK |
+| B | Lista de corte incluye la hoja de puerta (8 piezas) | 8 | 7 | FALLO (D2) |
+| C | Lista de corte COCO + zócalo (9 piezas) | 9 piezas, sección 4 | igual | OK |
+
+### Discrepancia D1: fachada del cajón sin holgura inferior
+
+- Esperado a mano: fachada de z 2 a 148 respecto al fondo de la caja (holgura inferior 2, sección 2.5).
+- Medido (probe sobre `make_cajon`, 150 de frente): fachada z 0 a 146; laterales z 0 a 90.
+- Causa (por lectura del código, no verificada con un cambio): `core/cajon_calculo_bloques.py`,
+  `_posiciones`, fija `"fachada"["z"] = 0.0`. La holgura inferior sí reduce la altura
+  (`_fachada_base`: 150 - 2 - 2 = 146), pero no desplaza la fachada. Resultado: la fachada queda sin
+  holgura inferior y con 4 mm de holgura superior.
+- Estado: registrada, sin corregir. No está en el registro QA-* del plan.
+
+### Discrepancia D2: la hoja de puerta no entra en la lista de corte
+
+- Esperado a mano: la hoja es una pieza de melamina del mueble (sección 5): 12 piezas en A y 8 en B.
+- Medido: 11 y 7. Probe: `PuertaFeature` no define `VDO_Tipo` ni `VDO_Paneles_JSON`
+  (`hasattr` = False para ambos). `cad/lista_corte.py::_piezas_todo` solo recoge objetos con
+  `VDO_Tipo` "panel" o "contenedor".
+- Pregunta abierta para el usuario: ¿la hoja debe despiezarse como melamina, o es intencional que
+  no entre en la lista de corte (por ejemplo, si se compra o se despieza aparte)?
+- Estado: registrada, sin corregir. No está en el registro QA-* del plan.
+
+### Incidencia de construcción de la prueba (no es discrepancia del código)
+
+La primera ejecución dio la hoja de A con 273 de ancho en lugar de 564. Causa: la prueba añadió
+una columna al `Layout()` por defecto, que ya trae una columna y una fila. Se corrigió la
+construcción de la prueba (una columna; fila superior fijada a 150), que ahora coincide con el
+diseño de la sección 2. Los valores esperados no cambiaron. Todas las cifras de la tabla son de
+la ejecución posterior a esa corrección.
+
+## 7. Cómo se ejecuta
+
+```
+env -i PATH=/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 HOME=<temporal> \
+  XDG_CONFIG_HOME=<temporal>/xdg/config XDG_DATA_HOME=<temporal>/xdg/data XDG_CACHE_HOME=<temporal>/xdg/cache \
+  QT_QPA_PLATFORM=offscreen freecadcmd <driver que fija freecad.vdo al worktree y ejecuta el módulo>
+```
+
+Driver usado: `/tmp/vdo_plan/fase3/mr/scripts/run_mr.py` (fuera del repo). Carga
+`tests.test_muebles_referencia` con `unittest` sobre el worktree `/tmp/vdo_plan/wt/mr`.
+Para la suite completa: `tools/run_tests.py` con `VDO_TEST_DIR=tests` y `VDO_TEST_OUT` (ver su cabecera).
