@@ -360,8 +360,10 @@ BARRAS = {
 
 
 def register_all():
-    """Registra todos los comandos en FreeCAD. Requiere GUI (Gui.addCommand)."""
+    """Registra todos los comandos y los observadores de documento. Requiere GUI (Gui.addCommand)."""
     import FreeCADGui as Gui
+    from freecad.vdo.cad.cascada_borrado import registrar_cascada_borrado
     for nombre, clase in COMANDOS.items():
         Gui.addCommand(nombre, clase())
+    registrar_cascada_borrado()  # QA-D12: insertos Bj_* al borrar el COCO
     return list(COMANDOS)

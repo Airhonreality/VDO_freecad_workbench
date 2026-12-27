@@ -31,6 +31,9 @@ class _GuiFalsa:
 def _registrar_como_la_gui():
     """Ejecuta el mismo registro que hace InitGui al cargar la GUI."""
     from freecad.vdo import commands as C
+    # Importar fuera del patch: mock.patch.dict elimina de sys.modules los módulos nuevos al salir,
+    # y un re-import crearía otro observador (estado global de cascada_borrado perdido).
+    from freecad.vdo.cad import cascada_borrado  # noqa: F401
     with mock.patch.dict(sys.modules, {"FreeCADGui": _GuiFalsa}):
         C.register_all()
 
@@ -38,7 +41,10 @@ def _registrar_como_la_gui():
 @requiere_freecad
 class TestRegistroObservadorBorrado(unittest.TestCase):
     def test_registro_tras_inicializar_gui_instala_observador(self):
-        with mock.patch.object(App, "addDocumentObserver", create=True) as registrar:
+        from freecad.vdo.cad import cascada_borrado as cb
+        # Sesión nueva: ningún observador instalado todavía.
+        with mock.patch.object(cb, "_OBSERVADOR", None), \
+                mock.patch.object(App, "addDocumentObserver", create=True) as registrar:
             _registrar_como_la_gui()
         registrar.assert_called_once()
         self.assertEqual(type(registrar.call_args.args[0]).__name__, "_ObservadorCascadaBorrado")
