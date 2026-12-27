@@ -1,0 +1,7 @@
+Length,Width,Thickness,Quantity,Material,Name,Unit Cost,Total Cost,Edge N,Edge S,Edge E,Edge W,Group,Operation
+580.0,702.0,18.0,1,18.0mm_melamina_standar,COCO_4C_Lateral_Izq,6.31,6.31,FX,FX,FX,RIG,,
+580.0,702.0,18.0,1,18.0mm_melamina_standar,COCO_4C_Lateral_Der,6.31,6.31,FX,FX,FX,RIG,,
+564.0,580.0,18.0,1,18.0mm_melamina_standar,COCO_4C_Base,5.07,5.07,FX,RIG,FX,FX,,
+600.0,580.0,18.0,1,18.0mm_melamina_standar,COCO_4C_Techo,5.39,5.39,FX,RIG,FX,FX,,
+570.0,690.0,6.0,1,6.0mm_melamina_standar,COCO_4C_Fondo,6.10,6.10,FX,FX,FX,FX,,
+571.0,684.0,18.0,1,18.0mm_melamina_standar,COCO_4C_Division_X_col_002,6.05,6.05,FX,FX,FX,RIG,,

@@ -242,14 +242,16 @@ def _placements_tablero(placed: list[dict[str, Any]], margin: float,
     placements: list[dict[str, Any]] = []
     for pl in placed:
         it = pl["item"]
+        # pl["w"]/pl["h"] son las medidas YA giradas que se reservaron en el hueco.
+        # Usar it["w"]/it["h"] dibujaba las piezas giradas fuera del tablero.
         placements.append({
             "name": it["name"],
             "material": it["material"],
             "thickness": it["thickness"],
             "x": pl["x"] + margin,
             "y": pl["y"] + margin,
-            "w": it["w"] - kerf,
-            "h": it["h"] - kerf,
+            "w": pl["w"] - kerf,
+            "h": pl["h"] - kerf,
             "rotated": pl["rotated"],
         })
     return placements

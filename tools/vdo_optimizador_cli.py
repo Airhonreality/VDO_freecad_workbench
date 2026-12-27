@@ -6,7 +6,6 @@ Uso: python3 tools/vdo_optimizador_cli.py --csv lista.csv [--board 2440x1830] [-
 Vive en tools/ porque genera un SVG con la capa de interfaz (ui/): el motor no debe
 depender de la UI (D24).
 """
-import argparse
 import os
 import sys
 
@@ -19,6 +18,11 @@ from freecad.vdo.core.optimizer_core import (
 )
 from freecad.vdo.core.optimizer_core_resumen import resumen_global
 from freecad.vdo.core.optimizer_lista_corte import expand_pieces, read_cutting_csv
+
+# Importar argparse DESPUÉS de los módulos freecad.*: al importar el paquete FreeCAD en
+# Python plano, se quitan del espacio de nombres de __main__ los nombres argparse, csv y
+# json, y main() fallaba con NameError (defecto QA GUI, sección CLI optimizador).
+import argparse  # noqa: E402
 
 
 # ----------------------------------------------------------------------
