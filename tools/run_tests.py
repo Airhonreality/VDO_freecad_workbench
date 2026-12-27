@@ -16,14 +16,6 @@ import sys
 import unittest
 
 
-def _ids(suite):
-    for t in suite:
-        if isinstance(t, unittest.TestSuite):
-            yield from _ids(t)
-        else:
-            yield t
-
-
 class _Registro(unittest.TestResult):
     """Registra qué tests llegaron a ejecutarse (startTest). Los que no, no pasaron ni fallaron."""
 
@@ -70,6 +62,19 @@ def main():
 
 
 def _ejecutar(directorio, salida):
+    # Importar el FreeCAD nativo desde Python puro (lo hacen los tests al importar
+    # freecad/__init__.py del sistema) vacía el espacio de nombres de __main__, o sea, los
+    # globales de este fichero. Por eso todo lo que se usa después de discover() se liga
+    # aquí como local o como cierre, no como global del módulo.
+    import unittest as _unittest
+    registro_cls = _Registro
+
+    def _ids(suite):
+        for t in suite:
+            if isinstance(t, _unittest.TestSuite):
+                yield from _ids(t)
+            else:
+                yield t
 
     # FreeCADCmd no define FreeCAD.__spec__; importlib.util.find_spec() falla sin él y
     # tumba varios módulos de prueba al importarse. Se define aquí, una vez, para todos.
@@ -81,11 +86,11 @@ def _ejecutar(directorio, salida):
     except ImportError:
         pass
 
-    descubiertos = unittest.defaultTestLoader.discover(
+    descubiertos = _unittest.defaultTestLoader.discover(
         directorio, pattern="test_*.py", top_level_dir=directorio)
     # unittest vacía la suite al ejecutarla: los ids se recogen antes
     todos = [t.id() for t in _ids(descubiertos)]
-    resultado = _Registro()
+    resultado = registro_cls()
     descubiertos.run(resultado)
 
     # Cada entrada de failures/errors se escribe tal cual. Sin reclasificación a SKIP.
@@ -135,7 +140,7 @@ def _ejecutar(directorio, salida):
 
 # Sin guard __name__: freecadcmd ejecuta el script con otro __name__ y no entraría.
 # No se usa atexit: bajo freecadcmd no se ejecuta.
-_codigo_salida = main()
-sys.stdout.flush()
-sys.stderr.flush()
-sys.exit(_codigo_salida)
+#
+# Tras main() no se usan globales del módulo: ver el comentario de _ejecutar(). SystemExit
+# es un builtin y el intérprete vacía stdout/stderr al salir.
+raise SystemExit(main())
