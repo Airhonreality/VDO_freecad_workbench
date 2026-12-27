@@ -13,6 +13,7 @@ from freecad.vdo.core.aperturas import (
     APERTURA_PUSH_OPEN,
     APERTURA_TIRADOR,
     necesita_cantos_45,
+    normalizar_apertura,
 )
 from freecad.vdo.core.facade_contract import (
     HOLGURA_PERIMETRAL_DEFAULT,
@@ -299,8 +300,10 @@ def make_puerta(doc: Any, configuracion: dict[str, Any]) -> Any | None:
     obj.TipoSistema = configuracion.get("tipo_sistema", "Batiente Vertical")
     obj.TipoMontaje = configuracion.get("tipo_montaje", "Parche")
     obj.SentidoApertura = configuracion.get("sentido_apertura", "Izquierda")
-    obj.SistemaApertura = configuracion.get("sistema_apertura",
-                                            APERTURA_TIRADOR)
+    # La enumeración solo admite claves del contrato; la spec puede traer la etiqueta
+    # de UI ("Tirador Tradicional"), que se normaliza aquí (defecto QA GUI).
+    obj.SistemaApertura = normalizar_apertura(
+        configuracion.get("sistema_apertura", APERTURA_TIRADOR))
     obj.HardwareSKU = configuracion.get("hardware_sku", "")
     obj.VDO_Vano_ID = configuracion.get("vdo_vano_id", "")
     obj.Ancho = configuracion.get("ancho", 400.0)
