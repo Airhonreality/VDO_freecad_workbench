@@ -16,6 +16,19 @@
 # Criterio de propiedad: solo se borra un inserto que esté en Hijos del
 # objeto borrado y cuyo ParentCOCO apunte a ese mismo objeto. Un objeto
 # del usuario sin ese enlace no se toca.
+#
+# Evidencia de la rama elegida (decisión 7 del plan: cascada solo si el
+# deshacer restaura los hijos). FreeCAD 26.3.0 (Revision 49480), 2026-12-27:
+#   - Medido: 2 insertos antes; tras borrar el COCO, 0; tras deshacer, 2.
+#     El COCO se restaura y la geometría de los objetos es igual.
+#   - Cubierto por tests/test_coco_borrado_insertos.py
+#     (test_borrar_coco_por_api_retira_sus_insertos y
+#     test_deshacer_restaura_coco_e_insertos). Detalle: docs/QA_D12_HUERFANOS.md.
+#
+# Límite (headless): el observador se registra solo desde
+# commands.register_all, que InitGui llama al cargar la GUI. Sin GUI
+# (freecadcmd, scripts, CI) el borrado por API NO cascadea y los insertos
+# quedan huérfanos, como antes de esta corrección.
 # =====================================================================
 
 from typing import Any
