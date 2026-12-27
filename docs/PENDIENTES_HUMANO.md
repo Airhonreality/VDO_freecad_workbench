@@ -8,9 +8,9 @@ Ninguna decisión de esta lista está tomada. El merge de la rama no se ha hecho
 
 ## Decisiones y revisiones para el usuario
 
-### 1. Objetivo de líneas: +3,6 % frente a −30 %
+### 1. Objetivo de líneas: +4,0 % frente a −30 %
 
-- **Hecho:** 23.608 líneas en la base (`docs/metricas/minimalismo_base.json`). En M11 eran 25.171 (`docs/metricas/minimalismo_final.json`, +6,6 %). **Medido 2026-12-27** con `tools/auditoria/minimalismo.py resumen`: **24.457 líneas en 149 archivos**, es decir **+3,6 %**. Las migraciones F-UI-2 bajaron 714 líneas desde M11, y los archivos subieron de 145 a 149. La meta del plan era −30 %. Detalle en `docs/DEUDA_TECNICA.md`, A1.
+- **Hecho:** 23.608 líneas en la base (`docs/metricas/minimalismo_base.json`). En M11 eran 25.171 (`docs/metricas/minimalismo_final.json`, +6,6 %). **Medido 2026-12-27** con `tools/auditoria/minimalismo.py resumen` sobre `minimalismo/ui-diseno` en `5690aae` (tras los commits del QA): **24.546 líneas en 149 archivos**, es decir **+4,0 %**. La medición anterior, 24.457 (+3,6 %), era sobre `f6b064b`; de ahí a 24.496 suman las líneas del QA, y de 24.496 a 24.546 las de `5690aae`. Desde M11 bajaron 625 líneas (25.171 → 24.546; sobre `f6b064b` la cifra era 714), y los archivos subieron de 145 a 149. La meta del plan era −30 %. Detalle en `docs/DEUDA_TECNICA.md`, A1.
 - **Opciones:**
   1. Aceptar el resultado y documentarlo como tal.
   2. Abrir una fase de reducción con alcance concreto.
@@ -30,9 +30,9 @@ Ninguna decisión de esta lista está tomada. El merge de la rama no se ha hecho
 - **Comprobado 2026-12-27:** `docs/REVISION_VISUAL.md` no tiene ninguna casilla marcada y no hay registro de una revisión humana. Sigue pendiente.
 - **Bloquea:** el cierre de M10 y de M6 y M7 en el sentido del plan §9.
 
-### 4. Revisar los 5 `noqa` (antes "168")
+### 4. Revisar los 7 `noqa` (antes "168")
 
-- **Hecho:** la cifra de 168 es la previa a D-105 (6 de noviembre), y el 0 de D-105 era correcto en su fecha. **Medido 2026-12-27** con `git grep -n -i noqa -- '*.py'`: **5 líneas**. Cuatro son RUF001 (`freecad/vdo/ui/form_builder.py:260`, `tests/test_form_builder_tipos.py:34`, `:42` y `:45`, separador `×`). Una es F822 (`freecad/vdo/ui/form_builder.py:331`). Las 5 llegan con F-UI-1 (7 de noviembre). Ver `docs/DEUDA_TECNICA.md`, C1 y L6.
+- **Hecho:** la cifra de 168 es la previa a D-105 (6 de noviembre), y el 0 de D-105 era correcto en su fecha. **Medido 2026-12-27** con `git grep -n -i noqa -- '*.py'` sobre `5690aae`: **7 líneas**. Cuatro son RUF001 (`freecad/vdo/ui/form_builder.py:260`, `tests/test_form_builder_tipos.py:34`, `:42` y `:45`, separador `×`). Una es F822 (`freecad/vdo/ui/form_builder.py:331`). Las 5 llegan con F-UI-1 (7 de noviembre). Las otras 2 son E402 nuevos (`tests/test_optimizer_core_contencion.py:15` y `tools/vdo_optimizador_cli.py:25`), sin motivo escrito, llegados con `2744082` (QA del optimizador). Ver `docs/DEUDA_TECNICA.md`, C1 y L6.
 - **Qué decidir:** (a) si el `×` del separador de `FormBuilder` se mantiene con `noqa` (motivo: texto visible, D-105) o se cambia por la constante de `core/simbolos.py`. Los RUF001 cambian texto visible si se corrigen, así que no se tocan sin revisión. (b) El F822 es un defecto y no una cuestión de criterio: `__all__` lista un método que no es nombre de módulo. Lo corrige el ejecutor cuando se decida la vía.
 
 ### 5. Fase de depuración
