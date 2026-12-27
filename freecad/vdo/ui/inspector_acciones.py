@@ -54,7 +54,13 @@ class AccionesInspectorMixin:
     def _on_dimensiones_header_cambiadas(self, w, h, d, e):
         obj = self._obj_actual
         if obj is not None:
+            # Una transacción por edición: sin ella, el inspector no deja entrada de deshacer.
+            doc = getattr(obj, "Document", None)
+            tx = False
             try:
+                if doc is not None:
+                    doc.openTransaction("Editar dimensiones COCO")
+                    tx = True
                 if hasattr(obj, "Ancho"):
                     asignar_propiedades(obj, {"Ancho": w})
                 if hasattr(obj, "Alto"):
@@ -67,10 +73,13 @@ class AccionesInspectorMixin:
                     except TypeError as exc:
                         _LOG.debug("inspector_acciones: espesor asignado con firma alternativa: %s", exc)
                         asignar_propiedades(obj, {"Espesor": round(e)})
-                doc = getattr(obj, "Document", None)
                 if doc is not None:
                     recalcular(doc)
+                if tx:
+                    doc.commitTransaction()
             except Exception:
+                if tx:
+                    doc.abortTransaction()
                 App.Console.PrintWarning(
                     "[VDO] No se pudieron actualizar las dimensiones del header")
         self._actualizar_vista_completa()
