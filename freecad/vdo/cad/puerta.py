@@ -71,7 +71,8 @@ def _fachada_parche(dims: tuple[float, float, float], pos: tuple[float, float, f
     """Devuelve (w_fach, h_fach, pos) con la fachada centrada sobre el hueco."""
     W, H, t = dims
     px, py, pz = pos
-    if montaje != MONTAJE_PARCHE:
+    # El formulario guarda la etiqueta ("Parche"), no el valor del enumerado ("parche").
+    if str(montaje).strip().lower() != MONTAJE_PARCHE:
         return W, H, pos
     w_fach, h_fach = calcular_fachada_base(
         W, H, montaje,
