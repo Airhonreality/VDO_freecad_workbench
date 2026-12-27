@@ -7,6 +7,8 @@
 # =====================================================================
 
 import json
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any
 
 from freecad.vdo.cad.coco_carcasa import (
@@ -34,14 +36,95 @@ from freecad.vdo.cad.propiedades import add_common_props, rotacion_z
 from freecad.vdo.core import defaults as VDO_D
 from freecad.vdo.core import frames as VDO_FR
 from freecad.vdo.core import module_props as VDO_MOD
+from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.helpers import _get_app
+from freecad.vdo.core.validacion_dimensiones import validar_dimensiones_coco
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
+
+# Propiedad de FreeCAD -> clave de core/validacion_dimensiones. La guarda de
+# cambio valida estas propiedades como conjunto (D-05).
+_PROPIEDADES_VALIDADAS: dict[str, str] = {
+    "Alto": "alto", "Ancho": "ancho", "FondoModulo": "fondo",
+    "Espesor": "espesor", "Tapa": "tapa", "Base": "base",
+}
+
+
+def _estado_por_defecto() -> dict[str, Any]:  # valores del proyecto: válidos por construcción
+    return {"alto": VDO_D.ALTO_DEFAULT, "ancho": VDO_D.ANCHO_DEFAULT,
+            "fondo": VDO_D.FONDO_DEFAULT, "espesor": VDO_D.ESPESOR_DEFAULT,
+            "tapa": VDO_D.TAPA_POSICION, "base": VDO_D.BASE_POSICION}
+
+
+def _validar_estado(fp: Any) -> dict[str, Any]:  # objeto FeaturePython: Any
+    """Valida el estado actual del COCO y devuelve el estado a conservar."""
+    # Las propiedades Length devuelven Quantity: se convierten a float antes de validar.
+    limpio = validar_dimensiones_coco(
+        alto=float(fp.Alto), ancho=float(fp.Ancho), fondo=float(fp.FondoModulo),
+        espesor=fp.Espesor, tapa=fp.Tapa, base=fp.Base)
+    return {**limpio, "tapa": fp.Tapa, "base": fp.Base}
+
+
+def _registrar_valido(obj: Any) -> None:  # objeto FeaturePython: Any
+    """Guarda en el proxy el último estado válido (lo que la guarda restaura)."""
+    proxy = getattr(obj, "Proxy", None)
+    if isinstance(proxy, CocoFeature):
+        proxy._ultimo_valido = _validar_estado(obj)
+
+
+def _documento_restaurando(fp: Any) -> bool:  # objeto FeaturePython: Any
+    """True mientras FreeCAD restaura el documento desde fichero (no es edición)."""
+    return bool(getattr(getattr(fp, "Document", None), "Restoring", False))
+
+
+@contextmanager
+def lote_coco(obj: Any) -> Iterator[None]:  # objeto FeaturePython: Any
+    """Agrupa asignaciones: la guarda no valida los estados intermedios.
+
+    Sin el lote, cambiar ancho y espesor a la vez pasaría por una combinación
+    inválida intermedia y la guarda la revertiría por error.
+    """
+    proxy = getattr(obj, "Proxy", None)
+    if not isinstance(proxy, CocoFeature):
+        yield
+        return
+    proxy._en_lote = True
+    try:
+        yield
+    finally:
+        proxy._en_lote = False
+
+
+def asignar_dimensiones_coco(obj: Any, valores: Mapping[str, Any]) -> dict[str, Any]:
+    """Escribe alto, ancho, fondo y espesor juntos, o no escribe nada.
+
+    ``valores`` usa las claves de core (alto, ancho, fondo, espesor); las que
+    falten se toman del objeto. Lanza ParametroInvalido sin tocar el objeto si
+    alguna medida, o su combinación con tapa y base, no es válida.
+    """
+    limpio = validar_dimensiones_coco(
+        alto=valores.get("alto", float(obj.Alto)),
+        ancho=valores.get("ancho", float(obj.Ancho)),
+        fondo=valores.get("fondo", float(obj.FondoModulo)),
+        espesor=valores.get("espesor", obj.Espesor),
+        tapa=obj.Tapa, base=obj.Base)
+    with lote_coco(obj):
+        obj.Alto = limpio["alto"]
+        obj.Ancho = limpio["ancho"]
+        obj.FondoModulo = limpio["fondo"]
+        obj.Espesor = limpio["espesor"]
+    _registrar_valido(obj)
+    return limpio
 
 
 class CocoFeature:
     """FeaturePython que genera la geometría de un cofre COCO."""
 
+    _en_lote = False
+    _ultimo_valido: dict[str, Any] | None = None
+
     def __init__(self, obj: Any) -> None:  # Any: objeto FeaturePython de FreeCAD
+        self._en_lote = False
+        self._ultimo_valido = _estado_por_defecto()
         obj.addProperty("App::PropertyLength", "Alto", "Dimensiones",
                         "Alto total del módulo (mm)").Alto = VDO_D.ALTO_DEFAULT
         obj.addProperty("App::PropertyLength", "Ancho", "Dimensiones",
@@ -91,6 +174,32 @@ class CocoFeature:
         add_common_props(obj)
 
         obj.Proxy = self
+
+    def onChanged(self, fp: Any, prop: str) -> None:  # Any: FeaturePython de FreeCAD
+        """Guarda de cambio (D-05): ninguna edición deja el COCO inválido.
+
+        Cubre la hoja de propiedades y cualquier asignación directa. Si la
+        combinación resultante no es válida, restaura la propiedad al último
+        valor válido y avisa en la consola.
+        """
+        clave = _PROPIEDADES_VALIDADAS.get(prop)
+        if clave is None or self._en_lote or _documento_restaurando(fp):
+            return
+        try:
+            self._ultimo_valido = _validar_estado(fp)
+        except ParametroInvalido as exc:
+            self._revertir(fp, prop, clave, exc)
+
+    def _revertir(self, fp: Any, prop: str, clave: str,  # Any: FeaturePython de FreeCAD
+                  exc: ParametroInvalido) -> None:
+        valor = (self._ultimo_valido or _estado_por_defecto())[clave]
+        self._en_lote = True
+        try:
+            setattr(fp, prop, valor)
+        finally:
+            self._en_lote = False
+        _get_app().Console.PrintWarning(
+            f"[VDO] {fp.Label}: {exc.mensaje} Se conserva {valor}.\n")
 
     def execute(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
         """Reconstruir la geometría del cofre."""
@@ -168,6 +277,15 @@ def make_coco(doc: Any, configuracion: dict[str, Any]) -> Any:  # Any: documento
 
     nombre = configuracion.get("nombre", "COCO_4C")
 
+    # Se valida antes de crear nada: una medida inválida no deja un objeto Invalid.
+    limpio = validar_dimensiones_coco(
+        alto=configuracion.get("alto", VDO_D.ALTO_DEFAULT),
+        ancho=configuracion.get("ancho", VDO_D.ANCHO_DEFAULT),
+        fondo=configuracion.get("fondo_modulo", VDO_D.FONDO_DEFAULT),
+        espesor=configuracion.get("espesor", VDO_D.ESPESOR_DEFAULT),
+        tapa=configuracion.get("tapa", VDO_D.TAPA_POSICION),
+        base=configuracion.get("base", VDO_D.BASE_POSICION))
+
     obj = doc.addObject("Part::FeaturePython", nombre)
     CocoFeature(obj)
 
@@ -176,16 +294,18 @@ def make_coco(doc: Any, configuracion: dict[str, Any]) -> Any:  # Any: documento
         pass
 
     # Aplicar configuración (valores por defecto desde datos/manifest.json)
-    obj.Alto = configuracion.get("alto", VDO_D.ALTO_DEFAULT)
-    obj.Ancho = configuracion.get("ancho", VDO_D.ANCHO_DEFAULT)
-    obj.FondoModulo = configuracion.get("fondo_modulo", VDO_D.FONDO_DEFAULT)
-    obj.Espesor = configuracion.get("espesor", VDO_D.ESPESOR_DEFAULT)
-    obj.TieneFondo = configuracion.get("tiene_fondo", VDO_D.FONDO_HABILITADO)
-    obj.CalibreFondo = configuracion.get("calibre_fondo", VDO_D.FONDO_CALIBRE)
-    obj.ProfundidadRanura = configuracion.get("profundidad_ranura", VDO_D.FONDO_PROFUNDIDAD_RANURA)
-    obj.DistanciaBorde = configuracion.get("distancia_borde", VDO_D.FONDO_DISTANCIA_BORDE)
-    obj.Tapa = configuracion.get("tapa", VDO_D.TAPA_POSICION)
-    obj.Base = configuracion.get("base", VDO_D.BASE_POSICION)
+    with lote_coco(obj):
+        obj.Alto = limpio["alto"]
+        obj.Ancho = limpio["ancho"]
+        obj.FondoModulo = limpio["fondo"]
+        obj.Espesor = limpio["espesor"]
+        obj.TieneFondo = configuracion.get("tiene_fondo", VDO_D.FONDO_HABILITADO)
+        obj.CalibreFondo = configuracion.get("calibre_fondo", VDO_D.FONDO_CALIBRE)
+        obj.ProfundidadRanura = configuracion.get("profundidad_ranura", VDO_D.FONDO_PROFUNDIDAD_RANURA)
+        obj.DistanciaBorde = configuracion.get("distancia_borde", VDO_D.FONDO_DISTANCIA_BORDE)
+        obj.Tapa = configuracion.get("tapa", VDO_D.TAPA_POSICION)
+        obj.Base = configuracion.get("base", VDO_D.BASE_POSICION)
+    _registrar_valido(obj)
     obj.VDO_Divisiones = configuracion.get("divisiones", "")
     reengroses = configuracion.get("reengroses", {})
     if not isinstance(reengroses, str):
