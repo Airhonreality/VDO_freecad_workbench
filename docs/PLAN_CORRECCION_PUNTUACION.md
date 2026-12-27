@@ -54,6 +54,31 @@ Notas actuales, según el análisis del 2026-12-27. Son juicio, no medición.
 - `B5` como SIGSEGV es un registro paralelo en otros documentos: `docs/DEUDA_TECNICA.md:36` (fila B5, "No reproducido"; este plan dice "reproducido en QA"), `docs/DECISIONES_DELEGADAS.md:725`, `:772`, `:777` y `docs/PENDIENTES_HUMANO.md:39`. No se han modificado; la discrepancia de estado queda pendiente de la fase 2 (3.4).
 - Falsos positivos de `B5`: `docs/metricas/goldens_origen.md:175,177`, `docs/PROGRESO_MINIMALISMO.md:83,282` y `docs/DECISIONES_DELEGADAS.md:187,218,292` citan la celda `Params_Melamina!B5` del golden `guardian.json`, no un defecto.
 
+### Registro consolidado (2026-12-27, fase 0-3)
+
+Registro vigente de `QA-*`. La tabla superior se conserva como histórico: sus columnas "Estado" y hashes (`c3dcd6f`, `e2f8321`, `wt-*`) están superadas. Hashes verificados con `git merge-base --is-ancestor` contra `minimalismo-ui` (HEAD `49ab9f4`).
+
+| ID | Defecto | Estado | Evidencia (commit o fichero) | Decisión pendiente del usuario |
+|---|---|---|---|---|
+| QA-D05 | Medidas no positivas (COCO) | PARCIAL | Commits `2842c82`, `4e60916`, `ffa41ec`, `6b5a656`, `4bb9c69` (en HEAD). Abierto: "abc" no muestra aviso (`tests/test_d05_aceptacion.py:132`, `:185`); espesor del panel "-100" -> "-10" (dato del encargo, no verificado en docs). | Sí: decisión 8 (`minimo`) figura en §5 como "Aprobada"; confirmar si falta implementarla o aprobarla. |
+| QA-D11 | Cajón y puerta fuera del vano | CERRADO | Pruebas y corrección en HEAD: `9a30190`, `40aac73`, `03140d2`, `6235c34`. Nota: `puerta_task` sin prueba propia; hallazgo abierto en QA-D19. | No |
+| QA-D12 | Insertos `Bj_*` huérfanos | CERRADO | Cascada en HEAD: `4a20d3b` (rojo), `c93f899` (fix), `65ae2cd` (docs). Medición de undo en `docs/QA_D12_HUERFANOS.md`. Límite headless: sin `InitGui` no cascadea (`65ae2cd`). El hash `e2f8321` de §2 no está en HEAD. | Sí: límite headless (aviso en log o punto de registro en `Init.py`). |
+| QA-D08 / B5 | SIGSEGV al cerrar nivel 2 | ABIERTO | No reproducido: rc 0 en 11/11 ejecuciones sobre `c870391` (`ESTADO.md`, F2-3; `/tmp/vdo_plan/fase2/sigsegv/causa.md`, fuera del repo) y 20/20 en `docs/DECISIONES_DELEGADAS.md:695` (D-90, `815f89e`). El motivo está documentado, pero no hay log real del fallo. | Sí: decisión 10 (bloqueante hasta tener log). §5 la marca "Aprobada"; confirmar si se pide log real. |
+| QA-D10 | Escrituras fuera de sandbox | PARCIAL | Auditoría F0-2 (fuera del repo: `/tmp/vdo_plan/fase0/F0-2/`). Borrados 2 `.FCBak` confirmados. Dudoso: `tests/test_smoke_l3_desk_assembly.py:199` (`escritorio_l3_test.FCStd`). Incidente `~/.config/FreeCAD/v26-3/`: `user.cfg` verificado contra copia F0-2; `system.cfg` sin verificar; causa no identificada (`docs/QA_RUNNER_FASE1.md`: mtime 11:36:43). El mtime 12:10:51 aparece solo en `ESTADO.md` (F4-prep); el 11:50:28 del encargo no aparece en ningún documento. | Sí: incidente de configuración (decisión 6: no tocar sin ver el diff). |
+| QA-D13 | Fachada de cajón en z=0 (mueble A) | ABIERTO | Corrección `f6147a2`, solo en rama `fix/muebles-d1-d2` (no en HEAD). `docs/MUEBLES_REFERENCIA.md` (discrepancia D1, "D1" de `NO_PROBADO_FASE3.md`). Cambia 8 snapshots y 1 golden, pendientes de aprobación. | Sí: aprobar oráculos e integrar. |
+| QA-D14 | Hoja de puerta fuera de la lista de corte (A y B) | ABIERTO | `docs/MUEBLES_REFERENCIA.md` (discrepancia D2). `cad/puerta.py` sin `VDO_Tipo`/`VDO_Paneles_JSON`. | Sí: ¿melamina del mueble o comprada/despiezada aparte? |
+| QA-D15 | Cambio de marca no actualiza `VDO_Herraje_Ref` | ABIERTO | `docs/NO_PROBADO_FASE3.md` (D1); `expectedFailure` en `tests/test_no_probado_edicion_undo.py` (`bf9704c`). | No |
+| QA-D16 | Vanos sin entrada de deshacer | ABIERTO | `docs/NO_PROBADO_FASE3.md` (D2); `expectedFailure` `test_subdividir_deja_entrada_de_deshacer` (`9f40bf8`). | No |
+| QA-D17 | "Aplicar Subdivisión" con dock en Vacío: KeyError | ABIERTO | `docs/NO_PROBADO_FASE3.md` (D3); `expectedFailure` `test_aplicar_subdivision_sin_elegir_subdividir_no_falla` (`9f40bf8`). | No |
+| QA-D18 | Nesting sin addon: aviso solo por consola | ABIERTO | `docs/NO_PROBADO_FASE3.md` (D4); `expectedFailure` `test_comando_nesting_sin_addon_muestra_aviso_al_usuario` (`59b02a3`, `9f40bf8`). | No |
+| QA-D19 | `BLUM_TANDEM` fijo en `coco_unified_task.py` | ABIERTO | `freecad/vdo/ui/coco_unified_task.py:247` (cálculo) y `:298` (escribe `MarcaCorredera`). Hallazgo F2-1. Puede ser el mismo problema que QA-D11 en la puerta; sin evidencia de identidad. | No |
+| QA-D20 | Lista de corte sin piezas: `NoneType ShapeColor` | ABIERTO | `docs/REVISION_VISUAL_PREPARADA.md` (panel 8f, no capturado). Síntoma; causa no verificada. | No |
+| QA-D21 | Runner no aísla HOME (límite de QA-D10) | ABIERTO | Nota: `docs/QA_RUNNER_FASE1.md`, sección "Límites". | No |
+| QA-D22 | 11 excepciones de lógica de dominio en `ui/` congeladas (deuda) | ABIERTO | `tests/test_arquitectura.py:113-146` (`EXCEPCIONES_GEOMETRIA_UI`: 16 entradas, 5 de presentación y 11 de dominio; `ESTADO.md`, F2-2). | Sí: traslado a `core` o aceptación como deuda. |
+| NO PROBADO (refresco spinbox tras Ctrl+Z; revisión visual de cotas, cantos y vanos) | Casos sin automatizar | MOTIVO ACEPTADO | `docs/NO_PROBADO_FASE3.md`, filas "MOTIVO ACEPTADO". No hay registro de aceptación del usuario en §5. | No |
+
+**Recuento:** CERRADO 2 · PARCIAL 2 · ABIERTO 11 · MOTIVO ACEPTADO 1 (16 filas). Decisiones pendientes del usuario: 7 filas (QA-D05, D08, D10, D12, D13, D14, D22).
+
 ---
 
 ## 3. Diagnóstico e hipótesis por problema
@@ -251,6 +276,8 @@ Todas aprobadas por el usuario el 2026-12-27, salvo que se indique.
 - Tres muebles de referencia de extremo a extremo.
 - Revisión visual aprobada por panel, registrada.
 - Nota de referencia recalculada con las mismas dimensiones de este documento.
+
+Estado del criterio de salida del plan (2026-12-27): ningún criterio marcado como cumplido. Registro `QA-*` (§2): 11 ABIERTO, 2 PARCIAL, 2 CERRADO, 1 MOTIVO ACEPTADO; 7 filas con decisión pendiente del usuario. Nivel 2 con `fallos=3` (suite GUI, `docs/NO_PROBADO_FASE3.md`, causa QA-D13/QA-D14). Muebles de referencia: 2 discrepancias abiertas (`docs/MUEBLES_REFERENCIA.md`). Revisión visual: ningún panel aprobado (`docs/REVISION_VISUAL_PREPARADA.md`). `test_arquitectura` con 16 excepciones congeladas (QA-D22). Baseline: no verificado en esta tarea.
 
 ---
 
