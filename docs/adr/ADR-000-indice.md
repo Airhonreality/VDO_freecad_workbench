@@ -31,7 +31,7 @@ propuesta | aceptada | rechazada | obsoleta
 | M-01 | Alcance y extracción ERP | `ADR-001-alcance-erp.md` | propuesta |
 | M-02 | Ramas e historia | `ADR-002-ramas-historia.md` | aceptada |
 | M-03 | Idioma y glosario | `ADR-003-idioma-glosario.md` | propuesta |
-| M-04 | Capas (core/cad/app/ui/entrada) | `ADR-004-capas.md` | aceptada |
+| M-04 | Capas (core/cad/app/ui/entrada) | `ADR-004-capas.md` | aceptada; superada en la parte de `app/` (ver `ARQUITECTURA.md`) |
 | M-05 | Dependencias de FreeCAD solo en cad/ y entrada | `ADR-005-dependencias-freecad.md` | aceptada |
 | M-06 | Puerto único `app/puertos.py` | `ADR-006-puerto-documento.md` | propuesta |
 | M-07 | Eliminar `vdo_ui_registry` del core | `ADR-007-eliminar-ui-registry.md` | propuesta |

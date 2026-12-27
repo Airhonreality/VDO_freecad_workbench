@@ -1,5 +1,8 @@
 # ADR-004: Capas (core/cad/app/ui/entrada) (M-04)
 
+> **Estado: superada en la parte de `app/`** (ver `docs/ARQUITECTURA.md`). `app/` ya no existe (MN-01, `ADR-MN01-eliminar-app.md`). En el historial de esta rama ningún commit toca `freecad/vdo/app/`; la eliminación consta en `docs/PROGRESO_MINIMALISMO.md` (M5) y en `docs/ARQUITECTURA.md` (commit `4e153b3`, que la documenta). El resto de la decisión (capas `core/cad/ui/entrada`) sigue vigente.
+
+
 ## Estado
 aceptada
 

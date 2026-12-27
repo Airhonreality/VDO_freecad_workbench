@@ -51,6 +51,13 @@ Ninguna decisión de esta lista está tomada. El merge de la rama no se ha hecho
 
 ---
 
+### 8 (nuevo). Duplicado `docs/mapeo_m8.md`
+
+- **Hecho:** `docs/mapeo_m8.md` es idéntico a `docs/archivo/mapeo_m8.md` (`cmp`, 2026-12-27). `ADR-MN09-renombrado-sin-prefijo.md` y D-77 citan ambas rutas ("copia en `docs/mapeo_m8.md`").
+- **Qué decidir:** eliminar la copia de `docs/` (queda la de `docs/archivo/`) o conservarla. No se ha borrado: la política del proyecto no permite eliminar. Si se elimina, hay que quitar la mención "copia en" de ADR-MN09 y de D-77.
+
+---
+
 ## Historial de la sesión anterior (estado comprobado en M11)
 
 | Entrada | Estado | Nota |

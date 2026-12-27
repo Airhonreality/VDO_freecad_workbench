@@ -58,7 +58,7 @@ Fecha propuesta para toda la sección: 2026-11-20. Responsable: ejecutor, salvo 
 
 | ID | Ítem | Medida | Responsable | Fecha |
 |---|---|---|---|---|
-| D1 | **Colores hex fuera de `ui/tema.py`** en SVG, HTML y `QColor` de `ui/`. D-76 los dejó fuera de alcance. | Re-medido 2026-11-06 en `freecad/vdo/ui` y `freecad/vdo/cad`, fuera de `ui/tema.py`: `#[0-9a-fA-F]{6}`: **0**; `rgb(`: **0**; `QColor(` con literal numérico: **0** (las 88 llamadas `QColor(` usan constantes `tema.*`). **0 en código; quedan 32 ocurrencias hex en 11 archivos de `docs/`.** Cifras anteriores: 417 (plan §2) y 436 (F12). D-94 movió los 249 literales de color a `ui/tema.py`. | ejecutor (docs: decisión del usuario) | 2026-11-20 (propuesta) |
+| D1 | **Colores hex fuera de `ui/tema_*.py`** en SVG, HTML y `QColor` de `ui/`. D-76 los dejó fuera de alcance. | Re-medido 2026-11-06 en `freecad/vdo/ui` y `freecad/vdo/cad`, fuera de `ui/tema.py`: `#[0-9a-fA-F]{6}`: **0**; `rgb(`: **0**; `QColor(` con literal numérico: **0** (las 88 llamadas `QColor(` usan constantes `tema.*`). **0 en código; quedan 32 ocurrencias hex en 11 archivos de `docs/`.** Cifras anteriores: 417 (plan §2) y 436 (F12). D-94 movió los 249 literales de color a `ui/tema.py`. | ejecutor (docs: decisión del usuario) | 2026-11-20 (propuesta) |
 | D2 | Cuatro hojas de estilo locales fuera de `tema.py` | **RESUELTO (decisión D-108).** Se aceptan las cuatro hojas de ventana completa fuera de `tema_estilos.py` (D-76). Medida previa: `ESTILO_WIDGET` (`ui/box_hoja_estilos.py`), `_ESTILO_CHASSIS` (`ui/chassis_estilos.py`), hoja `estilo` en `ui/hardware_manager.py` y en `ui/reengrose_ui_construccion.py`. Aceptadas en D-76 por ser hojas de ventana completa. | — | 2026-11-06 |
 
 ---

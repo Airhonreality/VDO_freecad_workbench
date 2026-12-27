@@ -63,7 +63,7 @@ Plantilla de `ui/`: especificación de campos (desde `datos/`), construcción ge
 | Módulo > 600 líneas | 0 (M10) | `find` + `wc -l`; no reproducido con `minimalismo.py` |
 | Marca de sección DATOS/TIPOS/CÁLCULO en `core/` | 30 de 47 módulos (M11, 2026-11-06) | `grep` (M11); no reproducido el 2026-12-27 y no hay verificador automático de la estructura por secciones |
 | Marca de sección en `cad/` | 11 de 19 módulos (M11) | `grep` (M11), misma salvedad |
-| Formularios desde especificación (MN-08) | Migrados completos: zócalo (D-70), panel (D-71), puerta (D-72) y cajón (D-73). Coco solo en campos simples, rotación y pestañas (D-74, D-75); el resto del panel de coco sigue a mano. `ui/form_builder.py` se usa en 11 archivos de `ui/` (`grep -l`, 2026-12-27) | `docs/DECISIONES_DELEGADAS.md` |
+| Formularios desde especificación (MN-08) | Migrados completos: zócalo (D-70), panel (D-71), puerta (D-72) y cajón (D-73). Coco solo en campos simples, rotación y pestañas (D-74, D-75); el resto del panel de coco sigue a mano. `ui/form_builder.py` se importa en 9 archivos de `ui/` (`grep -rln` de `import form_builder` o `from ... form_builder`, 2026-12-27; 11 mencionan la cadena `form_builder`, sin contar el propio fichero) | `docs/DECISIONES_DELEGADAS.md` |
 
 Lo no cumplido de la plantilla está en `docs/DEUDA_TECNICA.md`.
 

@@ -1,5 +1,7 @@
 # Changelog VDO
 
+> **Histórico:** este registro no describe el estado actual del código; ver `docs/ARQUITECTURA.md`. Las entradas no se han reescrito.
+
 ## [2.0.0] — Pendiente de aprobación (M-23)
 
 ### Cambios en la API interna
