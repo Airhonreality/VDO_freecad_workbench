@@ -927,4 +927,18 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
   - **Cifras finales de la fase:** core 7 750 líneas / 337 funciones; ui 13 540 / 670; cad 3 158 / 120; app 0 / 0; total 24 448 líneas / 1 127 funciones (`minimalismo.py resumen`). Nivel 1: ejecutados=325, fallos=0. Nivel 2: ejecutados=323, fallos=0, 0 `FALLO golden`. `ruff check . --no-cache`: 0 errores.
   - **Cómo revertir:** no aplica; D-121 es solo documentación y no tiene commits de código asociados. Los commits de código de la fase (migraciones F-UI-2a a F-UI-2e, D-111 a D-117) se deshacen con `git revert` en orden inverso (D-117 → D-116 → D-115 → D-114 → D-113 → D-112 → D-111).
 
+## D-122
+
+- **D-122: revocación formal de DT-7. El panel modal deja de ser el estándar para editar propiedades de los módulos VDO; el estándar es el inspector reactivo. Sin cambio de código ni de pruebas.**
+  - **Fecha:** 2026-12-27.
+  - **Qué se revoca:** la regla de DT-7 que fijaba como estándar para todos los módulos el panel unificado modal ("Propiedades del [módulo]" → Task Panel), sin auto-diálogo y sin edición en pestaña Datos. DT-7 está en `docs/archivo/DEUDA_TECNICA_VDO_anterior.md` (RESUELTO 2026-10-20). Su registro en el progreso es `docs/PROGRESO_VDO.yaml`, entrada 2026-10-20, decisiones D13 a D15 (no hay copia en `docs/archivo/`). Ambos quedan como histórico, sin editar.
+  - **Qué no se revoca:** el menú contextual ("Propiedades del COCO", "Propiedades del Zócalo", etc., en `ui/view_providers.py` y `ui/drag_handles.py`) ni los Task Panel de construcción y división (`ui/coco_unified_task.py`, `ui/panel_task.py`, `ui/task_base.py`). Siguen sirviendo para crear y dividir.
+  - **Motivo:**
+    1. El inspector reactivo, revisado el 29-oct, aplica las ediciones al objeto al cambiar el valor, sin modal. Está en el código: `ui/inspector_acciones.py:54` (dimensiones, con una transacción por edición desde `f6b064b`) y `ui/inspector_paginas.py:208` (chasis).
+    2. DT-7 descartó el tiempo real por frágil (diálogo no modal, recompute en cada cambio, cancelación). El inspector lo resuelve con una transacción por edición, que es lo que pedía el hallazgo 2 de la revisión del 29-oct.
+    3. El manifiesto (`docs/MANIFIESTO_DISENO_INTERFAZ_VDO.md`) fija el inspector y su cabecera (`PanelHeaderWidget`, líneas 54 y 107-109) como superficie de inspección de cada pieza física. La línea 54 menciona "diálogo" al exigir la misma cabecera en cualquier ventana, pero no define un panel modal como estándar de edición.
+  - **Reversión que implica:** para editar propiedades de un módulo, la vía de referencia pasa a ser el inspector. El panel modal sigue existiendo para construcción y división. Volver a usarlo como estándar de propiedades es una decisión nueva.
+  - **Cómo revertir:** `git revert` del commit de esta entrada devuelve DT-7 a vigente como estándar. No hay código asociado.
+  - **Límite:** es una decisión delegada y revertible. El usuario puede tomar otra.
+
 
