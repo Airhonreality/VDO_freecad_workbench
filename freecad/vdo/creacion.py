@@ -61,11 +61,13 @@ def crear_modulo_interactivo(
     *,
     abrir_panel: Callable[..., None] | None = None,
     colocar: Callable[..., None] | None = None,
+    adjuntar_vista: Callable[[Any], Any] | None = None,
 ) -> Any:
     """Crea un módulo VDO, abre su panel y, al aceptarlo, lo coloca con clic.
 
     abrir_panel(spec, obj, on_accept, on_cancel): muestra el panel de configuración.
     colocar(obj, on_done, on_cancel): inicia la colocación con el mouse.
+    adjuntar_vista(obj): instala el ViewProvider VDO. Sin él el módulo no se dibuja.
     Si no se pasan (FreeCADCmd, pruebas), el módulo se confirma en el origen.
     """
     spec = get_spec(module_key)
@@ -99,6 +101,8 @@ def crear_modulo_interactivo(
             doc.commitTransaction()
 
     _cad_add_common_props(obj)
+    if adjuntar_vista is not None:
+        adjuntar_vista(obj)
 
     if abrir_panel is None or colocar is None:
         confirmar()

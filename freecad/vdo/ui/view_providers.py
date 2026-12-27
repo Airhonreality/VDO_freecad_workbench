@@ -6,17 +6,23 @@ por el registro (core/vdo_ui_registry.py) y no lo importa.
 
 import FreeCAD as App
 
-from freecad.vdo.core.view_base import _es_cajon, _es_coco, _es_panel, _es_zocalo
+from freecad.vdo.core.view_base import _es_cajon, _es_coco, _es_panel, _es_puerta, _es_zocalo
 from freecad.vdo.ui.view_provider_base import (
     VDOViewProviderBase,
     ViewProviderCajon,
+    ViewProviderPuerta,
     _gui,
     enfocar_inspector_universal,
 )
 
 
 def reparar_viewprovider(obj):
-    """Reinstala el ViewProvider VDO si el objeto perdió su proxy."""
+    """Instala o reinstala el ViewProvider VDO de un módulo.
+
+    Sin proxy VDO, un Part::FeaturePython no tiene modo de visualización: su
+    SoSwitch queda en whichChild=-1 y el objeto no se dibuja aunque Visibility
+    sea True. Por eso la creación debe llamar aquí (ver ``adjuntar_viewprovider``).
+    """
     if obj is None or _gui() is None:
         return None
     try:
@@ -44,10 +50,24 @@ def reparar_viewprovider(obj):
             return ViewProviderZocalo(vp)
         if _es_panel(obj):
             return ViewProviderPanel(vp)
+        if _es_puerta(obj):
+            return ViewProviderPuerta(vp)
     except Exception as exc:
         App.Console.PrintError(
             f"[VDO] No se pudo reparar ViewProvider de {obj.Name}: {exc}\n")
     return None
+
+
+def adjuntar_viewprovider(obj):
+    """Adjunta el ViewProvider VDO a un módulo recién creado y avisa si no se pudo.
+
+    Devuelve el proxy instalado o None. Sin GUI no hace nada y devuelve None.
+    """
+    proxy = reparar_viewprovider(obj)
+    if proxy is None and _gui() is not None:
+        App.Console.PrintError(
+            f"[VDO] {getattr(obj, 'Name', '?')} sin ViewProvider VDO: no se dibujará.\n")
+    return proxy
 
 
 def abrir_panel_objeto(obj):

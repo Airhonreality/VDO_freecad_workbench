@@ -46,3 +46,10 @@ def colocar(obj, on_done, on_cancel):
     from freecad.vdo.ui.placement import iniciar_colocacion
 
     return iniciar_colocacion(obj, on_done=on_done, on_cancel=on_cancel)
+
+
+def adjuntar_vista(obj):
+    """Instala el ViewProvider VDO en un módulo recién creado (ui/view_providers)."""
+    from freecad.vdo.ui.view_providers import adjuntar_viewprovider
+
+    return adjuntar_viewprovider(obj)

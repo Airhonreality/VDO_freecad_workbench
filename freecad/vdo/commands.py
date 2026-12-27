@@ -60,8 +60,9 @@ class _ComandoCreacion(_ComandoBase):
         # Sin GUI no hay panel ni colocación: el caso de uso confirma en el origen.
         interfaz = {}
         if _gui_activa():
-            from freecad.vdo.ui.interfaz import abrir_panel, colocar
-            interfaz = {"abrir_panel": abrir_panel, "colocar": colocar}
+            from freecad.vdo.ui.interfaz import abrir_panel, adjuntar_vista, colocar
+            interfaz = {"abrir_panel": abrir_panel, "colocar": colocar,
+                        "adjuntar_vista": adjuntar_vista}
         crear_modulo_interactivo(self.MODULE_KEY, dict(self.CONFIG), **interfaz)
 
 

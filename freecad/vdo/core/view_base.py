@@ -34,6 +34,10 @@ def _es_panel(obj: Any) -> bool:
     return hasattr(obj, "VDO_Orientacion") and hasattr(obj, "Largo")
 
 
+def _es_puerta(obj: Any) -> bool:
+    return hasattr(obj, "TipoSistema") and hasattr(obj, "HardwareSKU")
+
+
 def diagnostico_viewprovider(obj: Any) -> str:
     """Texto de diagnóstico para depurar el proxy de un módulo VDO."""
     if obj is None:
