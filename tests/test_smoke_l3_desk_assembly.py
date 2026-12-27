@@ -24,6 +24,7 @@ except ImportError:
 import json
 import math
 import os
+import tempfile
 import sys
 import unittest
 
@@ -57,10 +58,9 @@ from freecad.vdo.core.errores import VDOError
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
 from tests.soporte.requisitos import requiere_freecad
 
-_MACRO_DIR = os.environ.get(
-    "FREECAD_USER_MACRO_DIR",
-    os.path.join(os.path.expanduser("~"), ".local", "share", "FreeCAD", "Macro"),
-)
+# La salida del smoke va a un directorio temporal o al indicado por
+# VDO_TEST_SALIDA_DIR. Nunca a la carpeta de macros del usuario (escribir allí
+# ensuciaba ~/.local/share/FreeCAD/Macro/tests/output en cada ejecución).
 
 try:
     from freecad.vdo.cad import lista_corte as VEL
@@ -192,7 +192,9 @@ class TestSmokeL3DeskAssembly(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         try:
-            out_dir = os.path.join(_MACRO_DIR, "tests", "output")
+            out_dir = os.environ.get("VDO_TEST_SALIDA_DIR") or tempfile.mkdtemp(
+                prefix="vdo_l3_smoke_"
+            )
             os.makedirs(out_dir, exist_ok=True)
             out_path = os.path.join(out_dir, "escritorio_l3_test.FCStd")
             try:
