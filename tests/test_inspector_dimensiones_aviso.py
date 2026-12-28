@@ -111,5 +111,44 @@ class InspectorDimensionesAvisoTests(unittest.TestCase):
         self.assertEqual(panel.form_coco.campos["ancho"].widget.value(), 600.0)
 
 
+@requiere_freecad
+@requiere_qt
+class InspectorDocumentoCerradoTests(unittest.TestCase):
+    """D-23: el inspector sigue vivo tras cerrar el documento de su COCO.
+
+    Al cerrar el documento, el objeto queda borrado. Una edición que llegue después
+    (p. ej. focus-out de un spinbox al destruir el inspector) no debe tocar el objeto.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls._qapp = qapplication()
+
+    def setUp(self):
+        from freecad.vdo.cad.coco import make_coco
+        from freecad.vdo.ui.universal_inspector import VDOUniversalInspectorWidget
+
+        self.doc = App.newDocument("TestInspectorDocumentoCerrado")
+        self.nombre_doc = self.doc.Name
+        self.obj = make_coco(self.doc, {"nombre": "COCO_C", "ancho": 600.0,
+                                        "alto": 720.0, "fondo_modulo": 580.0,
+                                        "espesor": 18})
+        self.doc.recompute()
+        self.insp = VDOUniversalInspectorWidget()
+        self.addCleanup(self.insp.deleteLater)
+        self.insp.cargar_coco(self.obj)
+
+    def tearDown(self):
+        try:
+            App.getDocument(self.nombre_doc)
+        except NameError:  # el documento ya estaba cerrado
+            return
+        App.closeDocument(self.nombre_doc)
+
+    def test_editar_cabecera_con_documento_cerrado_no_lanza(self):
+        App.closeDocument(self.nombre_doc)
+        self.insp._on_dimensiones_header_cambiadas(550.0, 720.0, 580.0, 18.0)
+
+
 if __name__ == "__main__":
     unittest.main()
