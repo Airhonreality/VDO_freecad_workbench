@@ -2,7 +2,7 @@
 # cascada_borrado.py
 # Capa cad: borrado en cascada de los insertos de un COCO.
 #
-# Causa (medida en FreeCAD 26.3, ver docs/pruebas/INFORME_QA_GUI.md, D-12):
+# Causa (medida en FreeCAD 26.3, ver docs/QA_D12_HUERFANOS.md):
 #   - COCO.Hijos enlaza los insertos (cajones, puertas) y cada inserto
 #     apunta a su COCO con ParentCOCO. FreeCAD no borra los objetos
 #     enlazados al borrar el enlazador: solo los desvincula.
