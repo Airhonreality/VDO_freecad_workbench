@@ -152,7 +152,17 @@ class PanelTaskPanel(VDOTransactionMixin):
             self.spin_ancho.setValue(float(getattr(obj, "Ancho", 0.0)))
             self.spin_espesor.setValue(float(getattr(obj, "Espesor", 0.0)))
 
+        # Estado de partida de las medidas: _aplicar_medidas no escribe un campo que el
+        # usuario no ha tocado (así una fórmula no tocada no se borra al aceptar).
+        self._modo_inicial = self.combo_modo.currentIndex()
+        self._textos_iniciales = {prop: campo.text() for prop, campo in self._campos_medidas()}
+
         self._cargar_reengrose(obj)
+
+    def _campos_medidas(self):
+        return (("Largo", self.spin_largo),
+                ("Ancho", self.spin_ancho),
+                ("Espesor", self.spin_espesor))
 
     def _leer_reengrose(self):
         return self.re_editor.leer_modificador()
@@ -180,21 +190,20 @@ class PanelTaskPanel(VDOTransactionMixin):
                 self.combo_cantos[direccion].currentText())
 
     def _aplicar_medidas(self):
-        if self.combo_modo.currentIndex() == 1:
-            for prop, spin in (("Largo", self.spin_largo),
-                               ("Ancho", self.spin_ancho),
-                               ("Espesor", self.spin_espesor)):
-                self.obj.setExpression(prop, spin.value())
-        else:
-            for prop, spin in (("Largo", self.spin_largo),
-                               ("Ancho", self.spin_ancho),
-                               ("Espesor", self.spin_espesor)):
+        modo = self.combo_modo.currentIndex()
+        for prop, campo in self._campos_medidas():
+            # Campo sin tocar y en el mismo modo: su fórmula o su valor quedan como están.
+            if modo == self._modo_inicial and campo.text() == self._textos_iniciales[prop]:
+                continue
+            if modo == 1:
+                self.obj.setExpression(prop, campo.value())
+            else:
                 try:
                     self.obj.clearExpression(prop)
                 except Exception:
                     App.Console.PrintWarning(
                         f"[VDO] No se pudo limpiar expresión de {prop}")
-                setattr(self.obj, prop, spin.value_float())
+                setattr(self.obj, prop, campo.value_float())
 
     def _aplicar_anclaje_rotacion(self):
         anclaje = self.combo_anclaje.currentData()
