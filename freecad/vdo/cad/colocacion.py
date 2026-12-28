@@ -100,6 +100,19 @@ def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
     obj.Placement = App.Placement(base, plan.rot)
 
 
+def fijar_posicion_relativa(inserto: Any) -> None:
+    """Guarda en ``LocalPlacement`` la pose del inserto respecto a su COCO (``ParentCOCO``).
+
+    La colocación escribe ``Placement`` en mundo y la propagación del COCO recompone
+    ``COCO.Placement * LocalPlacement``. Sin esta pose el inserto volvería al origen del COCO.
+    No hace nada si el objeto no es un inserto colgado de un COCO.
+    """
+    coco = getattr(inserto, "ParentCOCO", None)
+    if coco is None or not hasattr(inserto, "LocalPlacement"):
+        return
+    inserto.LocalPlacement = coco.Placement.inverse().multiply(inserto.Placement)
+
+
 # Último punto de anclaje colocado, por documento (clave: doc.Uid). Es la referencia del
 # modo relativo de la colocación: el mismo papel que `last` en Draft. Vive aquí, no en la
 # herramienta, para que cualquier entrada relativa (ΔX, ΔY, ΔZ) use una única fuente.

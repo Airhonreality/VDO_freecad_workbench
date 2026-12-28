@@ -14,6 +14,7 @@ from typing import Any
 
 from freecad.vdo.cad.cajon import make_cajon
 from freecad.vdo.cad.coco import make_coco
+from freecad.vdo.cad.colocacion import fijar_posicion_relativa
 from freecad.vdo.cad.guardian import vdo_guard
 from freecad.vdo.cad.panel import crear_pieza
 from freecad.vdo.cad.propiedades import add_common_props as _cad_add_common_props
@@ -174,12 +175,18 @@ def _colocar_interactivo(obj: Any, spec: dict[str, Any], abrir_panel: Callable[.
 
     estado = {"aceptado": False}
 
+    def terminar_colocacion() -> None:
+        # La factoría no conoce la posición: se fija al terminar la colocación, cuando el
+        # inserto ya está en su sitio. Así la propagación del COCO lo conserva.
+        fijar_posicion_relativa(obj)
+        confirmar()
+
     def sin_colocar() -> None:
         # Salir de la colocación sin clic (Esc o Cerrar) solo abandona el modo
         # colocación. El panel ya se aceptó, así que el módulo se conserva en su
         # posición actual; descartarlo es cosa del panel (on_cancel de abajo).
         _cad_mostrar_vista(obj)
-        confirmar()
+        terminar_colocacion()
 
     def on_accept() -> None:
         # Un panel puede disparar Aceptar dos veces: solo la primera cuenta.
@@ -188,7 +195,7 @@ def _colocar_interactivo(obj: Any, spec: dict[str, Any], abrir_panel: Callable[.
         estado["aceptado"] = True
         # El panel ya escribió el objeto: el inspector lo muestra con los valores aceptados.
         _publicar_objeto_trabajo(obj)
-        colocar(obj, on_done=confirmar, on_cancel=sin_colocar)
+        colocar(obj, on_done=terminar_colocacion, on_cancel=sin_colocar)
 
     def on_cancel() -> None:
         if estado["aceptado"]:
