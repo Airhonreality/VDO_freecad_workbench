@@ -161,6 +161,7 @@ class CmdPanelDivision(_ComandoCreacion):
     TOOLTIP = "Panel divisor vertical paramétrico"
     ICONO = "vdo_panel.svg"
     MODULE_KEY = "panel_division"
+    ES_INSERTO = True
     CONFIG: ClassVar[dict] = {
         "nombre": "Division_1",
         "etiqueta": "División",

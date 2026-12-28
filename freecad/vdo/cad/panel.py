@@ -6,6 +6,7 @@
 
 from typing import Any
 
+from freecad.vdo.cad.cascada_borrado import asociar_inserto
 from freecad.vdo.cad.geometria import forma_ref
 from freecad.vdo.cad.propiedades import add_common_props, rotacion_z
 from freecad.vdo.core import defaults as VDO_D
@@ -150,6 +151,10 @@ class PanelFeature:
 
         add_reengrose_props(obj)
         add_common_props(obj)
+
+        # Vínculo con el COCO que lo contiene (lo escribe asociar_inserto).
+        obj.addProperty(
+            "App::PropertyLink", "ParentCOCO", "VDO", "Módulo COCO padre")
 
         obj.Proxy = self
 
@@ -300,6 +305,10 @@ def crear_pieza(doc: Any, configuracion: dict[str, Any]) -> Any | None:
         VDO_RE_MODIFICADOR.aplicar_a_objeto(panel, configuracion.get("reengrose"))
 
     _aplicar_rotacion_anclaje(panel, configuracion, es_nuevo)
+
+    parent_coco = configuracion.get("parent_coco")
+    if parent_coco is not None:
+        asociar_inserto(parent_coco, panel)
 
     doc.recompute()
     _get_app().Console.PrintMessage(f"✅ Panel '{nombre}' configurado: orientacion='{orientacion}'")
