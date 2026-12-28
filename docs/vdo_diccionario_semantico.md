@@ -1,5 +1,7 @@
 # 📖 Diccionario Semántico VDO — Piezas de Mobiliario
 
+> **Vigente** (revisado 2026-12-27; sin referencias vivas en código ni en docs). Esqueleto: los nombres de módulo que cita son anteriores al renombrado M8.
+
 > **Estado:** ESQUELETO (v0.1.0) — tabla vacía, lista para llenar.
 > **Propósito:** definir, para cada pieza de mobiliario, **qué es** (semántica) y
 > **qué propiedades físicas le son inamovibles**. Es la única fuente de verdad que
