@@ -40,6 +40,29 @@ from freecad.vdo.core.module_specs import get_spec
 from freecad.vdo.core.view_base import diagnostico_viewprovider
 
 
+# Objeto de trabajo: el objeto que el flujo de creación entrega al usuario (panel abierto,
+# panel aceptado). Lo publica este módulo y lo consume quien lo suscriba (el inspector).
+# Así la regla es una sola y ningún adaptador de panel tiene que avisar a la interfaz.
+_OYENTES_OBJETO_TRABAJO: list[Callable[[Any], None]] = []
+
+
+def suscribir_objeto_trabajo(oyente: Callable[[Any], None]) -> None:
+    """Registra `oyente(obj)`: se llama cada vez que el flujo de creación entrega un objeto."""
+    if oyente not in _OYENTES_OBJETO_TRABAJO:
+        _OYENTES_OBJETO_TRABAJO.append(oyente)
+
+
+def cancelar_suscripcion_objeto_trabajo(oyente: Callable[[Any], None]) -> None:
+    """Quita un oyente registrado con suscribir_objeto_trabajo (no hace nada si no está)."""
+    if oyente in _OYENTES_OBJETO_TRABAJO:
+        _OYENTES_OBJETO_TRABAJO.remove(oyente)
+
+
+def _publicar_objeto_trabajo(obj: Any) -> None:
+    for oyente in list(_OYENTES_OBJETO_TRABAJO):
+        oyente(obj)
+
+
 def _sanitizar_nombre(nombre: str) -> str:
     nombre = re.sub(r"[^A-Za-z0-9_]", "_", str(nombre or "Modulo"))
     if not nombre or nombre[0].isdigit():
@@ -163,6 +186,8 @@ def _colocar_interactivo(obj: Any, spec: dict[str, Any], abrir_panel: Callable[.
         if estado["aceptado"]:
             return
         estado["aceptado"] = True
+        # El panel ya escribió el objeto: el inspector lo muestra con los valores aceptados.
+        _publicar_objeto_trabajo(obj)
         colocar(obj, on_done=confirmar, on_cancel=sin_colocar)
 
     def on_cancel() -> None:
@@ -177,6 +202,10 @@ def _colocar_interactivo(obj: Any, spec: dict[str, Any], abrir_panel: Callable[.
         # Error de la interfaz: se deshace lo creado y se propaga (no se oculta).
         cancelar()
         raise
+    # El panel queda abierto sobre el objeto nuevo (no está seleccionado): el inspector lo
+    # muestra. Si el panel ya se resolvió dentro de abrir_panel, su propia publicación basta.
+    if not estado["aceptado"]:
+        _publicar_objeto_trabajo(obj)
 
 
 def crear_hoja(doc, dto: HojaDTO) -> HojaResultado:

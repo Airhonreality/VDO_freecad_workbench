@@ -108,6 +108,7 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         self._construir_ui()
         self._inicializar_puente()
         self._inicializar_vigia_modelo()
+        self._inicializar_suscripcion_creacion()
     # ------------------------------------------------------------------
     # UI
     # ------------------------------------------------------------------
@@ -364,6 +365,23 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         # Si el widget se destruye sin pasar por closeEvent, también se desregistra.
         self.destroyed.connect(lambda *_: self._vigia.detach())
 
+    def _inicializar_suscripcion_creacion(self):
+        """El objeto de trabajo que publica el flujo de creación (creacion.py) pasa a mostrarse."""
+        from freecad.vdo.creacion import suscribir_objeto_trabajo
+        suscribir_objeto_trabajo(self._on_objeto_trabajo)
+        self.destroyed.connect(lambda *_: self._cancelar_suscripcion_creacion())
+
+    def _cancelar_suscripcion_creacion(self):
+        from freecad.vdo.creacion import cancelar_suscripcion_objeto_trabajo
+        cancelar_suscripcion_objeto_trabajo(self._on_objeto_trabajo)
+
+    def _on_objeto_trabajo(self, obj):
+        # Un fallo al mostrar no debe interrumpir la creación del módulo.
+        try:
+            self.mostrar_objeto(obj)
+        except Exception as exc:
+            App.Console.PrintWarning(f"[VDO] Inspector: no se pudo mostrar el objeto de trabajo: {exc}\n")
+
     def _on_dimension_cambiada(self, obj):
         actual = self._obj_actual
         if actual is None or not _objeto_vivo(actual) or not _objeto_vivo(obj):
@@ -379,6 +397,7 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
     def cerrar_inspector(self):
         """Limpieza: desregistra el observer de FreeCAD sin fugas."""
         self._vigia.detach()
+        self._cancelar_suscripcion_creacion()
         try:
             if self._puente is not None:
                 self._puente.detach()
