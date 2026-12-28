@@ -146,6 +146,7 @@ Cada hipótesis tiene: qué predice, cómo se comprueba, y el camino recomendado
 **H1: la suite de pruebas escribe en el directorio de macros de FreeCAD** (`tests/output`) y en la configuración (`user.cfg`). Las marcas de tiempo coinciden con las ejecuciones del QA.
 - *Camino (decisión 6):* borrar los artefactos de `tests/output` tras confirmar que son de las pruebas. Para `user.cfg`: no tocar sin ver el diff; si cambió, restaurar desde copia.
 - *Prevención:* prueba que compruebe que las pruebas solo escriben en su directorio temporal.
+- Conservado por decisión del usuario; no hay evidencia de que lo genere una prueba (`escritorio_l3_test.FCStd`). Nota de verificación (2026-12-27): `tests/test_smoke_l3_desk_assembly.py:199` guarda un fichero con ese nombre en un directorio temporal (`/tmp/vdo_l3_smoke_*`), no en `tests/output`, que no existe en HEAD.
 
 ### 3.7 Código: 113 SKIP en nivel 1
 
