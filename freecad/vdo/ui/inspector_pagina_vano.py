@@ -182,7 +182,8 @@ class PaginaVano(_PaginaBase):
         self.stack_dock.addWidget(panel_vacio)
 
 
-    def _on_dock_clicked(self, habitante):
+    def _seleccionar_dock(self, habitante):
+        """Muestra el sub-panel de `habitante` sin emitir señales."""
         for k, btn in self.btn_dock.items():
             btn.blockSignals(True)
             btn.setChecked(k == habitante)
@@ -190,6 +191,9 @@ class PaginaVano(_PaginaBase):
 
         idx = {"subdividir": 0, "cajon": 1, "puerta": 2, "vacio": 3}.get(habitante, 3)
         self.stack_dock.setCurrentIndex(idx)
+
+    def _on_dock_clicked(self, habitante):
+        self._seleccionar_dock(habitante)
 
         if habitante == "puerta":
             h = HH.resolve_hinge("parche")
@@ -203,6 +207,9 @@ class PaginaVano(_PaginaBase):
         self.sigHabitanteCambiado.emit(habitante, self.get_habitante_config())
 
     def _aplicar_subdivision(self):
+        # Aplicar subdivisión es una intención de subdividir: el dock pasa a ese modo
+        # antes de leer la configuración (si estaba en "Vacío", `eje` no existía: QA-D17).
+        self._seleccionar_dock("subdividir")
         cfg = self.get_habitante_config()
         self.lbl_subdiv.setText(f"{cfg['eje']} {SIMBOLO_MULTIPLICAR} {cfg['n_partes']}")
         self.sigHabitanteCambiado.emit("subdividir", cfg)

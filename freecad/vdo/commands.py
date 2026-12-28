@@ -267,6 +267,12 @@ class CmdNesting(_ComandoBase):
             from freecad.vdo.ui import nesting_workflow
         except ImportError as exc:
             App.Console.PrintError(f"[VDO] Nesting no disponible: {exc}\n")
+            # QA-D18: el aviso también va a la interfaz; la consola no la mira nadie.
+            from freecad.vdo.qt_compat import QtWidgets
+            QtWidgets.QMessageBox.warning(
+                None, "Nesting no disponible",
+                "El optimizador de nesting requiere el addon «Nesting Workbench».\n\n"
+                "Instálalo desde Herramientas → Addon Manager y reinicia FreeCAD.")
             return
         nesting_workflow.main()
 

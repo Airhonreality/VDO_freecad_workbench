@@ -209,7 +209,6 @@ class VanosTests(unittest.TestCase):
         self.doc.recompute()
         self.assertEqual(getattr(self.obj, "VDO_Divisiones", "") or "", div_antes)
 
-    @unittest.expectedFailure
     def test_aplicar_subdivision_sin_elegir_subdividir_no_falla(self):
         # DEFECTO F3-1: con el dock en "Vacío", Aplicar Subdivisión lanza KeyError('eje').
         import sys
@@ -219,7 +218,9 @@ class VanosTests(unittest.TestCase):
         with mock.patch.object(sys, "excepthook", lambda t, v, tb: errores.append(v)):
             self._boton("Aplicar Subdivisión").click()  # la ranura no debe lanzar
         self.assertEqual(errores, [])
-        self.assertEqual(len(self._hojas()), 1)
+        # "Aplicar Subdivisión" selecciona el modo Subdividir y aplica las partes por defecto
+        # (QA-D17): el vano queda dividido en tantos huecos como indica el spinbox.
+        self.assertEqual(len(self._hojas()), self.insp.pagina_vano.spin_n_partes.value())
 
 
 def _sin_addon_nesting():
@@ -234,7 +235,9 @@ def _sin_addon_nesting():
     from freecad.vdo.qt_compat import QtWidgets
     parches = [mock.patch.dict(sys.modules), mock.patch.dict(ui_pkg.__dict__),
                mock.patch.object(QtWidgets.QDialog, "exec_", side_effect=RuntimeError("exec_ bloqueado en la prueba")),
-               mock.patch.object(QtWidgets.QDialog, "exec", side_effect=RuntimeError("exec bloqueado en la prueba"))]
+               mock.patch.object(QtWidgets.QDialog, "exec", side_effect=RuntimeError("exec bloqueado en la prueba")),
+               mock.patch.object(QtWidgets.QMessageBox, "warning", return_value=None),
+               mock.patch.object(QtWidgets.QMessageBox, "critical", return_value=None)]
     for parche in parches:
         parche.start()
     for nombre in list(sys.modules):
@@ -275,7 +278,6 @@ class NestingSinAddonTests(unittest.TestCase):
         textos = " ".join(str(c.args[0]) for c in imprimir.call_args_list)
         self.assertIn("Nesting no disponible", textos)
 
-    @unittest.expectedFailure
     def test_comando_nesting_sin_addon_muestra_aviso_al_usuario(self):
         # DEFECTO F3-1 (H1 del plan): el aviso sale solo por la consola; no hay diálogo.
         from freecad.vdo import commands
