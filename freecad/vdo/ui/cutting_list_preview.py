@@ -29,6 +29,8 @@ from freecad.vdo.ui import qt, tema_estilos
 
 _LOG = logging.getLogger(__name__)
 
+TEXTO_LISTA_VACIA = "Sin piezas: añade un mueble o un COCO para generar la lista de corte."
+
 
 class CuttingListPreviewPanel:
     """Task Panel para preview y confirmación"""
@@ -44,12 +46,21 @@ class CuttingListPreviewPanel:
         layout = QtWidgets.QVBoxLayout()
 
         self._crear_cabecera(layout, modo, piezas)
-        total_costo = self._crear_tabla(layout, piezas)
+        if piezas:
+            total_costo = self._crear_tabla(layout, piezas)
+        else:
+            total_costo = self._crear_estado_vacio(layout)
         self._crear_resumen(layout, total_costo)
         self._crear_botones(layout)
 
         self.form.setLayout(layout)
-        self.colorear_piezas()
+        if piezas:
+            self.colorear_piezas()
+        else:
+            # Sin piezas no hay nada que exportar: Aceptar no se ofrece (QA-D20).
+            for boton in self.form.findChildren(QtWidgets.QPushButton):
+                if "Aceptar" in boton.text():
+                    boton.setEnabled(False)
 
     def _crear_cabecera(self, layout, modo, piezas):
         # Header
@@ -62,6 +73,13 @@ class CuttingListPreviewPanel:
         info = QtWidgets.QLabel()
         info.setText(f"Se va a exportar <b>{len(piezas)}</b> piezas de melamina")
         layout.addWidget(info)
+
+    def _crear_estado_vacio(self, layout):
+        # Lista sin piezas (QA-D20): texto explícito en lugar de tabla vacía.
+        vacio = QtWidgets.QLabel(TEXTO_LISTA_VACIA)
+        vacio.setWordWrap(True)
+        layout.addWidget(vacio)
+        return 0
 
     def _crear_tabla(self, layout, piezas):
         # Tabla de piezas
@@ -216,6 +234,8 @@ class CuttingListPreviewPanel:
 
     def _restaurar_colores(self):
         """Restaura los colores originales guardados antes del preview."""
+        if not self._colores_originales:
+            return  # nada se coloreó (lista vacía): nada que restaurar
         doc = App.ActiveDocument
         for obj in doc.Objects:
             if not hasattr(obj, "VDO_Tipo"):
