@@ -20,6 +20,7 @@ from typing import Any
 
 from freecad.vdo.cad.cajon_geometria import _solidos_cajon
 from freecad.vdo.cad.cascada_borrado import asociar_inserto
+from freecad.vdo.cad.colocacion import derivar_placement
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.core import defaults as VDO_D
 from freecad.vdo.core import module_props as VDO_MOD
@@ -198,6 +199,7 @@ class CajonFeature:
     # -----------------------------------------------------------------
     def execute(self, fp: Any) -> None:
         """Reconstruir la geometría del cajón con booleanos limpios."""
+        derivar_placement(fp)
         try:
             d = calcular_despiece(self._config(fp))
         except (ValueError, KeyError, TypeError) as e:
@@ -219,10 +221,8 @@ class CajonFeature:
 
         fp.Shape = _get_part().makeCompound(solids)
 
-        # --- Vínculo rígido padre-hijo ---
-        # No escribir fp.Placement aquí: solo CocoFeature.execute() es
-        # la fuente de verdad del placement mundial del hijo.
-        # LocalPlacement almacena la pose relativa al vano del COCO.
+        # LocalPlacement es la pose relativa al vano del COCO (única escritura); el Placement
+        # mundial se deriva al principio de execute (derivar_placement).
         _normalizar_local_placement(fp)
 
     # -----------------------------------------------------------------

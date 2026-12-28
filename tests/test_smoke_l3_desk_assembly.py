@@ -34,6 +34,7 @@ import Part
 from freecad.vdo.cad import cajon as VCJ
 from freecad.vdo.cad import coco as VCC
 from freecad.vdo.cad import panel as VP
+from freecad.vdo.cad.colocacion import escribir_pose
 from freecad.vdo.cad.geometria import forma_ref as VRS
 from freecad.vdo.core import cajon_correderas as VCD
 from freecad.vdo.core import coco_spaces as VCS
@@ -289,8 +290,8 @@ class TestSmokeL3DeskAssembly(unittest.TestCase):
                 hw_ok = False
                 hw_motivo = f"make_cajon devolvió None (cajon {i+1})"
                 break
-            obj.Placement = stable_placement(
-                (ESP + c.x, 0.0, zocalo + ESP + c.z))
+            escribir_pose(obj, stable_placement(
+                (ESP + c.x, 0.0, zocalo + ESP + c.z)))
             cajones.append(obj)
             if not obj.Shape.isValid():
                 hw_ok = False
@@ -431,7 +432,7 @@ class TestSmokeL3DeskAssembly(unittest.TestCase):
                 "largo": 700.0, "ancho": 550.0, "espesor": ESP,
                 "usar_params": False,
             })
-            artA.Placement = stable_placement((0.0, 0.0, 0.0))
+            escribir_pose(artA, stable_placement((0.0, 0.0, 0.0)))
 
             # Matriz afín homogénea: rotación 90° en Yaw + traslación a
             # (X=1400, Y=500, Z=0). La matriz se construye para documentar la
@@ -445,7 +446,7 @@ class TestSmokeL3DeskAssembly(unittest.TestCase):
                 "largo": 700.0, "ancho": 550.0, "espesor": ESP,
                 "usar_params": False,
             })
-            artB.Placement = stable_placement((1400.0, 500.0, 0.0), 90.0)
+            escribir_pose(artB, stable_placement((1400.0, 500.0, 0.0), 90.0))
             self.doc.recompute()
 
             ok_ab = artB.Shape.isValid() and \
@@ -462,13 +463,13 @@ class TestSmokeL3DeskAssembly(unittest.TestCase):
                 "largo": 1500.0, "ancho": 700.0, "espesor": ESP,
                 "usar_params": False,
             })
-            covA.Placement = stable_placement((0.0, 0.0, 700.0))
+            escribir_pose(covA, stable_placement((0.0, 0.0, 700.0)))
             covB = VP.crear_pieza(self.doc, {
                 "nombre": "Cubierta_B", "orientacion": "horizontal",
                 "largo": 1500.0, "ancho": 700.0, "espesor": ESP,
                 "usar_params": False,
             })
-            covB.Placement = stable_placement((1400.0, 700.0, 700.0), 90.0)
+            escribir_pose(covB, stable_placement((1400.0, 700.0, 700.0), 90.0))
             self.doc.recompute()
 
             # World-boxes (sin App.Matrix) para boolean common().Volume == 0

@@ -8,6 +8,7 @@ import json
 from typing import Any
 
 from freecad.vdo.cad.cascada_borrado import asociar_inserto
+from freecad.vdo.cad.colocacion import derivar_placement
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.core.aperturas import (
     APERTURA_45_GRADOS,
@@ -278,6 +279,7 @@ class PuertaFeature:
 
     def execute(self, fp: Any) -> None:
         """Reconstruir la geometría de la puerta."""
+        derivar_placement(fp)
 
         # Documentos guardados antes de QA-D14 no tienen las propiedades VDO_*.
         _props_vdo_puerta(fp)
@@ -317,9 +319,8 @@ class PuertaFeature:
         else:
             fp.Shape = _get_part().Shape()
 
-        # Posición: no se escribe aquí. LocalPlacement (pose del objeto relativa al COCO) lo
-        # escriben la factoría, el panel y la colocación; el execute solo fija la geometría.
-        # No escribir fp.Placement: solo CocoFeature.execute() fija el placement mundial.
+        # Posición: el execute no la escribe. LocalPlacement la escriben la factoría, el panel y
+        # la colocación; el Placement mundial se deriva al principio de execute.
 
 
 # ---------------------------------------------------------------------

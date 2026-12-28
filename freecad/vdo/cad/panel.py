@@ -7,6 +7,7 @@
 from typing import Any
 
 from freecad.vdo.cad.cascada_borrado import asociar_inserto
+from freecad.vdo.cad.colocacion import derivar_placement, escribir_pose
 from freecad.vdo.cad.geometria import forma_ref
 from freecad.vdo.cad.propiedades import add_common_props, rotacion_z
 from freecad.vdo.core import defaults as VDO_D
@@ -163,6 +164,7 @@ class PanelFeature:
         obj.Proxy = self
 
     def execute(self, fp: Any) -> None:
+        derivar_placement(fp)
         largo = float(fp.Largo)
         ancho = float(fp.Ancho)
         espesor = float(fp.Espesor)
@@ -255,10 +257,10 @@ def _aplicar_rotacion_anclaje(panel: Any, configuracion: dict[str, Any], es_nuev
         "anclaje", VDO_MOD.ANCLAJE_DEFAULT)
 
     if rotacion:
-        panel.Placement = _get_app().Placement(
-            panel.Placement.Base, rotacion_z(rotacion))
+        escribir_pose(panel, _get_app().Placement(
+            panel.Placement.Base, rotacion_z(rotacion)))
     elif es_nuevo:
-        panel.Placement = _get_app().Placement()
+        escribir_pose(panel, _get_app().Placement())
 
 
 def crear_pieza(doc: Any, configuracion: dict[str, Any]) -> Any | None:

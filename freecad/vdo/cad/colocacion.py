@@ -62,6 +62,36 @@ def ancla_local(obj: Any, anclaje: str | None = None) -> Any:
     )
 
 
+def base_de_pose(obj: Any) -> Any:
+    """Placement sobre el que se expresa la pose de ``obj``: el de su COCO, o la identidad."""
+    coco = getattr(obj, "ParentCOCO", None)
+    return coco.Placement if coco is not None else App.Placement()
+
+
+def escribir_pose(obj: Any, mundo: Any) -> None:
+    """Escribe la pose de ``obj`` a partir de un Placement en el mundo. Única escritura de posición.
+
+    Si el objeto tiene LocalPlacement (puerta, cajón, división), guarda la pose relativa:
+    LocalPlacement = base⁻¹ × mundo, con base el Placement de su COCO (D-10). Su Placement se
+    deriva después en su execute. Si no lo tiene (COCO, zócalo), escribe Placement.
+    """
+    if hasattr(obj, "LocalPlacement"):
+        obj.LocalPlacement = base_de_pose(obj).inverse().multiply(mundo)
+        # Placement se deriva ya, sin esperar al recálculo: la vista previa sigue el ratón.
+        derivar_placement(obj)
+    else:
+        obj.Placement = mundo
+
+
+def derivar_placement(fp: Any) -> None:
+    """Deriva el Placement de un inserto: Placement de su COCO x LocalPlacement (D-10).
+
+    Sin COCO la base es la identidad, así que Placement = LocalPlacement. Lo llama el execute
+    de cada inserto; el hijo depende de su COCO por ParentCOCO y se recalcula al cambiar este.
+    """
+    fp.Placement = base_de_pose(fp).multiply(fp.LocalPlacement)
+
+
 def aplicar_rotacion(obj: Any, grados: float) -> None:
     """Aplica rotación Z alrededor del anclaje, manteniéndolo fijo.
 
@@ -73,7 +103,7 @@ def aplicar_rotacion(obj: Any, grados: float) -> None:
     ancla_global = p.multVec(ancla)
     rot = rotacion_z(grados)
     base = ancla_global - rot.multVec(ancla)
-    obj.Placement = App.Placement(base, rot)
+    escribir_pose(obj, App.Placement(base, rot))
     if hasattr(obj, "VDO_RotacionZ"):
         obj.VDO_RotacionZ = float(grados)
 
@@ -95,22 +125,9 @@ def preparar_colocacion(obj: Any, anclaje: str | None = None) -> PlanColocacion:
 
 
 def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
-    """Sitúa el objeto para que su anclaje quede en ``punto``."""
+    """Sitúa el objeto para que su anclaje quede en ``punto`` (mundo)."""
     base = punto - plan.rot.multVec(plan.ancla)
-    obj.Placement = App.Placement(base, plan.rot)
-
-
-def fijar_posicion_relativa(inserto: Any) -> None:
-    """Guarda en ``LocalPlacement`` la pose del inserto respecto a su COCO (``ParentCOCO``).
-
-    La colocación escribe ``Placement`` en mundo y la propagación del COCO recompone
-    ``COCO.Placement * LocalPlacement``. Sin esta pose el inserto volvería al origen del COCO.
-    No hace nada si el objeto no es un inserto colgado de un COCO.
-    """
-    coco = getattr(inserto, "ParentCOCO", None)
-    if coco is None or not hasattr(inserto, "LocalPlacement"):
-        return
-    inserto.LocalPlacement = coco.Placement.inverse().multiply(inserto.Placement)
+    escribir_pose(obj, App.Placement(base, plan.rot))
 
 
 # Último punto de anclaje colocado, por documento (clave: doc.Uid). Es la referencia del

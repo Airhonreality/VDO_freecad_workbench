@@ -77,7 +77,8 @@ class InsertoPosicionUnicaTests(unittest.TestCase):
             on_accept()
 
         def colocar(obj, on_done, on_cancel):
-            obj.Placement = _pose(*destino)
+            from freecad.vdo.cad.colocacion import escribir_pose
+            escribir_pose(obj, _pose(*destino))
             on_done()
 
         inserto = crear_modulo_interactivo(
@@ -95,9 +96,8 @@ class InsertoPosicionUnicaTests(unittest.TestCase):
 
     def _recolocar(self, inserto, x):
         """Movimiento de la colocación: cambia la pose relativa al COCO (LocalPlacement)."""
-        from freecad.vdo.cad.colocacion import fijar_posicion_relativa
-        inserto.Placement = _pose(x)
-        fijar_posicion_relativa(inserto)
+        from freecad.vdo.cad.colocacion import escribir_pose
+        escribir_pose(inserto, _pose(x))
         self.doc.recompute()
 
     def _panel_puerta(self, puerta):

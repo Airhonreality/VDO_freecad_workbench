@@ -26,7 +26,7 @@ from freecad.vdo.cad.coco_propiedades import (
     ensamblar_forma,
     exportar_paneles,
     paneles_carcasa,
-    propagar_placement,
+    tocar_insertos,
 )
 from freecad.vdo.cad.coco_shell import (
     aplicar_carcasa,
@@ -178,6 +178,9 @@ class CocoFeature:
         combinación resultante no es válida, restaura la propiedad al último
         valor válido y avisa en la consola.
         """
+        if prop == "Placement" and not _documento_restaurando(fp):
+            # Al mover el COCO, sus insertos deben recalcular su Placement (D-10).
+            tocar_insertos(fp)
         clave = _PROPIEDADES_VALIDADAS.get(prop)
         if clave is None or self._en_lote or _documento_restaurando(fp):
             return
@@ -242,11 +245,6 @@ class CocoFeature:
             fp, shell_info, tapa, base, lados_vistos, lados_apoyados,
             paneles_data)
         ensamblar_forma(fp, boxes)
-
-        # --- Propagación de Placement a insertos (hijos) ---
-        # Cuando el COCO se mueve o rota (su Placement cambia),
-        # todos sus hijos se mueven rígidamente con él.
-        propagar_placement(fp)
 
     def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
         """Retira el enlace COCO.Hijos de archivos antiguos (D-09).

@@ -64,10 +64,8 @@ def asociar_inserto(padre: Any, inserto: Any) -> None:  # Any: objetos de FreeCA
     """Escribe la pertenencia del inserto: ParentCOCO. Es el único escritor de esa regla.
 
     Idempotente. ``padre`` no recibe ningún dato: sus hijos se calculan con insertos_propios.
-    Marca el COCO como tocado: su propagación de Placement a los hijos debe recalcularse.
     """
     inserto.ParentCOCO = padre
-    padre.touch()
 
 
 class _ObservadorCascadaBorrado:

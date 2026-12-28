@@ -65,7 +65,8 @@ class PuertaPosicionRelativaTests(unittest.TestCase):
             on_accept()
 
         def colocar(obj, on_done, on_cancel):
-            obj.Placement = _pose(*destino)
+            from freecad.vdo.cad.colocacion import escribir_pose
+            escribir_pose(obj, _pose(*destino))
             on_done()
 
         return crear_modulo_interactivo(
