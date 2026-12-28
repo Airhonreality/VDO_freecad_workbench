@@ -214,9 +214,6 @@ class CocoUnifiedTaskPanel(
         asignar_propiedades(existente, {"Espesor": int(cfg.get("espesor", 18))})
         px, pz = posicion_insertos_en_coco(
             float(coco_obj.Alto), float(coco_obj.Ancho), float(coco_obj.Espesor), x, z)
-        asignar_propiedades(existente, {"PosX": px})
-        asignar_propiedades(existente, {"PosY": float(cfg.get("pos_y", 0.0))})
-        asignar_propiedades(existente, {"PosZ": pz})
         asignar_propiedades(existente, {"VDO_Anclaje": cfg.get("anclaje", "inferior_izquierda_frente")})
 
         # Vínculo padre-hijo (único escritor: asociar_inserto)

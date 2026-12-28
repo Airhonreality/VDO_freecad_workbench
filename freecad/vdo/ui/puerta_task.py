@@ -79,9 +79,13 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
         self.spin_ancho.setValue(float(obj.Ancho))
         self.spin_alto.setValue(float(obj.Alto))
         self.spin_espesor.setValue(int(obj.Espesor))
-        self.spin_pos_x.setValue(float(obj.PosX))
-        self.spin_pos_y.setValue(float(obj.PosY))
-        self.spin_pos_z.setValue(float(obj.PosZ))
+        # La posición se muestra desde LocalPlacement (única fuente), no desde una copia.
+        base = obj.LocalPlacement.Base
+        self.spin_pos_x.setValue(float(base.x))
+        self.spin_pos_y.setValue(float(base.y))
+        self.spin_pos_z.setValue(float(base.z))
+        self._posicion_cargada = (self.spin_pos_x.value(), self.spin_pos_y.value(),
+                                  self.spin_pos_z.value())
         anclaje = getattr(obj, "VDO_Anclaje", "inferior_izquierda_frente")
         for i in range(self.combo_anclaje.count()):
             if self.combo_anclaje.itemData(i) == anclaje:
@@ -239,17 +243,12 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
             "Ancho": self.spin_ancho.value(),
             "Alto": self.spin_alto.value(),
             "Espesor": self.spin_espesor.value(),
-            "PosX": self.spin_pos_x.value(),
-            "PosY": self.spin_pos_y.value(),
-            "PosZ": self.spin_pos_z.value(),
         }
         anclaje = self.combo_anclaje.currentData()
         if anclaje:
             valores["VDO_Anclaje"] = anclaje
         asignar_propiedades(self.obj, valores)
-        # La posición del formulario es la pose del objeto (LocalPlacement), como en el panel COCO.
-        asignar_placement_local(self.obj, App.Placement(
-            App.Vector(valores["PosX"], valores["PosY"], valores["PosZ"]), App.Rotation()))
+        self._escribir_posicion()
 
         # Fuerza de pistón (solo lectura)
         if self.obj.TipoSistema == "Basculante Horizontal":
@@ -260,3 +259,14 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
 
         recalcular_activo()
 
+    def _escribir_posicion(self):
+        """Escribe la posición en LocalPlacement, la única fuente de la posición del inserto.
+
+        Solo se escriben los ejes que el usuario cambió desde la carga. Un formulario abierto
+        con valores viejos (la colocación ha movido la puerta después) no la vuelve a mover.
+        """
+        pose = self.obj.LocalPlacement
+        actual = (pose.Base.x, pose.Base.y, pose.Base.z)
+        nuevo = (self.spin_pos_x.value(), self.spin_pos_y.value(), self.spin_pos_z.value())
+        ejes = [n if n != c else a for a, n, c in zip(actual, nuevo, self._posicion_cargada)]
+        asignar_placement_local(self.obj, App.Placement(App.Vector(*ejes), pose.Rotation))

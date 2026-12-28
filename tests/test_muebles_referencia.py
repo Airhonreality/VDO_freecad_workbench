@@ -175,8 +175,6 @@ class MueblesReferenciaTests(unittest.TestCase):
         self.assertAlmostEqual(puerta.Shape.BoundBox.ZLength, 546.0, delta=EPS)
         # LocalPlacement es la posición del objeto (el vano). La cara sobresale 15 mm en X y Z:
         # en el mundo, x = 18 - 15 = 3 ; z = (18 + 150 + 18) - 15 = 171.
-        self.assertAlmostEqual(float(puerta.PosX), 18.0, delta=EPS)
-        self.assertAlmostEqual(float(puerta.PosZ), 186.0, delta=EPS)
         self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 18.0, delta=EPS)
         self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 186.0, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.XMin, 3.0, delta=EPS)

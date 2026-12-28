@@ -86,7 +86,6 @@ class ColocacionInsertosEnDocumentoTests(unittest.TestCase):
                                           "tipo_sistema": "Batiente Vertical"})
         self.assertEqual(len(hijos), 1)
         puerta = hijos[0]
-        self.assertAlmostEqual(float(puerta.PosX), 18.0, places=6)
         self.assertAlmostEqual(float(puerta.Ancho), 564.0, places=6)
         self.assertAlmostEqual(float(puerta.Alto), 684.0, places=6)
         # Geometría real de la hoja: 594 de ancho (564 + 2*16 - 2), sobra 15 por lado.
