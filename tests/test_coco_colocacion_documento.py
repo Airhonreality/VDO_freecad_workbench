@@ -90,10 +90,13 @@ class ColocacionInsertosEnDocumentoTests(unittest.TestCase):
         self.assertAlmostEqual(float(puerta.Ancho), 564.0, places=6)
         self.assertAlmostEqual(float(puerta.Alto), 684.0, places=6)
         # Geometría real de la hoja: 594 de ancho (564 + 2*16 - 2), sobra 15 por lado.
-        # Origen 18 - 15 = 3 en X; alto 684 + 30 = 714, origen Z 18 - 15 = 3.
+        # LocalPlacement es la posición del objeto (el vano, 18); el sobrante de 15 mm es
+        # geometría. La cara queda en el mundo en X = 18 - 15 = 3 y en Z = 18 - 15 = 3.
         self.assertAlmostEqual(puerta.Shape.BoundBox.XLength, 594.0, places=6)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 3.0, places=6)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 3.0, places=6)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 18.0, places=6)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 18.0, places=6)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.XMin, 3.0, places=6)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.ZMin, 3.0, places=6)
 
 
 if __name__ == "__main__":

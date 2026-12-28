@@ -7,7 +7,11 @@
 import FreeCAD as App
 
 from freecad.vdo.cad.documento import recalcular_activo
-from freecad.vdo.cad.propiedades import add_common_props, asignar_propiedades
+from freecad.vdo.cad.propiedades import (
+    add_common_props,
+    asignar_placement_local,
+    asignar_propiedades,
+)
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
 from freecad.vdo.core import hardware_hub as H
 from freecad.vdo.core.aperturas import (
@@ -243,6 +247,9 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
         if anclaje:
             valores["VDO_Anclaje"] = anclaje
         asignar_propiedades(self.obj, valores)
+        # La posición del formulario es la pose del objeto (LocalPlacement), como en el panel COCO.
+        asignar_placement_local(self.obj, App.Placement(
+            App.Vector(valores["PosX"], valores["PosY"], valores["PosZ"]), App.Rotation()))
 
         # Fuerza de pistón (solo lectura)
         if self.obj.TipoSistema == "Basculante Horizontal":

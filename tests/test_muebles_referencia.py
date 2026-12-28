@@ -173,11 +173,14 @@ class MueblesReferenciaTests(unittest.TestCase):
         self.assertAlmostEqual(float(puerta.Espesor), 18.0, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.XLength, 594.0, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.ZLength, 546.0, delta=EPS)
-        # Posición: x = 18 - 15 = 3 ; z = (18 + 150 + 18) - 15 = 171
+        # LocalPlacement es la posición del objeto (el vano). La cara sobresale 15 mm en X y Z:
+        # en el mundo, x = 18 - 15 = 3 ; z = (18 + 150 + 18) - 15 = 171.
         self.assertAlmostEqual(float(puerta.PosX), 18.0, delta=EPS)
         self.assertAlmostEqual(float(puerta.PosZ), 186.0, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 3.0, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 171.0, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 18.0, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 186.0, delta=EPS)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.XMin, 3.0, delta=EPS)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.ZMin, 171.0, delta=EPS)
 
     def test_a_cajon_posicion_y_fachada(self):
         doc, _, _ = self._construir_a()
@@ -229,8 +232,12 @@ class MueblesReferenciaTests(unittest.TestCase):
         self.assertIsNotNone(puerta)
         self.assertAlmostEqual(puerta.Shape.BoundBox.XLength, 594.0, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.ZLength, 714.0, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 3.0, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 3.0, delta=EPS)
+        # LocalPlacement es la posición del objeto (el vano, 18). La cara queda en el mundo en
+        # 18 - 15 = 3 en X y en Z.
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 18.0, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 18.0, delta=EPS)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.XMin, 3.0, delta=EPS)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.ZMin, 3.0, delta=EPS)
 
     # ------------------------------------------------------------------ C
     def _construir_c(self):

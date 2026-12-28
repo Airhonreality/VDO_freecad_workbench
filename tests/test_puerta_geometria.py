@@ -71,9 +71,17 @@ class PuertaIndependienteGeometriaTests(unittest.TestCase):
         self.assertAlmostEqual(puerta.Shape.BoundBox.XLength, W_HOJA, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.ZLength, H_HOJA, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.YLength, ESPESOR, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, X_HOJA, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.y, Y_HOJA, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, Z_HOJA, delta=EPS)
+        # LocalPlacement es la posición del objeto (el vano). El sobrante de la cara es geometría:
+        # en el marco del vano, posición del objeto + mínimo de la forma = la hoja calculada a mano.
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, X_VANO, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.y, 0.0, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, Z_VANO, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.x + puerta.Shape.BoundBox.XMin,
+                               X_HOJA, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.y + puerta.Shape.BoundBox.YMin,
+                               Y_HOJA, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.z + puerta.Shape.BoundBox.ZMin,
+                               Z_HOJA, delta=EPS)
         # Centro de la hoja = centro del vano en X y en Z.
         self.assertAlmostEqual(X_HOJA + W_HOJA / 2, X_VANO + W_VANO / 2, delta=EPS)
         self.assertAlmostEqual(Z_HOJA + H_HOJA / 2, Z_VANO + H_VANO / 2, delta=EPS)

@@ -60,35 +60,34 @@ def _cilindro_cazoleta(cup_x: float, cup_z: float, espesor: float,
     return _get_part().makeCylinder(radio, profundidad, base, direccion)
 
 
-def _asignar_forma(fp: Any, piezas: list[Any], pos: tuple[float, float, float]) -> None:
-    """Fija Shape con los sólidos válidos y LocalPlacement en la pose recibida."""
+def _asignar_forma(fp: Any, piezas: list[Any]) -> None:
+    """Fija Shape con los sólidos válidos. No escribe la posición del objeto.
+
+    LocalPlacement es la pose del objeto respecto al COCO y la escriben la colocación, el
+    panel o la factoría. El desplazamiento de la cara es geometría y va dentro de la forma.
+    """
     solidos = [s for s in piezas if not s.isNull() and s.Volume > 1e-9]
     fp.Shape = _get_part().makeCompound(solidos) if solidos else _get_part().Shape()
-    # LocalPlacement: geometría ya está en origen local (0,0,0).
-    # La posición relativa al vano del COCO se combina con ParentCOCO
-    # en CocoFeature.execute().
-    fp.LocalPlacement = _get_app().Placement(
-        _get_app().Vector(*pos), _get_app().Rotation())
 
 
-def _fachada_parche(dims: tuple[float, float, float], pos: tuple[float, float, float],
+def _fachada_parche(dims: tuple[float, float, float],
                     montaje: str) -> tuple[float, float, tuple[float, float, float]]:
-    """Devuelve (w_fach, h_fach, pos) con la fachada centrada sobre el hueco."""
+    """Devuelve (w_fach, h_fach, desplazamiento) de la fachada respecto al origen del objeto.
+
+    El desplazamiento es geometría: la fachada se centra sobre el hueco y apoya en el plano
+    exterior (Y = -t). Sin montaje de parche el desplazamiento es nulo.
+    """
     W, H, t = dims
-    px, py, pz = pos
     # El formulario guarda la etiqueta ("Parche"), no el valor del enumerado ("parche").
     if str(montaje).strip().lower() != MONTAJE_PARCHE:
-        return W, H, pos
+        return W, H, (0.0, 0.0, 0.0)
     w_fach, h_fach = calcular_fachada_base(
         W, H, montaje,
         holgura=HOLGURA_PERIMETRAL_DEFAULT,
         solape=SOLAPE_PARCHE_NOMINAL)
-    # Centrar la fachada sobre el hueco del vano
-    px = px - (w_fach - W) / 2.0
-    pz = pz - (h_fach - H) / 2.0
-    # Panel apoyado en el plano exterior de la carcasa (Y=-t)
-    py = py - t
-    return w_fach, h_fach, (px, py, pz)
+    # Centrar la fachada sobre el hueco del vano; apoyar en el plano exterior (Y=-t)
+    desplazamiento = (-(w_fach - W) / 2.0, -t, -(h_fach - H) / 2.0)
+    return w_fach, h_fach, desplazamiento
 
 
 # Posiciones X de las cazoletas según el sentido de apertura
@@ -116,16 +115,16 @@ def _taladrar_cazoletas(shape: Any, sentido: str, dims_fach: tuple[float, float,
     return shape
 
 
-def _construir_batiente(fp: Any, dims: tuple[float, float, float],
-                        pos: tuple[float, float, float], sistema: str, montaje: str,
+def _construir_batiente(fp: Any, dims: tuple[float, float, float], sistema: str, montaje: str,
                         sentido: str, apertura: str) -> tuple[float, float, float]:
     """Panel de batiente (vertical o basculante) con chaflán y cazoletas.
 
-    Devuelve (largo, ancho, espesor) de la hoja tal como se construye la caja
+    La caja se construye en origen local y el desplazamiento de la fachada se aplica al final,
+    dentro de la forma. Devuelve (largo, ancho, espesor) de la hoja tal como se construye la caja
     (largo = X, ancho = Z, espesor = Y), para la lista de corte.
     """
     t = dims[2]
-    w_fach, h_fach, pos = _fachada_parche(dims, pos, montaje)
+    w_fach, h_fach, desplazamiento = _fachada_parche(dims, montaje)
     # Ajuste de altura por sistema de apertura (gola)
     H_efectiva, _descuento = ajuste_altura_apertura(apertura, h_fach)
     shape = _get_part().makeBox(w_fach, t, H_efectiva)
@@ -139,7 +138,8 @@ def _construir_batiente(fp: Any, dims: tuple[float, float, float],
     if sistema == "Batiente Vertical":
         shape = _taladrar_cazoletas(
             shape, sentido, (w_fach, h_fach, t), montaje, fp.HardwareSKU)
-    _asignar_forma(fp, [shape] if shape is not None else [], pos)
+    shape = shape.translated(_get_app().Vector(*desplazamiento))
+    _asignar_forma(fp, [shape] if shape is not None else [])
     return float(w_fach), float(H_efectiva), float(t)
 
 
@@ -187,8 +187,7 @@ def _avisar_intersecciones(hojas: list[Any]) -> None:
                     f"intersectan (common > 0).\n")
 
 
-def _construir_corrediza(fp: Any, dims: tuple[float, float, float],
-                         pos: tuple[float, float, float], sentido: str,
+def _construir_corrediza(fp: Any, dims: tuple[float, float, float], sentido: str,
                          apertura: str) -> None:
     """Hojas de puerta corredera con traslape y paso de riel."""
     W, H, t = dims
@@ -223,7 +222,7 @@ def _construir_corrediza(fp: Any, dims: tuple[float, float, float],
 
     # Validar que no haya intersección de volúmenes (common == 0)
     _avisar_intersecciones(hojas)
-    _asignar_forma(fp, hojas, pos)
+    _asignar_forma(fp, hojas)
     fp.FuerzaPistonRecomendada = ""
 
 
@@ -298,9 +297,6 @@ class PuertaFeature:
         W = float(fp.Ancho)
         H = float(fp.Alto)
         t = float(fp.Espesor)
-        px = float(fp.PosX)
-        py = float(fp.PosY)
-        pz = float(fp.PosZ)
 
         if W <= 0 or H <= 0 or t <= 0:
             fp.Shape = _get_part().Shape()
@@ -314,23 +310,21 @@ class PuertaFeature:
             fp.FuerzaPistonRecomendada = ""
 
         dims = (W, H, t)
-        pos = (px, py, pz)
         if sistema in ("Batiente Vertical", "Basculante Horizontal"):
             largo, ancho, espesor = _construir_batiente(
-                fp, dims, pos, sistema, montaje, sentido, apertura)
+                fp, dims, sistema, montaje, sentido, apertura)
             if largo > 0 and ancho > 0:
                 cantos = cantos_por_sistema_apertura(apertura)
                 fp.VDO_Paneles_JSON = json.dumps(
                     [_pieza_hoja(fp.Label, largo, ancho, espesor, cantos)], ensure_ascii=False)
         elif sistema == "Corrediza":
-            _construir_corrediza(fp, dims, pos, sentido, apertura)
+            _construir_corrediza(fp, dims, sentido, apertura)
         else:
             fp.Shape = _get_part().Shape()
 
-        # --- Vínculo rígido padre-hijo ---
-        # No escribir fp.Placement aquí: solo CocoFeature.execute() es
-        # la fuente de verdad del placement mundial del hijo.
-        # LocalPlacement almacena la pose relativa al vano del COCO.
+        # Posición: no se escribe aquí. LocalPlacement (pose del objeto relativa al COCO) lo
+        # escriben la factoría, el panel y la colocación; el execute solo fija la geometría.
+        # No escribir fp.Placement: solo CocoFeature.execute() fija el placement mundial.
 
 
 # ---------------------------------------------------------------------
@@ -368,12 +362,16 @@ def make_puerta(doc: Any, configuracion: dict[str, Any]) -> Any | None:
     obj.VDO_Anclaje = configuracion.get(
         "anclaje", "inferior_izquierda_frente")
 
-    # Vínculo padre-hijo: LocalPlacement y ParentCOCO se establecen aquí.
-    # La geometría interna se construye en origen local (0,0,0) dentro de
-    # execute(); LocalPlacement lleva la posición relativa al vano del COCO.
+    # Posición inicial del objeto: LocalPlacement es la pose del objeto (no del desplazamiento
+    # de la cara, que va en la geometría). Si la colocación o el panel la fijan después, sustituyen
+    # este valor.
     local_placement = configuracion.get("local_placement")
-    if local_placement is not None:
-        obj.LocalPlacement = local_placement
+    if local_placement is None:
+        local_placement = _get_app().Placement(
+            _get_app().Vector(float(obj.PosX), float(obj.PosY), float(obj.PosZ)),
+            _get_app().Rotation())
+    obj.LocalPlacement = local_placement
+    # Vínculo padre-hijo (único escritor: asociar_inserto).
     parent_coco = configuracion.get("parent_coco")
     if parent_coco is not None:
         asociar_inserto(parent_coco, obj)

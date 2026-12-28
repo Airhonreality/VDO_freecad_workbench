@@ -20,8 +20,8 @@ from tests.soporte.requisitos import requiere_freecad
 
 _DOC = "TestInsertoPosicionRelativa"
 
-# La puerta queda fuera de esta prueba: su execute reescribe LocalPlacement desde PosX/PosY/PosZ
-# (cad/puerta.py:319-326 y _asignar_forma en :63-72). Ver DIAGNOSTICO.md, Ronda 11, D-07.
+# La puerta tiene su propia prueba (tests/test_puerta_posicion_relativa.py). Ver DIAGNOSTICO.md,
+# Ronda 11 y Ronda 12, D-07.
 TIPOS = ("cajon",)
 
 
