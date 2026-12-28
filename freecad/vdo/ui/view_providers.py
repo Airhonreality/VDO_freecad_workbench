@@ -6,10 +6,11 @@ por el registro (core/vdo_ui_registry.py) y no lo importa.
 
 import FreeCAD as App
 
-from freecad.vdo.core.view_base import _es_cajon, _es_coco, _es_panel, _es_zocalo
+from freecad.vdo.core.view_base import _es_cajon, _es_coco, _es_panel, _es_puerta, _es_zocalo
 from freecad.vdo.ui.view_provider_base import (
     VDOViewProviderBase,
     ViewProviderCajon,
+    ViewProviderPuerta,
     _gui,
     enfocar_inspector_universal,
 )
@@ -44,6 +45,8 @@ def reparar_viewprovider(obj):
             return ViewProviderZocalo(vp)
         if _es_panel(obj):
             return ViewProviderPanel(vp)
+        if _es_puerta(obj):
+            return ViewProviderPuerta(vp)
     except Exception as exc:
         App.Console.PrintError(
             f"[VDO] No se pudo reparar ViewProvider de {obj.Name}: {exc}\n")
