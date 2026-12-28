@@ -183,6 +183,17 @@ class NestingDialog(QtWidgets.QDialog):
 
             sheets, unplaced, _steps, elapsed = self._ejecutar_nesting(shapes, width, height, spacing, algo, generations)
 
+            # QA-D24: ninguna pieza cabe: no hay tablero que dividir ni que dibujar.
+            if not sheets:
+                App.Console.PrintError(
+                    f"Nesting sin tableros: {len(unplaced or [])} pieza(s) no caben en "
+                    f"{width}{SIMBOLO_MULTIPLICAR}{height} mm\n")
+                QtWidgets.QMessageBox.warning(
+                    None, "Nesting sin tableros",
+                    f"Ninguna pieza cabe en un tablero de {width}{SIMBOLO_MULTIPLICAR}{height} mm.\n"
+                    "Revisa las medidas del tablero o el espaciado.")
+                return
+
             self._imprimir_resultados(sheets, unplaced, elapsed)
 
             self._imprimir_eficiencia(sheets)
