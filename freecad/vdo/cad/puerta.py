@@ -234,6 +234,17 @@ def _construir_corrediza(fp: Any, dims: tuple[float, float, float], sentido: str
 class PuertaFeature:
     """Proxy de PuertaFeature para Part::FeaturePython."""
 
+    def hueco_local(self, fp: Any) -> tuple[float, float, float, float] | None:
+        """Hueco del vano en el marco local de la puerta: (X min, X max, Z min, Z max).
+
+        La esquina del vano es el origen local. La forma de parche sobresale de ese hueco, y el
+        ancla se mide sobre el hueco y no sobre la forma (R12-B). La corrediza no la declara: sus
+        hojas se solapan y su ancla sigue siendo la caja de su forma.
+        """
+        if str(fp.TipoSistema) == "Corrediza":
+            return None
+        return (0.0, float(fp.Ancho), 0.0, float(fp.Alto))
+
     def __init__(self, obj: Any) -> None:
         obj.addProperty("App::PropertyEnumeration", "TipoSistema", "Sistema",
                         "Tipo de sistema de puerta").TipoSistema = [

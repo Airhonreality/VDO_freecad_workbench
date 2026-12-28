@@ -27,6 +27,23 @@ def leer_rotacion(obj: Any) -> float:
         return 0.0
 
 
+def _hueco_declarado(obj: Any) -> tuple[float, float, float, float] | None:
+    """Hueco (X min, X max, Z min, Z max) en marco local que declara el objeto, o None.
+
+    Lo declaran los objetos cuya forma puede sobresalir del vano (la puerta). Los demás usan la
+    caja de su forma.
+    """
+    declarar = getattr(getattr(obj, "Proxy", None), "hueco_local", None)
+    return declarar(obj) if declarar is not None else None
+
+
+def _forma_local(obj: Any) -> Any:
+    """Forma del objeto en su marco local (sin su Placement)."""
+    forma = obj.Shape.copy()
+    forma.Placement = App.Placement()
+    return forma
+
+
 def ancla_local(obj: Any, anclaje: str | None = None) -> Any:
     """Devuelve el punto local (Vector) de la esquina de anclaje.
 
@@ -36,13 +53,20 @@ def ancla_local(obj: Any, anclaje: str | None = None) -> Any:
       Z: inferior (min) / superior (max)
     """
     anclaje = anclaje or getattr(obj, "VDO_Anclaje", ANCLAJE_DEFAULT)
-    bb = obj.Shape.BoundBox
-    if bb is None:
-        xmin = xmax = ymin = ymax = zmin = zmax = 0.0
-    else:
-        xmin, xmax = bb.XMin, bb.XMax
+    hueco = _hueco_declarado(obj)
+    if hueco is not None:
+        # Marco local: el hueco no depende de dónde esté el objeto ahora (R12-B).
+        bb = _forma_local(obj).BoundBox
+        xmin, xmax, zmin, zmax = hueco
         ymin, ymax = bb.YMin, bb.YMax
-        zmin, zmax = bb.ZMin, bb.ZMax
+    else:
+        bb = obj.Shape.BoundBox
+        if bb is None:
+            xmin = xmax = ymin = ymax = zmin = zmax = 0.0
+        else:
+            xmin, xmax = bb.XMin, bb.XMax
+            ymin, ymax = bb.YMin, bb.YMax
+            zmin, zmax = bb.ZMin, bb.ZMax
 
     izquierda = str(anclaje).startswith(("inferior_izquierda", "superior_izquierda"))
     derecha = str(anclaje).startswith(("inferior_derecha", "superior_derecha"))
