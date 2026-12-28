@@ -60,10 +60,12 @@ Fórmula de la caja del COCO (`cad/coco_carcasa.py`, `cad/coco_propiedades.py`):
 
 Lista de corte (`cad/lista_corte.py`, `extraer_piezas_del_documento("todo")`): solo entran los
 objetos con `VDO_Tipo` "panel" (piezas de `crear_pieza`) y "contenedor" (COCO, cajón, zócalo),
-usando su `VDO_Paneles_JSON`. La puerta (`PuertaFeature`) no define `VDO_Tipo` ni
-`VDO_Paneles_JSON`: no entra en la lista de corte. Por eso el valor de la hoja de puerta se
-compara como pieza física del mueble (dimensiones de la hoja), y su presencia en la lista de corte
-se anota como expectativa separada (sección 5).
+usando su `VDO_Paneles_JSON`. La puerta (`PuertaFeature`, QA-D14) define `VDO_Tipo` "contenedor"
+y `VDO_Paneles_JSON` con una pieza, la hoja (`<Label>_Hoja`, largo = ancho de la fachada, ancho =
+alto de la hoja, espesor 18, las mismas dimensiones que la caja que se construye). Solo para
+batiente; la corrediza todavía no genera piezas. Material y cantos de la hoja están en
+`PENDIENTE_USUARIO` (decisión del usuario pendiente): la lista de corte no encuentra ese material en
+el manifest y `_escribir_piezas_csv` omite la hoja del CSV con el aviso "Material no encontrado".
 
 ## 2. Mueble A: base de 600 con cajón y puerta
 
@@ -198,9 +200,9 @@ Número de piezas de melamina del mueble (lista de corte + hoja de puerta):
 | B | 5 COCO + 2 estantes = 7 | 1 | 8 |
 | C | 5 COCO + 4 zócalo = 9 | 0 | 9 |
 
-La hoja de puerta se cuenta como pieza física del mueble. El proyecto no la exporta a la lista de
-corte (ver sección 1). Esta diferencia se registra en la sección 6 como expectativa separada; la
-prueba la mide sin modificar el valor de 12 / 8.
+La hoja de puerta se cuenta como pieza física del mueble y, desde QA-D14, la lista de corte la
+exporta (ver sección 1). El total de la tabla coincide con la lista de corte en A (12) y B (8).
+Material y cantos de la hoja: PENDIENTE_USUARIO.
 
 ## 6. Resultado del código
 
@@ -211,7 +213,7 @@ secciones 1 a 5 no se han modificado.
 
 Estado actualizado (en la rama `fix/muebles-d1-d2`):
 - D1: CORREGIDO en código (f6147a2). Oráculos que fijaban el valor anterior: pendientes de aprobación humana.
-- D2: ABIERTO. Decisión de producto pendiente; no se corrige (ver su subsección).
+- D2: CORREGIDO (QA-D14): la hoja entra en la lista de corte. Material y cantos pendientes del usuario.
 
 | Mueble | Comprobación | A mano | Código | Estado |
 |---|---|---|---|---|
@@ -219,10 +221,10 @@ Estado actualizado (en la rama `fix/muebles-d1-d2`):
 | A | Hoja de puerta (594 x 546 x 18, origen x 3, z 171) | 594 x 546 x 18 | igual | OK |
 | A | Caja del cajón: origen x 42,5, z 18 | 42,5 ; 18 | igual | OK |
 | A | Fachada del cajón: z mínima relativa al fondo de la caja | 2,0 | 2,0 tras corrección (antes 0,0) | OK (D1 corregida, f6147a2) |
-| A | Lista de corte incluye la hoja de puerta (12 piezas) | 12 | 11 | FALLO (D2, abierto) |
+| A | Lista de corte incluye la hoja de puerta (12 piezas) | 12 | 12 | OK (D2 corregida, QA-D14) |
 | B | Lista de corte COCO + estantes (7 piezas) | 7 piezas, sección 3 | igual | OK |
 | B | Hoja de puerta (594 x 714 x 18, origen 3, 3) | 594 x 714 x 18 | igual | OK |
-| B | Lista de corte incluye la hoja de puerta (8 piezas) | 8 | 7 | FALLO (D2, abierto) |
+| B | Lista de corte incluye la hoja de puerta (8 piezas) | 8 | 8 | OK (D2 corregida, QA-D14) |
 | C | Lista de corte COCO + zócalo (9 piezas) | 9 piezas, sección 4 | igual | OK |
 
 ### Discrepancia D1: fachada del cajón sin holgura inferior
@@ -261,10 +263,12 @@ Estado actualizado (en la rama `fix/muebles-d1-d2`):
     `VDO_Paneles_JSON`. La omisión no es una regresión.
   - La docstring de `extraer_piezas_del_documento` declara el filtro ("Excluye: muros, paneles BIM,
     otros objetos"). No hay ninguna decisión registrada en `docs/` sobre la hoja.
-- Estado: ABIERTO. Decisión del usuario: si la hoja es melamina del mueble (entonces hay que definir
-  su material, cantos y cómo se despieza; es un cambio de producto, no de cálculo) o si se compra o se
-  despieza aparte (entonces la prueba se ajusta a esa decisión). No se ha añadido a la lista de corte.
-  No está en el registro QA-* del plan.
+- Estado: CORREGIDO (QA-D14, decisión del usuario: la hoja de puerta entra en la lista de corte de A y B).
+  `PuertaFeature` define `VDO_Tipo` "contenedor", `VDO_Material_Ref` y `VDO_Paneles_JSON` (batiente:
+  una pieza con largo, ancho y espesor de la caja de la hoja). Dimensiones: 594 x 546 x 18 (A) y
+  594 x 714 x 18 (B). Pendiente del usuario: material y cantos de la hoja, marcados como
+  `PENDIENTE_USUARIO` en `cad/puerta.py`. Hasta que se decidan, la hoja no se escribe en el CSV de
+  OpenCutList (material no encontrado). La corrediza sigue sin generar piezas.
 
 ### Incidencia de construcción de la prueba (no es discrepancia del código)
 

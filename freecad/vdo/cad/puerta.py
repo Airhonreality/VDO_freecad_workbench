@@ -4,6 +4,7 @@
 # y chaflanes para el submódulo de Puertas y Cierres (L2).
 # =====================================================================
 
+import json
 from typing import Any
 
 from freecad.vdo.cad.propiedades import add_common_props
@@ -29,6 +30,13 @@ from freecad.vdo.core.puerta_despiece import (
     calcular_corrediza,
     descripcion_piston,
 )
+
+# Material y cantos de la hoja: NO decididos por el usuario (QA-D14, D2 en
+# docs/MUEBLES_REFERENCIA.md). Valor explícito y marcado; no se inventa melamina.
+# Pendiente: la lista de corte no encuentra este material en el manifest y omite la hoja en el CSV.
+MATERIAL_PENDIENTE_USUARIO = "PENDIENTE_USUARIO"
+CANTOS_PENDIENTE_USUARIO = {"norte": "PENDIENTE_USUARIO", "sur": "PENDIENTE_USUARIO",
+                            "este": "PENDIENTE_USUARIO", "oeste": "PENDIENTE_USUARIO"}
 
 # ---------------------------------------------------------------------
 # Utilidades de geometría
@@ -113,8 +121,12 @@ def _taladrar_cazoletas(shape: Any, sentido: str, dims_fach: tuple[float, float,
 
 def _construir_batiente(fp: Any, dims: tuple[float, float, float],
                         pos: tuple[float, float, float], sistema: str, montaje: str,
-                        sentido: str, apertura: str) -> None:
-    """Panel de batiente (vertical o basculante) con chaflán y cazoletas."""
+                        sentido: str, apertura: str) -> tuple[float, float, float]:
+    """Panel de batiente (vertical o basculante) con chaflán y cazoletas.
+
+    Devuelve (largo, ancho, espesor) de la hoja tal como se construye la caja
+    (largo = X, ancho = Z, espesor = Y), para la lista de corte.
+    """
     t = dims[2]
     w_fach, h_fach, pos = _fachada_parche(dims, pos, montaje)
     # Ajuste de altura por sistema de apertura (gola)
@@ -131,6 +143,36 @@ def _construir_batiente(fp: Any, dims: tuple[float, float, float],
         shape = _taladrar_cazoletas(
             shape, sentido, (w_fach, h_fach, t), montaje, fp.HardwareSKU)
     _asignar_forma(fp, [shape] if shape is not None else [], pos)
+    return float(w_fach), float(H_efectiva), float(t)
+
+
+def _pieza_hoja(label: str, largo: float, ancho: float, espesor: float) -> dict[str, Any]:
+    """Pieza de la hoja en el formato de VDO_Paneles_JSON (material y cantos pendientes)."""
+    return {
+        "nombre": f"{label}_Hoja",
+        "tipo": "panel",
+        "rol": "hoja",
+        "largo": largo,
+        "ancho": ancho,
+        "espesor": espesor,
+        "orientacion": "vertical",
+        "cantidad": 1,
+        "material_ref": MATERIAL_PENDIENTE_USUARIO,
+        "cantos": dict(CANTOS_PENDIENTE_USUARIO),
+    }
+
+
+def _props_vdo_puerta(obj: Any) -> None:
+    """Propiedades VDO de exportación (lista de corte). Idempotente."""
+    if not hasattr(obj, "VDO_Tipo"):
+        obj.addProperty("App::PropertyString", "VDO_Tipo", "VDO",
+                        "Tipo de objeto").VDO_Tipo = "contenedor"
+    if not hasattr(obj, "VDO_Material_Ref"):
+        obj.addProperty("App::PropertyString", "VDO_Material_Ref", "VDO",
+                        "Material de las piezas").VDO_Material_Ref = MATERIAL_PENDIENTE_USUARIO
+    if not hasattr(obj, "VDO_Paneles_JSON"):
+        obj.addProperty("App::PropertyString", "VDO_Paneles_JSON", "VDO",
+                        "Descripción JSON de las piezas del despiece").VDO_Paneles_JSON = "[]"
 
 
 def _avisar_intersecciones(hojas: list[Any]) -> None:
@@ -228,6 +270,7 @@ class PuertaFeature:
 
         # VDO comunes
         add_common_props(obj)
+        _props_vdo_puerta(obj)
 
         # Vínculo padre-hijo (kinematics de Placement)
         obj.addProperty("App::PropertyLink", "ParentCOCO", "VDO",
@@ -239,6 +282,10 @@ class PuertaFeature:
 
     def execute(self, fp: Any) -> None:
         """Reconstruir la geometría de la puerta."""
+
+        # Documentos guardados antes de QA-D14 no tienen las propiedades VDO_*.
+        _props_vdo_puerta(fp)
+        fp.VDO_Paneles_JSON = "[]"
 
         sistema = str(fp.TipoSistema)
         montaje = str(fp.TipoMontaje)
@@ -266,7 +313,11 @@ class PuertaFeature:
         dims = (W, H, t)
         pos = (px, py, pz)
         if sistema in ("Batiente Vertical", "Basculante Horizontal"):
-            _construir_batiente(fp, dims, pos, sistema, montaje, sentido, apertura)
+            largo, ancho, espesor = _construir_batiente(
+                fp, dims, pos, sistema, montaje, sentido, apertura)
+            if largo > 0 and ancho > 0:
+                fp.VDO_Paneles_JSON = json.dumps(
+                    [_pieza_hoja(fp.Label, largo, ancho, espesor)], ensure_ascii=False)
         elif sistema == "Corrediza":
             _construir_corrediza(fp, dims, pos, sentido, apertura)
         else:
