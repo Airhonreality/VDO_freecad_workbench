@@ -718,7 +718,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 
 ## D-95
 
-- **D-95:** medición (sin cambio de código) del ahorro posible en construcción de widgets con FormBuilder. Ver docs/METRICAS_WIDGETS.md.
+- **D-95:** medición (sin cambio de código) del ahorro posible en construcción de widgets con FormBuilder. Ver docs/archivo/METRICAS_WIDGETS.md.
 
 ## D-96
 
@@ -897,7 +897,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 
 - **D-118: desclasificación de `box_construccion.py::BoxConstruccionMixin._construir_esquinas` de A a C (presentación/interacción). Sin cambio de código.**
   - **Motivo:** la función no crea pares etiqueta+campo. Crea 4 botones cuadrados con icono (`QPushButton`, `setFixedSize(36, 36)`, `setIconSize(QSize(20, 20))`, `PointingHandCursor`) en un bucle sobre un `QGridLayout`, más 4 `QComboBox` ocultos (`setVisible(False)`) solo por retrocompatibilidad. Es análogo a `panel_task._crear_grupo_reengrose` (desclasificado en D-111): interacción de presentación, no un formulario migrable.
-  - **Efecto en docs/METRICAS_WIDGETS.md:** la fila de `_construir_esquinas` pasa a C con ahorro 0 y motivo "botones de esquina con icono y combos legacy ocultos; no es un formulario; desclasificada en D-118, no se migra". La tabla de totales queda: A 26 funciones / 514 líneas (bruto 414, neto 207.0), B 7 / 240 (199, 99.5), C 91 funciones / 1633 líneas (0, 0.0); totales 124 funciones / 2387 líneas mantenidos; bruto total 631 → 613, neto total 315.5 → 306.5. Se quita de la tabla de orden recomendado (marcada desclasificada C, ahorro 0, no se migra).
+  - **Efecto en docs/archivo/METRICAS_WIDGETS.md:** la fila de `_construir_esquinas` pasa a C con ahorro 0 y motivo "botones de esquina con icono y combos legacy ocultos; no es un formulario; desclasificada en D-118, no se migra". La tabla de totales queda: A 26 funciones / 514 líneas (bruto 414, neto 207.0), B 7 / 240 (199, 99.5), C 91 funciones / 1633 líneas (0, 0.0); totales 124 funciones / 2387 líneas mantenidos; bruto total 631 → 613, neto total 315.5 → 306.5. Se quita de la tabla de orden recomendado (marcada desclasificada C, ahorro 0, no se migra).
   - **No se migra a FormBuilder.** No hay cambio de código, solo decisión/documentación.
   - **Cómo revertir:** `git revert --no-edit` del commit de documentación que aplica esta decisión.
 
@@ -921,7 +921,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 ## D-121
 
 - **D-121: F-UI-4 cerrado — inspector y listas = presentación pura clase C, no se migra a FormBuilder.** Sin cambio de código ni de pruebas.
-  - **Alcance:** `ui/inspector_*`, `ui/universal_inspector.py`, `ui/cutting_list_*` y `ui/hardware_manager.py` quedan como presentación pura (árboles, tablas, cabeceras, etiquetas de estado) = clase C de `docs/METRICAS_WIDGETS.md`. No son formularios puros y no se migran a FormBuilder.
+  - **Alcance:** `ui/inspector_*`, `ui/universal_inspector.py`, `ui/cutting_list_*` y `ui/hardware_manager.py` quedan como presentación pura (árboles, tablas, cabeceras, etiquetas de estado) = clase C de `docs/archivo/METRICAS_WIDGETS.md`. No son formularios puros y no se migran a FormBuilder.
   - **F-UI-4:** cerrado sin migración de esas funciones. Los formularios de alto valor de la fase ya se migraron: nesting tablero (F-UI-2a, D-111), nesting algoritmo (F-UI-2c, D-113), box medidas (F-UI-2b, D-112), cabecera medidas (F-UI-2d, D-115) y vano subdivisión (F-UI-2e, D-117) — 5 formularios en total.
   - **Construcción a mano:** se redujo de **310** (línea base `f4a2208`, `grep -rc 'QLabel(\|addWidget('`) a **281** medidos en HEAD `8e7b1f2` con el mismo comando.
   - **Cifras finales de la fase:** core 7 750 líneas / 337 funciones; ui 13 540 / 670; cad 3 158 / 120; app 0 / 0; total 24 448 líneas / 1 127 funciones (`minimalismo.py resumen`). Nivel 1: ejecutados=325, fallos=0. Nivel 2: ejecutados=323, fallos=0, 0 `FALLO golden`. `ruff check . --no-cache`: 0 errores.
