@@ -129,21 +129,9 @@ class AceptacionD05Tests(unittest.TestCase):
         self._probar_cabecera("spin_h", "Alto", "0")
         self._probar_cabecera("spin_d", "Fondo", "0")
 
-    def test_cabecera_abc_no_entra_en_el_spinbox(self):
-        # El spinbox filtra las letras: "abc" no llega a core ni genera aviso.
-        # Lo que se comprueba es que el documento y el valor quedan como estaban.
-        spin = self.insp.micro_header.spin_w
-        foto_antes = _foto(self.doc, self.obj)
-        valor_antes = spin.value()
-        n_avisos = len(self.avisos)
-
-        self._teclear(spin, "abc")
-        self.doc.recompute()
-
-        self.assertEqual(spin.value(), valor_antes)
-        self.assertEqual(len(self._avisos_nuevos(n_avisos)), 0)
-        self.assertNotIn("Invalid", self.obj.State)
-        self.assertEqual(_foto(self.doc, self.obj), foto_antes)
+    def test_cabecera_abc_avisa_y_no_cambia_el_documento(self):
+        # "abc" no es un número: debe mostrar aviso en el inspector sin tocar el objeto.
+        self._probar_cabecera("spin_w", "Ancho", "abc")
 
     # --- panel COCO: accept ------------------------------------------------------
 
@@ -182,15 +170,8 @@ class AceptacionD05Tests(unittest.TestCase):
     def test_panel_cero_avisa_y_no_cambia_el_documento(self):
         self._probar_panel("ancho", "0", "Ancho")
 
-    def test_panel_abc_no_entra_en_el_spinbox(self):
-        panel = self._panel()
-        widget = panel.form_coco.campos["ancho"].widget
-        valor_antes = widget.value()
-        foto_antes = _foto(self.doc, self.obj)
-        self._teclear(widget, "abc")
-        self.assertEqual(widget.value(), valor_antes)
-        self.assertEqual(_foto(self.doc, self.obj), foto_antes)
-        self.assertNotIn("Invalid", self.obj.State)
+    def test_panel_abc_avisa_y_no_cambia_el_documento(self):
+        self._probar_panel("ancho", "abc", "Ancho")
 
 
 if __name__ == "__main__":
