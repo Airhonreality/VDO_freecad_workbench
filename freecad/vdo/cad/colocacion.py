@@ -100,6 +100,25 @@ def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
     obj.Placement = App.Placement(base, plan.rot)
 
 
+# Último punto de anclaje colocado, por documento (clave: doc.Uid). Es la referencia del
+# modo relativo de la colocación: el mismo papel que `last` en Draft. Vive aquí, no en la
+# herramienta, para que cualquier entrada relativa (ΔX, ΔY, ΔZ) use una única fuente.
+_ULTIMO_PUNTO: dict[str, Any] = {}
+
+
+def punto_de_referencia(doc: Any) -> Any | None:
+    """Último punto de anclaje colocado en ``doc``; None si el documento aún no tiene ninguno."""
+    if doc is None:
+        return None
+    punto = _ULTIMO_PUNTO.get(doc.Uid)
+    return None if punto is None else App.Vector(punto)
+
+
+def registrar_punto_colocado(doc: Any, punto: Any) -> None:
+    """Recuerda ``punto`` como referencia de la siguiente colocación en ``doc``."""
+    _ULTIMO_PUNTO[doc.Uid] = App.Vector(punto)
+
+
 def colocar_modulo(doc: Any,  # documento FreeCAD sin tipo
                     dto: ColocarModuloDTO) -> ColocarModuloResultado:
     """Coloca un módulo en el documento estableciendo su Placement."""

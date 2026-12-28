@@ -17,6 +17,8 @@ import FreeCAD as App
 from freecad.vdo.cad.colocacion import (
     aplicar_colocacion,
     preparar_colocacion,
+    punto_de_referencia,
+    registrar_punto_colocado,
 )
 
 _LOG = logging.getLogger(__name__)
@@ -48,6 +50,7 @@ class ColocadorModulo:
         self._view = None
         self._callbacks = []
         self._ultimo_punto = None
+        self._punto = None  # punto de anclaje aplicado; referencia de la siguiente colocación
 
     # -----------------------------------------------------------------
     # API pública
@@ -69,7 +72,9 @@ class ColocadorModulo:
         if snapper is not None:
             try:
                 self._medio = "draft"
+                # `last` es la base del modo relativo (ΔX tecleado): el último módulo colocado.
                 snapper.getPoint(
+                    last=punto_de_referencia(self.obj.Document),
                     callback=self._on_point,
                     movecallback=self._on_move,
                     title="Colocar módulo",
@@ -218,6 +223,7 @@ class ColocadorModulo:
         self._visible = True
 
     def _aplicar(self, punto):
+        self._punto = punto
         aplicar_colocacion(self.obj, punto, self.plan)
 
     def _finalizar(self):
@@ -226,6 +232,8 @@ class ColocadorModulo:
         self._finalizado = True
         self._quitar_callbacks()
         self._status("")
+        if self._punto is not None:
+            registrar_punto_colocado(self.obj.Document, self._punto)
         if self.on_done:
             self.on_done()
 
