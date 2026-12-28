@@ -173,6 +173,10 @@ class AceptacionD05Tests(unittest.TestCase):
     def test_panel_abc_avisa_y_no_cambia_el_documento(self):
         self._probar_panel("ancho", "abc", "Ancho")
 
+    def test_panel_espesor_abc_avisa_y_no_cambia_el_documento(self):
+        # Espesor es un QSpinBox (entero): "abc" también debe avisar.
+        self._probar_panel("espesor", "abc", "Espesor")
+
 
 if __name__ == "__main__":
     unittest.main()
