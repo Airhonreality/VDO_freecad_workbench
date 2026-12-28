@@ -9,6 +9,7 @@ import logging
 
 import FreeCAD as App
 
+from freecad.vdo.cad.cascada_borrado import asociar_inserto
 from freecad.vdo.cad.documento import (
     crear_objeto,
     eliminar_objeto,
@@ -116,8 +117,7 @@ class CocoUnifiedTaskPanel(
                                    resolved_map, celdas_procesadas, hijos_nuevos)
 
         self._eliminar_huerfanos(doc, coco_obj, hijos_nuevos)
-
-        asignar_propiedades(coco_obj, {"Hijos": hijos_nuevos})
+        # Hijos ya se escribió al asociar cada inserto (asociar_inserto). No se reemplaza la lista.
 
 
     def _leer_contenido_tuplas(self, coco_obj):
@@ -219,8 +219,8 @@ class CocoUnifiedTaskPanel(
         asignar_propiedades(existente, {"PosZ": pz})
         asignar_propiedades(existente, {"VDO_Anclaje": cfg.get("anclaje", "inferior_izquierda_frente")})
 
-        # Vínculo padre-hijo
-        asignar_propiedades(existente, {"ParentCOCO": coco_obj})
+        # Vínculo padre-hijo (único escritor: asociar_inserto)
+        asociar_inserto(coco_obj, existente)
         asignar_placement_local(existente, App.Placement(
             App.Vector(px, float(cfg.get("pos_y", 0.0)), pz), App.Rotation()))
 
@@ -280,7 +280,7 @@ class CocoUnifiedTaskPanel(
 
             # Vínculo padre-hijo con z escalonado
             z_local = z_base + i * (h_frente + CALLE_ENTRE_FRENTES_DEFAULT)
-            asignar_propiedades(existente, {"ParentCOCO": coco_obj})
+            asociar_inserto(coco_obj, existente)
             asignar_placement_local(existente, App.Placement(
                 App.Vector(x_caja, 0.0, z_local), App.Rotation()))
 
