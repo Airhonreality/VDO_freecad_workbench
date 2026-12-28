@@ -278,7 +278,7 @@ Todas aprobadas por el usuario el 2026-12-27, salvo que se indique.
 - Revisión visual aprobada por panel, registrada.
 - Nota de referencia recalculada con las mismas dimensiones de este documento.
 
-Estado del criterio de salida del plan (2026-12-27): ningún criterio marcado como cumplido. Registro `QA-*` (§2, tras decisiones del usuario): 10 ABIERTO, 1 PARCIAL, 5 CERRADO, 1 MOTIVO ACEPTADO (17 filas); 5 filas con decisión pendiente del usuario. Decisiones del usuario: A cerrada, B pendiente, C cerrada, D cerrada con material pendiente. Nivel 2 con `fallos=3` (suite GUI, `docs/NO_PROBADO_FASE3.md`, causa QA-D13/QA-D14). Muebles de referencia: 2 discrepancias abiertas (`docs/MUEBLES_REFERENCIA.md`). Revisión visual: ningún panel aprobado (`docs/REVISION_VISUAL_PREPARADA.md`). `test_arquitectura` con 16 excepciones congeladas (QA-D22). Baseline: no verificado en esta tarea.
+Estado del criterio de salida del plan (2026-12-27): ningún criterio marcado como cumplido. Registro `QA-*` (§2, tras decisiones del usuario): 10 ABIERTO, 1 PARCIAL, 5 CERRADO, 1 MOTIVO ACEPTADO (17 filas); 5 filas con decisión pendiente del usuario. Decisiones del usuario: A cerrada, B pendiente, C cerrada, D cerrada con material pendiente. Nivel 2: suite GUI en `902b8f8` con RESUMEN ejecutados=421 fallos=0 errores=0 skip=26 (`docs/NO_PROBADO_FASE3.md`; QA-D13 y QA-D14 cerrados). Muebles de referencia: `test_muebles_referencia` 8/8 OK; D-13 y D-14 cerrados (`docs/MUEBLES_REFERENCIA.md`). Revisión visual: ningún panel aprobado (`docs/REVISION_VISUAL_PREPARADA.md`). `test_arquitectura` con 16 excepciones congeladas (QA-D22). Baseline: no verificado en esta tarea.
 
 ---
 
