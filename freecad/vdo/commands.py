@@ -183,6 +183,7 @@ class CmdPuerta(_ComandoCreacion):
     TOOLTIP = "Puerta paramétrica (batiente, parche)"
     ICONO = "vdo_puerta.svg"
     MODULE_KEY = "puerta"
+    ES_INSERTO = True
     # Valor de la enumeración SistemaApertura (core/aperturas.py). La etiqueta de UI no se usa aquí.
     SISTEMA_APERTURA = APERTURA_TIRADOR
     CONFIG: ClassVar[dict] = {
