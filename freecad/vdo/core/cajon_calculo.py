@@ -272,7 +272,7 @@ def calcular_despiece(config: dict[str, Any]) -> dict[str, Any]:
     posiciones = _posiciones(
         ancho_ext, g_caja, lg, alto_lateral, ancho_contra, montaje, y_trasera,
         z_piso, g_fondo, alto_contra, alto_frente_int, pen_ranura, ancho_piso,
-        largo_piso, g_fachada, ancho_fachada, alto_fachada)
+        largo_piso, g_fachada, ancho_fachada, alto_fachada, holg_inf)
     (mecanizados_resumen, diam_t, prof_t, dist_t_tras, prof_ranura,
      notch_ancho, notch_alto) = _cotas_mecanizado(mecanizado, marca_id,
      z_piso, g_fondo)

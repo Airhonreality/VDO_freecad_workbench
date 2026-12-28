@@ -208,7 +208,7 @@ def _posiciones(
     ancho_ext: float, g_caja: float, lg: float, alto_lateral: float, ancho_contra: float,
     montaje: Any, y_trasera: float, z_piso: float, g_fondo: float, alto_contra: float,
     alto_frente_int: float, pen_ranura: float, ancho_piso: float, largo_piso: float,
-    g_fachada: float, ancho_fachada: Any, alto_fachada: Any,
+    g_fachada: float, ancho_fachada: Any, alto_fachada: Any, holg_inf: float,
 ) -> dict[str, dict[str, float]]:
     """Coordenadas 3D locales de las piezas de la caja y de la fachada."""
     # --- 7. Posiciones 3D (origen = esquina frontales-inferior-izquierda
@@ -235,7 +235,7 @@ def _posiciones(
                  "largo_x": ancho_piso, "largo_y": largo_piso,
                  "largo_z": g_fondo},
         "fachada": {"x": (ancho_ext - ancho_fachada) / 2.0, "y": -g_fachada,
-                    "z": 0.0,
+                    "z": holg_inf,
                     "largo_x": ancho_fachada, "largo_y": g_fachada,
                     "largo_z": alto_fachada},
     }
