@@ -10,7 +10,7 @@ Tolerancia: 0,01 mm (resolución de cota de taller; cubre el error de coma flota
 Discrepancias registradas en docs/MUEBLES_REFERENCIA.md (sección 6):
 - D1 (fachada del cajón sin holgura inferior): corregida en código (QA-D13).
 - D2 (la hoja de puerta no entra en la lista de corte): corregida con QA-D14. La hoja sale en la
-  lista con material y cantos PENDIENTE_USUARIO (cad/puerta.py).
+  lista con el material del cuerpo (melamina_standar) y cantos FX en los cuatro lados.
 """
 
 import unittest

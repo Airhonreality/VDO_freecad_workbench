@@ -20,8 +20,10 @@ from freecad.vdo.core.facade_contract import (
     MONTAJE_PARCHE,
     SOLAPE_PARCHE_NOMINAL,
     calcular_fachada_base,
+    cantos_por_sistema_apertura,
 )
 from freecad.vdo.core.helpers import _get_app, _get_part
+from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 from freecad.vdo.core.puerta_despiece import (
     CAZALETA_DIAMETRO,
     CAZALETA_PROFUNDIDAD,
@@ -31,12 +33,6 @@ from freecad.vdo.core.puerta_despiece import (
     descripcion_piston,
 )
 
-# Material y cantos de la hoja: NO decididos por el usuario (QA-D14, D2 en
-# docs/MUEBLES_REFERENCIA.md). Valor explícito y marcado; no se inventa melamina.
-# Pendiente: la lista de corte no encuentra este material en el manifest y omite la hoja en el CSV.
-MATERIAL_PENDIENTE_USUARIO = "PENDIENTE_USUARIO"
-CANTOS_PENDIENTE_USUARIO = {"norte": "PENDIENTE_USUARIO", "sur": "PENDIENTE_USUARIO",
-                            "este": "PENDIENTE_USUARIO", "oeste": "PENDIENTE_USUARIO"}
 
 # ---------------------------------------------------------------------
 # Utilidades de geometría
@@ -146,8 +142,13 @@ def _construir_batiente(fp: Any, dims: tuple[float, float, float],
     return float(w_fach), float(H_efectiva), float(t)
 
 
-def _pieza_hoja(label: str, largo: float, ancho: float, espesor: float) -> dict[str, Any]:
-    """Pieza de la hoja en el formato de VDO_Paneles_JSON (material y cantos pendientes)."""
+def _pieza_hoja(label: str, largo: float, ancho: float, espesor: float,
+                cantos: dict[str, str]) -> dict[str, Any]:
+    """Pieza de la hoja en el formato de VDO_Paneles_JSON.
+
+    Material: el mismo que el cuerpo del COCO (QA-D14, decisión del usuario).
+    Cantos: los de la puerta según su sistema de apertura, en los cuatro lados.
+    """
     return {
         "nombre": f"{label}_Hoja",
         "tipo": "panel",
@@ -157,8 +158,8 @@ def _pieza_hoja(label: str, largo: float, ancho: float, espesor: float) -> dict[
         "espesor": espesor,
         "orientacion": "vertical",
         "cantidad": 1,
-        "material_ref": MATERIAL_PENDIENTE_USUARIO,
-        "cantos": dict(CANTOS_PENDIENTE_USUARIO),
+        "material_ref": MELAMINA_ESTANDAR,
+        "cantos": dict(cantos),
     }
 
 
@@ -169,7 +170,7 @@ def _props_vdo_puerta(obj: Any) -> None:
                         "Tipo de objeto").VDO_Tipo = "contenedor"
     if not hasattr(obj, "VDO_Material_Ref"):
         obj.addProperty("App::PropertyString", "VDO_Material_Ref", "VDO",
-                        "Material de las piezas").VDO_Material_Ref = MATERIAL_PENDIENTE_USUARIO
+                        "Material de las piezas").VDO_Material_Ref = MELAMINA_ESTANDAR
     if not hasattr(obj, "VDO_Paneles_JSON"):
         obj.addProperty("App::PropertyString", "VDO_Paneles_JSON", "VDO",
                         "Descripción JSON de las piezas del despiece").VDO_Paneles_JSON = "[]"
@@ -286,6 +287,7 @@ class PuertaFeature:
         # Documentos guardados antes de QA-D14 no tienen las propiedades VDO_*.
         _props_vdo_puerta(fp)
         fp.VDO_Paneles_JSON = "[]"
+        fp.VDO_Material_Ref = MELAMINA_ESTANDAR
 
         sistema = str(fp.TipoSistema)
         montaje = str(fp.TipoMontaje)
@@ -316,8 +318,9 @@ class PuertaFeature:
             largo, ancho, espesor = _construir_batiente(
                 fp, dims, pos, sistema, montaje, sentido, apertura)
             if largo > 0 and ancho > 0:
+                cantos = cantos_por_sistema_apertura(apertura)
                 fp.VDO_Paneles_JSON = json.dumps(
-                    [_pieza_hoja(fp.Label, largo, ancho, espesor)], ensure_ascii=False)
+                    [_pieza_hoja(fp.Label, largo, ancho, espesor, cantos)], ensure_ascii=False)
         elif sistema == "Corrediza":
             _construir_corrediza(fp, dims, pos, sentido, apertura)
         else:

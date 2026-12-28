@@ -63,9 +63,10 @@ objetos con `VDO_Tipo` "panel" (piezas de `crear_pieza`) y "contenedor" (COCO, c
 usando su `VDO_Paneles_JSON`. La puerta (`PuertaFeature`, QA-D14) define `VDO_Tipo` "contenedor"
 y `VDO_Paneles_JSON` con una pieza, la hoja (`<Label>_Hoja`, largo = ancho de la fachada, ancho =
 alto de la hoja, espesor 18, las mismas dimensiones que la caja que se construye). Solo para
-batiente; la corrediza todavía no genera piezas. Material y cantos de la hoja están en
-`PENDIENTE_USUARIO` (decisión del usuario pendiente): la lista de corte no encuentra ese material en
-el manifest y `_escribir_piezas_csv` omite la hoja del CSV con el aviso "Material no encontrado".
+batiente; la corrediza todavía no genera piezas. Material y cantos de la hoja (QA-D14, decisión del
+usuario): material `melamina_standar`, el mismo que el cuerpo del COCO y el cajón; cantos `FX` en
+norte, sur, este y oeste (convención de la puerta para tirador, `cantos_por_sistema_apertura`). La
+prueba `tests/test_puerta_geometria.py` fija material, cantos y la fila del CSV de la hoja.
 
 ## 2. Mueble A: base de 600 con cajón y puerta
 
@@ -202,7 +203,8 @@ Número de piezas de melamina del mueble (lista de corte + hoja de puerta):
 
 La hoja de puerta se cuenta como pieza física del mueble y, desde QA-D14, la lista de corte la
 exporta (ver sección 1). El total de la tabla coincide con la lista de corte en A (12) y B (8).
-Material y cantos de la hoja: PENDIENTE_USUARIO.
+Material y cantos de la hoja: `melamina_standar` (como el cuerpo del COCO y el cajón) y `FX` en los
+cuatro lados (tirador). Decisión del usuario, QA-D14.
 
 ## 6. Resultado del código
 
@@ -267,8 +269,8 @@ Estado actualizado (en la rama `fix/muebles-d1-d2`):
   `PuertaFeature` define `VDO_Tipo` "contenedor", `VDO_Material_Ref` y `VDO_Paneles_JSON` (batiente:
   una pieza con largo, ancho y espesor de la caja de la hoja). Dimensiones: 594 x 546 x 18 (A) y
   594 x 714 x 18 (B). Pendiente del usuario: material y cantos de la hoja, marcados como
-  `PENDIENTE_USUARIO` en `cad/puerta.py`. Hasta que se decidan, la hoja no se escribe en el CSV de
-  OpenCutList (material no encontrado). La corrediza sigue sin generar piezas.
+  `melamina_standar` y cantos `FX` en los cuatro lados, según la decisión del usuario (QA-D14). La hoja
+  sale en el CSV de OpenCutList con el material del catálogo. La corrediza sigue sin generar piezas.
 
 ### Incidencia de construcción de la prueba (no es discrepancia del código)
 
