@@ -16,12 +16,26 @@ import FreeCAD as App
 from freecad.vdo.core.aperturas import APERTURA_TIRADOR
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.paths import ruta_icono
+from freecad.vdo.core.view_base import _es_coco
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 
 
 def _gui_activa():
     """True si FreeCAD tiene interfaz gráfica."""
     return bool(getattr(App, "GuiUp", False))
+
+
+def _seleccion_gui():
+    """Selección actual de la vista de FreeCAD. Sin interfaz gráfica no hay selección."""
+    if not _gui_activa():
+        return []
+    import FreeCADGui as Gui
+    return list(Gui.Selection.getSelection())
+
+
+def coco_de_seleccion(seleccion):
+    """El COCO que contendrá un inserto nuevo: el primero de la selección que sea COCO, o None."""
+    return next((obj for obj in seleccion or [] if _es_coco(obj)), None)
 
 
 def _error_sin_gui(nombre):
@@ -55,10 +69,23 @@ class _ComandoCreacion(_ComandoBase):
 
     MODULE_KEY = None
     CONFIG: ClassVar[dict] = {}
+    # Un inserto (cajón) se contiene en el COCO seleccionado al crearlo.
+    ES_INSERTO = False
 
     def _configuracion(self):
         """Configuración que recibe la factoría. Los valores son claves de datos, no etiquetas."""
         return dict(self.CONFIG)
+
+    def _configuracion_con_contenedor(self, seleccion=None):
+        """Configuración con el COCO de la selección como contenedor, si el módulo es un inserto.
+
+        Sin `seleccion` se lee la selección de la vista. Solo los insertos la necesitan.
+        """
+        cfg = self._configuracion()
+        if self.ES_INSERTO:
+            cfg["parent_coco"] = coco_de_seleccion(
+                _seleccion_gui() if seleccion is None else seleccion)
+        return cfg
 
     def Activated(self):
         # Entrada (commands.py) = composición: aquí se inyecta la interfaz en app/.
@@ -71,7 +98,8 @@ class _ComandoCreacion(_ComandoBase):
             interfaz = {"abrir_panel": abrir_panel, "colocar": colocar,
                         "adjuntar_vista": reparar_viewprovider}
         try:
-            crear_modulo_interactivo(self.MODULE_KEY, self._configuracion(), **interfaz)
+            crear_modulo_interactivo(
+                self.MODULE_KEY, self._configuracion_con_contenedor(), **interfaz)
         except ParametroInvalido as exc:
             # Medida rechazada: se avisa sin excepción cruda en la consola (D-05).
             from freecad.vdo.ui.avisos import avisar_medida_invalida
@@ -195,6 +223,7 @@ class CmdCajonOculta(_ComandoCreacion):
     TOOLTIP = "Cajón con corredera oculta"
     ICONO = "vdo_cajon.svg"
     MODULE_KEY = "cajon_oculta"
+    ES_INSERTO = True
     CONFIG: ClassVar[dict] = {"nombre": "Cajon_Oculta"}
 
 

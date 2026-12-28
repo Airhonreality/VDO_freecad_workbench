@@ -19,6 +19,7 @@ import json
 from typing import Any
 
 from freecad.vdo.cad.cajon_geometria import _solidos_cajon
+from freecad.vdo.cad.cascada_borrado import asociar_inserto
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.core import defaults as VDO_D
 from freecad.vdo.core import module_props as VDO_MOD
@@ -331,7 +332,7 @@ def make_cajon(doc: Any, configuracion: dict[str, Any]) -> Any | None:
         obj.LocalPlacement = local_placement
     parent_coco = configuracion.get("parent_coco")
     if parent_coco is not None:
-        obj.ParentCOCO = parent_coco
+        asociar_inserto(parent_coco, obj)
 
     doc.recompute()
     _get_app().Console.PrintMessage(

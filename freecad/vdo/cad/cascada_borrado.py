@@ -53,6 +53,18 @@ def insertos_propios(padre: Any) -> list[Any]:  # Any: objeto de FreeCAD
     return propios
 
 
+def asociar_inserto(padre: Any, inserto: Any) -> None:  # Any: objetos de FreeCAD
+    """Escribe la relación que lee insertos_propios: ``inserto`` en ``padre.Hijos`` y ParentCOCO.
+
+    Es el único escritor de esa regla. Idempotente: un inserto ya listado no se repite.
+    """
+    hijos = [hijo for hijo in (getattr(padre, "Hijos", None) or []) if hijo is not None]
+    if all(hijo.Name != inserto.Name for hijo in hijos):
+        hijos.append(inserto)
+    padre.Hijos = hijos
+    inserto.ParentCOCO = padre
+
+
 class _ObservadorCascadaBorrado:
     """Observador de documento: retira los insertos del objeto que acaba de borrarse."""
 
