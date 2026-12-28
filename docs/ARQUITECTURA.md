@@ -79,7 +79,7 @@ Estas excepciones están documentadas. Ninguna se ha dado por aprobada por el hu
    - No están ligadas a D-21 (que trata `generar_tiras_perimetrales` en `core`, y su gate de "ramas baja en 1" no se cumplió; ver DECISIONES_DELEGADAS). D-40 trata la división de `ui/coco_*` y no incluye estas tres. Quedan como deuda; no hay decisión registrada que las excluya.
 2. **Excepciones tragadas** (`minimalismo.py excepciones`, 2026-12-27: 5 casos). Entre ellos, `ui/coco_unified_task.py` en las líneas 312 y 320, que registra el error en `_fallar_accept` (definido en la línea 355) con `App.Console.PrintError`; `core/nesting_presets.py:18`; `ui/inspector_acciones.py:89`; y `cad/coco.py:190`. La versión de M11 citaba una sola excepción y la decisión D-79; no se ha verificado si D-79 cubre las cinco.
 3. **Ciclos en `ui/` (resuelto).** La versión de M11 listaba U-01, U-02 y U-03 como pendientes. El 2026-12-27 `tools/auditoria/ciclos.py` da `CICLOS: 0 componentes`, y `docs/DEUDA_TECNICA.md` los marca RESUELTOS (`c9f8075`, `8909e31`, `1e488df`). Ya no son excepción.
-4. **Cuatro hojas de estilo locales fuera de `ui/tema_*.py`** (D-76): `ESTILO_WIDGET` en `ui/box_hoja_estilos.py`, `_ESTILO_CHASSIS` en `ui/chassis_estilos.py`, la hoja `estilo` en `ui/hardware_manager.py` y en `ui/reengrose_ui_construccion.py`. Son hojas de ventana completa. `ui/tema.py` se partió por concepto (D-106, en `ui/tema_*.py`); estas hojas no se han movido a esos módulos. Se aplican con `aplicar_estilo` (`ui/tema_estilos.py`).
+4. **Cuatro hojas de estilo locales fuera de `ui/tema_*.py`** (D-76): `ESTILO_WIDGET` en `ui/box_hoja_estilos.py`, `_ESTILO_CHASSIS` en `ui/chassis_estilos.py`, la hoja `estilo` en `ui/hardware_manager.py` y en `ui/reengrose_ui_construccion.py`. Son hojas de ventana completa. `ui/tema_*.py` se partió por concepto (D-106, en `ui/tema_*.py`); estas hojas no se han movido a esos módulos. Se aplican con `aplicar_estilo` (`ui/tema_estilos.py`).
 5. **Colores hex fuera de `ui/tema_*.py`** en SVG, HTML y `QColor` de `ui/`: fuera del alcance de D-76 y sin resolver (MN-07). Ver `docs/DEUDA_TECNICA.md`.
 
 ---
@@ -88,7 +88,7 @@ Estas excepciones están documentadas. Ninguna se ha dado por aprobada por el hu
 
 No se mantiene a mano. Para regenerar la lista: `find freecad/vdo -name '*.py' -not -path '*/__pycache__/*' | sort`. Recuentos por capa: `minimalismo.py resumen` (ver `docs/metricas/minimalismo_2026-12-27_b4e9d4e.txt`).
 
-La lista de M11 se retiró el 2026-12-27: citaba `ui/tema.py`, `ui/coco_unified_tabla.py` y `ui/coco_unified_espacios.py`, que no existen, y no incluía 13 archivos existentes (`core/simbolos.py`, `core/validacion_dimensiones.py`, cuatro en `cad/`, `registro.py` en la raíz del paquete y seis en `ui/`).
+La lista de M11 se retiró el 2026-12-27: citaba tres rutas que ya no existen, y no incluía 13 archivos existentes (`core/simbolos.py`, `core/validacion_dimensiones.py`, cuatro en `cad/`, `registro.py` en la raíz del paquete y seis en `ui/`).
 
 ---
 

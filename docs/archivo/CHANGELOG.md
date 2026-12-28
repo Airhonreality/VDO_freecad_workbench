@@ -1,3 +1,5 @@
+> Archivado el 2026-12-27: registro histórico que no describe el estado actual del código y no se reescribió. Versión vigente: docs/ARQUITECTURA.md.
+
 # Changelog VDO
 
 > **Histórico:** este registro no describe el estado actual del código; ver `docs/ARQUITECTURA.md`. Las entradas no se han reescrito.

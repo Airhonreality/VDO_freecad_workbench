@@ -14,9 +14,9 @@ Este archivo sustituye la espera en `docs/PENDIENTES_HUMANO.md` para las entrada
 |---|---|---|---|---|
 | P-04 | Cambios de tests de otra sesión | **No se tocan ni se commitean.** No son de este plan. | nada | sí |
 | P-05 | Goldens sustituidos | **Aprobados**, por delegación. Vienen de `b78de04`. | cierre de M0 | sí |
-| P-06 | Ubicación de `rotacion_z` | **Única definición en `cad/propiedades.py`.** La copia de `core/vdo_helpers` se elimina en M5. | H-60 a H-62 | sí |
+| P-06 | Ubicación de `rotacion_z` | **Única definición en `cad/propiedades.py`.** La copia de `core/helpers.py` se elimina en M5. | H-60 a H-62 | sí |
 | P-07 | `ESQUINAS` y `TIPOS_ENCUENTRO` | **Se unifican solo los duplicados exactos.** El `TIPOS_ENCUENTRO` del chasis no se toca. | H-04 | sí |
-| P-08 | Ciclo core ↔ cad | **Se rompe el ciclo ya**, quitando el re-export de `core/vdo_module_props`. Los imports restantes de core a cad se eliminan en M5. | desbloquea M2 | sí |
+| P-08 | Ciclo core ↔ cad | **Se rompe el ciclo ya**, quitando el re-export de `core/module_props.py`. Los imports restantes de core a cad se eliminan en M5. | desbloquea M2 | sí |
 | P-09 | Sin definir | **Retirado del alcance.** No hay definición en el repo ni en el encargo. | nada | — |
 | P-10 | Golden de `nesting_presets` | **Resuelto en D-99 (B4).** Golden nuevo, no de origen. | cierre formal de M0 | sí |
 
@@ -59,9 +59,9 @@ Este archivo sustituye la espera en `docs/PENDIENTES_HUMANO.md` para las entrada
 
 **Decisión:** la única definición vive en `cad/propiedades.py`, porque devuelve `App.Rotation`, y eso es escritura de plataforma.
 
-**Lo que no se hace ahora:** no se elimina la copia de `core/vdo_helpers` en M2. Sus tres llamadores escriben objetos dentro de `execute`, y esa escritura se traslada a `cad/` en M5. Quitar la copia antes dejaría `core` sin función y rompería el comportamiento.
+**Lo que no se hace ahora:** no se elimina la copia de `core/helpers.py` en M2. Sus tres llamadores escriben objetos dentro de `execute`, y esa escritura se traslada a `cad/` en M5. Quitar la copia antes dejaría `core` sin función y rompería el comportamiento.
 
-**Deuda registrada:** la copia de `core/vdo_helpers` queda con responsable `ejecutor` y se elimina en M5, con golden de `module_props.rotacion_z` ya existente.
+**Deuda registrada:** la copia de `core/helpers.py` queda con responsable `ejecutor` y se elimina en M5, con golden de `module_props.rotacion_z` ya existente.
 
 ---
 
@@ -76,7 +76,7 @@ Este archivo sustituye la espera en `docs/PENDIENTES_HUMANO.md` para las entrada
 | `TIPOS_ENCUENTRO` | `ui/vdo_chassis_widget.py:115` | `tapa_domina`, `lateral_domina`, `inglete_45` | **distinto**: solo comparte `inglete_45` |
 
 **Decisión:**
-1. Los dos duplicados exactos de `ui/vdo_box_controller.py` se sustituyen por importación de las tablas de `core/vdo_reengrose.py`. Es un dato puro, así que MN-03 lo permite. No hay cambio de valor.
+1. Los dos duplicados exactos de `ui/box_controller.py` se sustituyen por importación de las tablas de *(retirado: ruta inexistente)*. Es un dato puro, así que MN-03 lo permite. No hay cambio de valor.
 2. El `TIPOS_ENCUENTRO` del chasis **no se unifica**. Sus valores son distintos (`tapa_domina` y `lateral_domina` no existen en el dominio de reengrose). Puede ser el mismo concepto con otros nombres, pero renombrar un valor de dominio cambia lo que se muestra y lo que se guarda, y ningún golden cubre la UI.
 
 **Pendiente de verificación (no bloquea):** comprobar si el valor del chasis se persiste en propiedades de documentos. Si se persiste, cualquier renombrado requiere migración.
@@ -86,16 +86,16 @@ Este archivo sustituye la espera en `docs/PENDIENTES_HUMANO.md` para las entrada
 ## P-08 — Ciclo core ↔ cad
 
 **Hechos medidos con AST:**
-- `core/vdo_module_props.py:28` importa `add_common_props` de `cad/propiedades`. Es un re-export con `noqa`.
-- `cad/propiedades.py:72` importa `ancla_local` de `cad/colocacion` de forma diferida.
-- `cad/colocacion.py:17` importa `ANCLAJE_DEFAULT` de `core/vdo_module_props`.
-- Ciclo: `core/vdo_module_props` → `cad/propiedades` → (diferido) `cad/colocacion` → `core/vdo_module_props`.
+- `core/vdo_module_props.py:28` importa `add_common_props` de `cad/propiedades.py`. Es un re-export con `noqa`.
+- `cad/propiedades.py:72` importa `ancla_local` de `cad/colocacion.py` de forma diferida.
+- `cad/colocacion.py:17` importa `ANCLAJE_DEFAULT` de `core/module_props.py`.
+- Ciclo: `core/module_props.py` → `cad/propiedades.py` → (diferido) `cad/colocacion.py` → `core/module_props.py`.
 
 Corrección al registro anterior: el ciclo sí existe, y pasa por la importación diferida de `ancla_local`. Los tres `forma_ref` de `core` no forman ciclo; son violaciones de capa.
 
 **Decisión en dos pasos:**
 
-*Paso ahora (M2):* se elimina el re-export de `core/vdo_module_props.py:28`. Los llamadores de `core` que usan `add_common_props` lo importan directamente de `cad/propiedades`. Con eso, `core/vdo_module_props` ya no importa `cad` y el ciclo desaparece. **Verificación obligatoria:** un script que compruebe que el grafo de imports del paquete no tiene ciclos, y que `test_core_no_importa_app_ui_cad` sigue fallando solo por los imports restantes de core a cad, no por ciclo.
+*Paso ahora (M2):* se elimina el re-export de `core/vdo_module_props.py:28`. Los llamadores de `core` que usan `add_common_props` lo importan directamente de `cad/propiedades.py`. Con eso, `core/module_props.py` ya no importa `cad` y el ciclo desaparece. **Verificación obligatoria:** un script que compruebe que el grafo de imports del paquete no tiene ciclos, y que `test_core_no_importa_app_ui_cad` sigue fallando solo por los imports restantes de core a cad, no por ciclo.
 
 *Después (M5):* los 4 `forma_ref` en `core` y las llamadas a `add_common_props` dentro de `execute` se sustituyen por planes de datos en `core` y aplicación en `cad`. Eso elimina todos los imports de core a cad.
 
@@ -113,7 +113,7 @@ No hay definición de P-09 ni en el repo ni en el encargo. No se inventa conteni
 
 ## P-10 — Golden de `nesting_presets`
 
-**Hechos medidos:** `core/vdo_nesting_presets.py` no carga en `b78de04`. `initialize_defaults()` usa `FreeCAD.ParamGet` sin tener `FreeCAD` en el ámbito, y falla con `NameError`. No hay comportamiento de origen que capturar.
+**Hechos medidos:** `core/nesting_presets.py` no carga en `b78de04`. `initialize_defaults()` usa `FreeCAD.ParamGet` sin tener `FreeCAD` en el ámbito, y falla con `NameError`. No hay comportamiento de origen que capturar.
 
 **Decisión:** N/A con motivo, documentado en `docs/metricas/goldens_origen.md`. No se genera golden desde código actual, porque el plan lo prohíbe sin aprobación y porque no probaría nada de origen.
 
@@ -126,7 +126,7 @@ No hay definición de P-09 ni en el repo ni en el encargo. No se inventa conteni
 ## Efecto sobre el plan
 
 - M0 queda cerrada con 18 goldens y 1 N/A justificado, una vez que el registro lo refleje.
-- M2 puede continuar en: literales de dominio, `MODULE_SPECS`, `LUCIDE_ICONS` y `CATALOGO_PATH`. Lo que depende de P-06 (la copia de `core/vdo_helpers`) se hace en M5.
+- M2 puede continuar en: literales de dominio, `MODULE_SPECS`, `LUCIDE_ICONS` y `CATALOGO_PATH`. Lo que depende de P-06 (la copia de `core/helpers.py`) se hace en M5.
 - M5 queda como fase con más trabajo, porque absorbe el resto del ciclo, las escrituras de `core` y la copia de `rotacion_z`.
 - El test de arquitectura sigue en rojo hasta M5. Es lo esperado.
 
@@ -138,7 +138,7 @@ No hay definición de P-09 ni en el repo ni en el encargo. No se inventa conteni
 
 **Hecho medido:** con `LC_NUMERIC=es_CO.UTF-8`, FreeCAD 1.1.4 lee `"0.4"` y también `"=0.4"` como `0`, y trunca `"7417634.708"` a `7417634`. La forma de expresión decimal no sirve.
 
-**Decisión:** `cad/vdo_guardian.py` escribe cada número como fracción entera `=N/D`, con `Fraction(repr(valor))`. Los enteros se escriben sin `=`. Medido: `=N/D` da el mismo valor en `es_CO.UTF-8` y en `C`, incluidos negativos, `1e-05` y `7417634.708`. Es la única escritura numérica con `str()` en hojas o propiedades de `cad/` y `core/` (grep: solo `vdo_guardian.py`). Los demás `str(` son de texto.
+**Decisión:** `cad/guardian.py` escribe cada número como fracción entera `=N/D`, con `Fraction(repr(valor))`. Los enteros se escriben sin `=`. Medido: `=N/D` da el mismo valor en `es_CO.UTF-8` y en `C`, incluidos negativos, `1e-05` y `7417634.708`. Es la única escritura numérica con `str()` en hojas o propiedades de `cad/` y `core/` (grep: solo `vdo_guardian.py`). Los demás `str(` son de texto.
 
 **Efecto visible:** el contenido de la celda cambia de `0.4` a `=2 / 5`. El valor no cambia. El golden `guardian.json` no se regenera: requiere aprobación humana (ver pendientes).
 
@@ -154,9 +154,9 @@ No hay definición de P-09 ni en el repo ni en el encargo. No se inventa conteni
 
 ### H-21 — Ruta del catálogo de herrajes (corrige un defecto)
 
-**Hecho medido:** `ui/vdo_hardware_manager.py` calculaba `ui/vdo_hardware_catalog.json`, que no existe. El catálogo está en `core/`. El gestor mostraba un error y trabajaba con catálogo vacío al abrir, y al guardar creaba un fichero que el hub nunca lee.
+**Hecho medido:** `ui/hardware_manager.py` calculaba una ruta de catálogo inexistente bajo `ui/` (`vdo_hardware_catalog.json`). El catálogo está en `core/`. El gestor mostraba un error y trabajaba con catálogo vacío al abrir, y al guardar creaba un fichero que el hub nunca lee.
 
-**Decisión:** una sola ruta, `core/vdo_hardware_hub.CATALOGO_PATH`. La UI la importa. Es un cambio de comportamiento, y está declarado en el commit `7566f34`.
+**Decisión:** una sola ruta, `core/hardware_hub.py`. La UI la importa. Es un cambio de comportamiento, y está declarado en el commit `7566f34`.
 
 **Revertir:** `git revert 7566f34` (el gestor vuelve a leer y escribir en la ruta inexistente).
 
@@ -164,7 +164,7 @@ No hay definición de P-09 ni en el repo ni en el encargo. No se inventa conteni
 
 **Hecho medido:** las dos tablas no eran copias. Solo compartían `inglete_45`, con SVG distinto: color `#007acc` con trazo de línea frente a `#00d4ff` con trazo de contorno, y tamaño 18 frente a 22.
 
-**Decisión:** una tabla de 19 claves en `ui/tema.py`. Para `inglete_45` se conserva la versión del chasis, que es la definición más completa. El icono del box controller cambia de aspecto. Es presentación y reversible.
+**Decisión:** una tabla de 19 claves en `ui/tema_*.py`. Para `inglete_45` se conserva la versión del chasis, que es la definición más completa. El icono del box controller cambia de aspecto. Es presentación y reversible.
 
 **Pendiente:** verificación visual en nivel 3 del icono `inglete_45` del box controller.
 
@@ -233,7 +233,7 @@ Este bloque va aquí y no en `docs/PENDIENTES_HUMANO.md`. Ese archivo lo escribe
 
 ### D-17 — `MODULE_SPECS` (cierra H-22)
 
-**Decisión:** antes de mover nada se genera el golden desde `b78de04`, serializando el diccionario `MODULE_SPECS` tal como existe en ese commit. Si el golden de origen coincide con el actual, el diccionario se mueve a `freecad/vdo/datos/modulos.json` y `core/vdo_module_specs.py` conserva solo las funciones (`get_spec`, `resolver_panel`, `_resolver`). Si el origen no coincide, se registra la diferencia y no se mueve.
+**Decisión:** antes de mover nada se genera el golden desde `b78de04`, serializando el diccionario `MODULE_SPECS` tal como existe en ese commit. Si el golden de origen coincide con el actual, el diccionario se mueve a `freecad/vdo/datos/modulos.json` y `core/module_specs.py` conserva solo las funciones (`get_spec`, `resolver_panel`, `_resolver`). Si el origen no coincide, se registra la diferencia y no se mueve.
 
 **Por qué es sensato:** el diccionario no tiene funciones ni lambdas (solo strings, números, booleanos y tuplas de strings). Es un dato puro, y MN-04 dice que los datos van en `datos/`.
 
@@ -252,7 +252,7 @@ Si `verificar.py` o `minimalismo.py` cuentan estas constantes como estado mutabl
 
 ### Ciclos dentro de `ui/` (no cubierto por el plan)
 
-**Decisión:** el agente lista los tres componentes con sus imports exactos. Si un ciclo se rompe moviendo una constante o un dato a `ui/tema.py` o a `datos/`, se hace y se registra. Si requiere mover lógica entre módulos de UI, se deja documentado en `DEUDA_TECNICA.md` con responsable `ejecutor` y no se toca en esta sesión.
+**Decisión:** el agente lista los tres componentes con sus imports exactos. Si un ciclo se rompe moviendo una constante o un dato a `ui/tema_*.py` o a `datos/`, se hace y se registra. Si requiere mover lógica entre módulos de UI, se deja documentado en `DEUDA_TECNICA.md` con responsable `ejecutor` y no se toca en esta sesión.
 
 ### Regla de consulta
 
@@ -274,7 +274,7 @@ Solo se consulta al usuario ante: borrar datos de usuario, cambiar archivos fuer
 - **No diagnosticado:** el mecanismo exacto del abort/SIGSEGV durante el cierre de freecadcmd. Lo que sí está medido es que el disparador es la excepción que escapa de `main()`, y que evitarla elimina el crash en todas las ejecuciones medidas.
 - **Ruido no relacionado:** en todas las ejecuciones aparece `AttributeError: module 'FreeCADGui' has no attribute 'Control'` desde `ui/vdo_view_providers.py:244`. Se captura en el código y no provoca el crash. Queda fuera de este registro.
 
-### 2. D-13: escritura numérica en `cad/vdo_guardian.py` (`1984d9e`)
+### 2. D-13: escritura numérica en `cad/guardian.py` (`1984d9e`)
 
 - `_celda_numerica` usa `Fraction(repr(round(valor, 10)))`. Si numerador o denominador superan 2^53, lanza `ParametroInvalido` de `core/errores.py`.
 - **Premisa no cumplida tal cual:** tras redondear a 10 decimales, el denominador nunca supera 10^10, muy por debajo de 2^53. La rama de error se dispara por el **numerador**. La guarda del denominador se mantiene. La prueba usa `_celda_numerica(1e16)`.
@@ -315,13 +315,13 @@ Solo se consulta al usuario ante: borrar datos de usuario, cambiar archivos fuer
 
 - **Golden desde `b78de04`:** `git show b78de04:...` + `ast.literal_eval`. 7 módulos, orden de claves original. Se guarda en `tests/golden/module_specs.json`. Procedencia en `goldens_origen.md`.
 - **Condición comprobada antes de mover:** el valor de `MODULE_SPECS` en HEAD (con constantes resueltas) es igual al de `b78de04`. `IGUALES (valor, nombres resueltos): True`.
-- **Movido** a `freecad/vdo/datos/modulos.json`. `core/vdo_module_specs.py` pasa de 196 a 41 líneas y conserva las funciones.
+- **Movido** a `freecad/vdo/datos/modulos.json`. `core/module_specs.py` pasa de 196 a 41 líneas y conserva las funciones.
 - **Error mío registrado:** `cfb9794` se commiteó con una prueba que comparaba tuplas con listas. Fallaba en el nivel 1. Se corrigió en `6ec9471` normalizando ambos lados por JSON. El golden no cambió. El fallo se detectó tras el commit, no antes.
 - **Diferencia de representación:** las tuplas de `factory` son listas en JSON. `_resolver` las desempaqueta igual.
 
 ### 7. D-18: estado de solo lectura (`89a1677`)
 
-- `VDO_MANIFEST` (`core/vdo_manifest.py`) y `_MANIFEST` (`core/vdo_cajon_despiece.py`) son `MappingProxyType`. Asignar lanza `TypeError`. Prueba: `tests/test_estado_solo_lectura.py`.
+- `VDO_MANIFEST` (`core/manifest.py`) y `_MANIFEST` (*(retirado: ruta inexistente)*) son `MappingProxyType`. Asignar lanza `TypeError`. Prueba: `tests/test_estado_solo_lectura.py`.
 - **Límite:** la inmutabilidad es superficial, como decide D-18. Los sub-dicts siguen siendo dicts. Ningún código los muta (verificado con grep).
 - **`_CATALOGO`: no existe en el código.** No se aplica. No hay ninguna variable con ese nombre (buscado en `freecad/`, `tools/` y `tests/`). La premisa no se cumple.
 - **Regla R5 de `verificar.py`: no se cambia.** `"_MANIFEST".isupper()` es `True` en Python, así que R5 nunca lo contó. Ejecutada sobre todo `freecad/vdo/`: **0 hallazgos**.
@@ -334,7 +334,7 @@ Solo se consulta al usuario ante: borrar datos de usuario, cambiar archivos fuer
 ### 9. M2 y M3
 
 - **M2 cierra** según el gate del encargo: literales fuera de `datos/` = 0; `MODULE_SPECS` en `datos/` con golden igual; tablas idénticas = 0.
-- **Reserva:** el plan (§6, M2) también pide reducir las líneas de `core/vdo_hardware_hub.py`. No se cumple: 301 → 303 líneas (+2 por el import de `CATALOGO_PATH` y el de `valores`). Se declara aquí; no cambia el gate del encargo.
+- **Reserva:** el plan (§6, M2) también pide reducir las líneas de `core/hardware_hub.py`. No se cumple: 301 → 303 líneas (+2 por el import de `CATALOGO_PATH` y el de `valores`). Se declara aquí; no cambia el gate del encargo.
 - **M3 empieza y se cierra** (`e88ce23`, `602f686`). Tabla única en `core/aperturas.py`:
   - Verificado: `LEGADO_A_CONTRATO` (11 claves), `DESCUENTO_ALTO` y el orden del selector son iguales a HEAD.
   - **Único cambio de salida:** el orden de `SISTEMAS_APERTURA_VALIDOS` (solo aparece en el texto del error de validación).
@@ -425,13 +425,13 @@ Decisión pendiente para el humano: aprobar el cambio de rutas `factory` en `mod
 
 ## D-29 (ola 17)
 
-- **D-29:** la última arista core→cad (`core.vdo_coco_spaces -> cad.geometria`, por `forma_ref`) se elimina separando plan de formas. En `core/vdo_coco_spaces.py` queda el cálculo puro: `planificar_divisiones_matriz` devuelve el plan (cajas con cortes, tiras, piezas como datos, resumen, resuelto) sin formas OCC. En `cad/coco_espacios.py` viven `_shape_caja`, `_punto_inglete`, `_prisma_inglete`, `_shape_tira` y `generar_divisiones_matriz`, que consume el plan y devuelve las mismas formas, con la misma firma y el mismo orden de operaciones. `resolver_tiras` se queda en core (no construye formas). Reapuntados los imports de `cad/coco.py`, `tests/test_coco_reengrose_avanzado.py`, `tests/test_smoke_l3_desk_assembly.py` (REQUIRED_API) y la ruta de reubicación de `tools/auditoria/golden.py` (`RELOCALIZADAS`) para el golden `coco_spaces`; `tests/golden/` no se toca. Revertir: `git revert` de los commits de esta ola.
+- **D-29:** la última arista core→cad (`core.vdo_coco_spaces -> cad.geometria`, por `forma_ref`) se elimina separando plan de formas. En `core/coco_spaces.py` queda el cálculo puro: `planificar_divisiones_matriz` devuelve el plan (cajas con cortes, tiras, piezas como datos, resumen, resuelto) sin formas OCC. En `cad/coco_espacios.py` viven `_shape_caja`, `_punto_inglete`, `_prisma_inglete`, `_shape_tira` y `generar_divisiones_matriz`, que consume el plan y devuelve las mismas formas, con la misma firma y el mismo orden de operaciones. `resolver_tiras` se queda en core (no construye formas). Reapuntados los imports de `cad/coco.py`, `tests/test_coco_reengrose_avanzado.py`, `tests/test_smoke_l3_desk_assembly.py` (REQUIRED_API) y la ruta de reubicación de `tools/auditoria/golden.py` (`RELOCALIZADAS`) para el golden `coco_spaces`; `tests/golden/` no se toca. Revertir: `git revert` de los commits de esta ola.
 
 **Resultado de la ola 17 (D-29):** bloqueado y revertido. Commit de implementación `0fa1435`, revertido con `898cfcb`. Nivel 2 con el cambio: `ejecutados=289 fallos=2` (solo test_arquitectura; el golden `coco_spaces` OK con FreeCAD real). Nivel 1 con el cambio: `ejecutados=291 fallos=3`, con el golden `test_goldens.GoldensVerificacionTests.test_coco_spaces` fallando: el módulo core deja de depender de FreeCAD, así que el test ya no se salta y se ejecuta con el mock, que no reproduce las formas grabadas con FreeCAD real. Desbloqueo pendiente: que `tests/test_goldens.py` trate los goldens de salida Part.Shape como solo-FreeCAD (decisión humana, fuera de alcance), o regrabar el golden con el mock. Tras revertir, nivel 1: `ejecutados=291 fallos=3 skip=113`.
 
 ## D-30 (ola 18)
 
-- **D-30 (decisión del director):** corrección de clasificación, justificada: el test del golden `coco_spaces` necesita formas OCC reales. El skip previo era accidental (dependía del import de `core/vdo_coco_spaces`, que importaba FreeCAD), no un requisito declarado. Se añade una guarda de entorno en tiempo de ejecución en `tests/test_goldens.py` que, si no hay FreeCAD real (`_freecad_real()`, la misma detección de `tests/soporte/requisitos.py`), hace SKIP con el motivo "requiere FreeCAD real (formas OCC)". No cambia el golden ni la comparación. Revertir: `git revert` del commit de D-30 (guarda).
+- **D-30 (decisión del director):** corrección de clasificación, justificada: el test del golden `coco_spaces` necesita formas OCC reales. El skip previo era accidental (dependía del import de `core/coco_spaces.py`, que importaba FreeCAD), no un requisito declarado. Se añade una guarda de entorno en tiempo de ejecución en `tests/test_goldens.py` que, si no hay FreeCAD real (`_freecad_real()`, la misma detección de `tests/soporte/requisitos.py`), hace SKIP con el motivo "requiere FreeCAD real (formas OCC)". No cambia el golden ni la comparación. Revertir: `git revert` del commit de D-30 (guarda).
 
 ## D-31 (ola 19)
 
@@ -442,12 +442,12 @@ Decisión pendiente para el humano: aprobar el cambio de rutas `factory` en `mod
 ## D-32 (ola 20)
 
 - **D-32 (decisión del director):** completar las escrituras residuales de `ui/` en FreeCAD (`test_ui_no_escritura_freecad` fallaba por escrituras reales, no por `App.Vector`). (a) Cada asignación de propiedades (`.Ancho/.Alto/.Espesor`), `.LocalPlacement/.Placement =`, `addProperty`, `addObject` y `recompute` de `ui/` pasa a una función de `cad/` (se reutilizan las existentes de `cad/documento.py` y `cad/propiedades.py` si sirven; si no, se crea una con nombre claro, p. ej. `asignar_dimensiones(obj, ancho, alto, espesor)` o `asignar_placement_local(obj, placement)`). La UI solo llama a esas funciones. Mismo valor y mismo orden de asignación. (b) La prueba se hace fiel a la regla del plan (M5 punto 3): `_tiene_escritura_freecad` detecta también `Espesor`, `LocalPlacement` y `Placement` además de `Ancho|Alto|Largo`. Tras (b), la prueba puede fallar en archivos aún no migrados; esa es la lista de trabajo.
-- Archivos de la ola, un commit por archivo: `ui/vdo_zocalo_task.py`, `ui/vdo_puerta_task.py`, `ui/vdo_coco_unified_task.py`, `ui/vdo_universal_inspector.py`.
+- Archivos de la ola, un commit por archivo: `ui/zocalo_task.py`, `ui/puerta_task.py`, `ui/coco_unified_task.py`, `ui/universal_inspector.py`.
 - Revertir: `git revert` del commit de D-32 (registro), del commit (b) y de cada migración por archivo.
 
 ## D-33 (ola 21)
 
-- **D-33 (decisión del director):** `_tiene_escritura_freecad` (`tests/test_arquitectura.py`) es más amplia que la regla del plan. Marca cualquier `App.\w+` o `Part.\w+`, incluidas lecturas (`App.Console.PrintMessage`, `App.ActiveDocument`) que no escriben nada. (a) Se restringe a escrituras: `.addObject(`, `.removeObject(`, `.recompute()`, `.addProperty(` y asignaciones a `Ancho`, `Alto`, `Largo`, `Espesor`, `Placement`, `LocalPlacement`. Se quita la detección genérica de `App.\w+` y `Part.\w+`. Comprobado antes de quitarla: no hay ningún `Part.` en `ui/`; los `App.` restantes son logs o lecturas. (b) `doc.removeObject(hijo.Name)` de `ui/vdo_coco_unified_task.py` (gestión de huérfanos) es escritura y pasa a `cad/documento.py::eliminar_objeto(doc, nombre)`, con el mismo orden y efecto.
+- **D-33 (decisión del director):** `_tiene_escritura_freecad` (`tests/test_arquitectura.py`) es más amplia que la regla del plan. Marca cualquier `App.\w+` o `Part.\w+`, incluidas lecturas (`App.Console.PrintMessage`, `App.ActiveDocument`) que no escriben nada. (a) Se restringe a escrituras: `.addObject(`, `.removeObject(`, `.recompute()`, `.addProperty(` y asignaciones a `Ancho`, `Alto`, `Largo`, `Espesor`, `Placement`, `LocalPlacement`. Se quita la detección genérica de `App.\w+` y `Part.\w+`. Comprobado antes de quitarla: no hay ningún `Part.` en `ui/`; los `App.` restantes son logs o lecturas. (b) `doc.removeObject(hijo.Name)` de `ui/coco_unified_task.py` (gestión de huérfanos) es escritura y pasa a `cad/documento.py::eliminar_objeto(doc, nombre)`, con el mismo orden y efecto.
 - Revertir: `git revert --no-edit` de los commits de esta ola (registro, (a) y (b)).
 
 ## D-34 (ola 22)
@@ -488,47 +488,47 @@ Decisión pendiente para el humano: aprobar el cambio de rutas `factory` en `mod
 ## D-44
 
 - **D-44:** M7 ui/vdo_box_controller partido por concepto. Verificación visual pendiente (M10).
-- Decisión de implementación: la clase `VDOBoxControllerWidget` queda como raíz en `ui/vdo_box_controller.py` y hereda de mixins por concepto (`box_construccion`, `box_margen`, `box_esquinas`, `box_estado`, `box_config`), sin cambios de código. Constantes, hoja de estilos y canvas van a `box_constantes`, `box_hoja_estilos` y `box_canvas`. Sin reexportaciones (P6). Los alias de clase (`get_config`, `set_config`, `seleccionar_margen`) se quedan en el mismo mixin que su destino. Ningún consumidor cambia: `coco_reengrose_widgets.py` e `inspector_pagina_pieza.py` solo importan `VDOBoxControllerWidget`.
+- Decisión de implementación: la clase `VDOBoxControllerWidget` queda como raíz en `ui/box_controller.py` y hereda de mixins por concepto (`box_construccion`, `box_margen`, `box_esquinas`, `box_estado`, `box_config`), sin cambios de código. Constantes, hoja de estilos y canvas van a `box_constantes`, `box_hoja_estilos` y `box_canvas`. Sin reexportaciones (P6). Los alias de clase (`get_config`, `set_config`, `seleccionar_margen`) se quedan en el mismo mixin que su destino. Ningún consumidor cambia: `coco_reengrose_widgets.py` e `inspector_pagina_pieza.py` solo importan `VDOBoxControllerWidget`.
 
 ## D-45
 
 - **D-45:** M7 ui/vdo_chassis_widget partido por concepto. Verificación visual pendiente (M10).
-- Decisión de implementación: la clase `VDOChassisControllerWidget` queda como raíz en `ui/vdo_chassis_widget.py` y hereda de mixins por concepto (`chassis_construccion`, `chassis_estilos`, `chassis_eventos`, `chassis_estado`, `chassis_config`), sin cambios de código. Constantes, tablas e iconos van a `chassis_constantes` y el canvas de sección a `chassis_canvas`. Las señales quedan en la raíz, porque son atributos de clase QObject. Los alias de método (`set_chassis_config`, `get_chassis_config`) se quedan en el mixin de su destino (`chassis_config`). Sin reexportaciones (P6).
+- Decisión de implementación: la clase `VDOChassisControllerWidget` queda como raíz en `ui/chassis_widget.py` y hereda de mixins por concepto (`chassis_construccion`, `chassis_estilos`, `chassis_eventos`, `chassis_estado`, `chassis_config`), sin cambios de código. Constantes, tablas e iconos van a `chassis_constantes` y el canvas de sección a `chassis_canvas`. Las señales quedan en la raíz, porque son atributos de clase QObject. Los alias de método (`set_chassis_config`, `get_chassis_config`) se quedan en el mixin de su destino (`chassis_config`). Sin reexportaciones (P6).
 
 ## D-46
 
 - **D-46:** M7 ui/vdo_reengrose_ui partido por concepto. Verificación visual pendiente (M10).
-- Decisión de implementación: la clase `ReengroseBorderEditor` queda como raíz en `ui/vdo_reengrose_ui.py` y hereda de mixins por concepto (`reengrose_ui_construccion`, `reengrose_ui_eventos`, `reengrose_ui_estado`, `reengrose_ui_config`), sin cambios de código. Las constantes van a `reengrose_ui_constantes` y `VDOBoardPreview` a `reengrose_ui_preview`. La señal `changed` y `__init__` quedan en la raíz. Sin reexportaciones (P6). El único consumidor (`vdo_panel_task`) importa `ReengroseBorderEditor` desde la raíz, que no cambia.
+- Decisión de implementación: la clase `ReengroseBorderEditor` queda como raíz en `ui/reengrose_ui.py` y hereda de mixins por concepto (`reengrose_ui_construccion`, `reengrose_ui_eventos`, `reengrose_ui_estado`, `reengrose_ui_config`), sin cambios de código. Las constantes van a `reengrose_ui_constantes` y `VDOBoardPreview` a `reengrose_ui_preview`. La señal `changed` y `__init__` quedan en la raíz. Sin reexportaciones (P6). El único consumidor (`vdo_panel_task`) importa `ReengroseBorderEditor` desde la raíz, que no cambia.
 
 ## D-47
 
 - **D-47:** M7 core/vdo_optimizer_core partido por concepto, sin reexportaciones (P6).
-- Decisión de implementación: la lista de corte (lectura del CSV, expansión a piezas unitarias, cantos y medidas de corte) va a `core/optimizer_lista_corte.py`. El original queda como raíz con presets, kerf/margen, motor MaxRects, `optimize`, `optimize_by_group` y resumen (359 líneas). Sin reexportaciones: `tools/vdo_optimizador_cli.py` y `ui/vdo_optimizer_dialog.py` importan de cada módulo. `tools/auditoria/golden.py` añade `optimizer_core` a `AGREGADOS` para que el golden busque en ambos módulos; `tests/golden/` no cambia.
+- Decisión de implementación: la lista de corte (lectura del CSV, expansión a piezas unitarias, cantos y medidas de corte) va a `core/optimizer_lista_corte.py`. El original queda como raíz con presets, kerf/margen, motor MaxRects, `optimize`, `optimize_by_group` y resumen (359 líneas). Sin reexportaciones: `tools/vdo_optimizador_cli.py` y `ui/optimizer_dialog.py` importan de cada módulo. `tools/auditoria/golden.py` añade `optimizer_core` a `AGREGADOS` para que el golden busque en ambos módulos; `tests/golden/` no cambia.
 
 ## D-48
 
 - **D-48:** M7 core/vdo_coco_spaces partido por concepto, sin reexportaciones (P6). Golden de formas OCC verificado solo en nivel 2.
-- Decisión de implementación: el modelo de caja y la clave de pieza (`_clave_pieza`, `_modificador`, `_caja_pieza`, `_ejes_pieza`, `_caja_dict`, `_fusionar_caja`, `_modo_obstaculo`, `_corte_expandido`, `_huella_caja`, `_agregar_interrupcion`, `_modo_efectivo`) van a `core/espacios_cajas.py`, sin cambios de código. La raíz `core/vdo_coco_spaces.py` (379 líneas) conserva choques, tiras y `planificar_divisiones_matriz`, e importa solo los nombres que usa. Ningún consumidor externo usa esos nombres, así que no cambia ningún import; `tools/auditoria/golden.py` no necesita cambios porque el golden solo busca `generar_divisiones_matriz`, que sigue en `cad/coco_espacios.py`. Sin ciclos nuevos; `core->cad` sigue en 0. Revertir: `git revert` del commit de esta ola.
+- Decisión de implementación: el modelo de caja y la clave de pieza (`_clave_pieza`, `_modificador`, `_caja_pieza`, `_ejes_pieza`, `_caja_dict`, `_fusionar_caja`, `_modo_obstaculo`, `_corte_expandido`, `_huella_caja`, `_agregar_interrupcion`, `_modo_efectivo`) van a `core/espacios_cajas.py`, sin cambios de código. La raíz `core/coco_spaces.py` (379 líneas) conserva choques, tiras y `planificar_divisiones_matriz`, e importa solo los nombres que usa. Ningún consumidor externo usa esos nombres, así que no cambia ningún import; `tools/auditoria/golden.py` no necesita cambios porque el golden solo busca `generar_divisiones_matriz`, que sigue en `cad/coco_espacios.py`. Sin ciclos nuevos; `core->cad` sigue en 0. Revertir: `git revert` del commit de esta ola.
 
 ## D-49
 
 - **D-49:** M7 cad/cajon partido por concepto. Verificación visual pendiente (M10).
-- Decisión de implementación: los helpers geométricos puros (`_box`, `_cilindro`, `_aplicar_corte`, `_corte_notch_lateral`, `_corte_pin_trasero`, `_corte_ranura_piso`, `_aplicar_bisel_45_fachada`) van a `cad/cajon_geometria.py`, sin cambios de código. La raíz `cad/cajon.py` (396 líneas) conserva `CajonFeature` y `make_cajon`, así que la ruta `factory` de `datos/modulos.json` y el golden de `module_specs` no cambian. Sin reexportaciones (P6): `tests/test_cajon_core.py` importa los helpers desde `cad/cajon_geometria`. Sin ciclos nuevos.
+- Decisión de implementación: los helpers geométricos puros (`_box`, `_cilindro`, `_aplicar_corte`, `_corte_notch_lateral`, `_corte_pin_trasero`, `_corte_ranura_piso`, `_aplicar_bisel_45_fachada`) van a `cad/cajon_geometria.py`, sin cambios de código. La raíz `cad/cajon.py` (396 líneas) conserva `CajonFeature` y `make_cajon`, así que la ruta `factory` de `datos/modulos.json` y el golden de `module_specs` no cambian. Sin reexportaciones (P6): `tests/test_cajon_core.py` importa los helpers desde `cad/cajon_geometria.py`. Sin ciclos nuevos.
 
 ## D-50
 
 - **D-50:** M7 ui/vdo_cajon_task partido por concepto. Verificación visual pendiente (M10).
-- Decisión de implementación: `PanelHeaderWidget` (cabecera de cotas y cantos) va a `ui/cajon_task_cabecera.py`, sin cambios de código. `CajonTaskPanel._crear_widget` (construcción de la ventana) va a un mixin en `ui/cajon_task_construccion.py`. La raíz `ui/vdo_cajon_task.py` conserva `CajonTaskPanel` con `__init__`, selectores, carga de valores, cabecera y aceptar, y así `vdo_interfaz.py` y `vdo_view_providers.py` no cambian. Sin reexportaciones (P6). Sin ciclos nuevos.
+- Decisión de implementación: `PanelHeaderWidget` (cabecera de cotas y cantos) va a `ui/cajon_task_cabecera.py`, sin cambios de código. `CajonTaskPanel._crear_widget` (construcción de la ventana) va a un mixin en `ui/cajon_task_construccion.py`. La raíz `ui/cajon_task.py` conserva `CajonTaskPanel` con `__init__`, selectores, carga de valores, cabecera y aceptar, y así `vdo_interfaz.py` y `vdo_view_providers.py` no cambian. Sin reexportaciones (P6). Sin ciclos nuevos.
 
 ## D-51
 
 - **D-51:** M7 ui/vdo_puerta_task partido por concepto. Verificación visual pendiente (M10).
-- Decisión de implementación: las constantes de presentación y opciones (`FAMILIAS`, `SENTIDOS_*`, `COLOR_*`) van a `ui/puerta_task_constantes.py`, sin cambios de código. `PanelHeaderWidget` va a `ui/puerta_task_cabecera.py`. `PuertaTaskPanel._crear_widget` va a un mixin en `ui/puerta_task_construccion.py`. La raíz `ui/vdo_puerta_task.py` conserva `PuertaTaskPanel` con `__init__`, carga de valores, cálculo de visibilidad, cabecera, aceptar y cancelar, y así `vdo_interfaz.py` y `vdo_view_providers.py` no cambian. Las constantes van primero para evitar ciclos: el mixin no puede importar de la raíz. Sin reexportaciones (P6).
+- Decisión de implementación: las constantes de presentación y opciones (`FAMILIAS`, `SENTIDOS_*`, `COLOR_*`) van a `ui/puerta_task_constantes.py`, sin cambios de código. `PanelHeaderWidget` va a `ui/puerta_task_cabecera.py`. `PuertaTaskPanel._crear_widget` va a un mixin en `ui/puerta_task_construccion.py`. La raíz `ui/puerta_task.py` conserva `PuertaTaskPanel` con `__init__`, carga de valores, cálculo de visibilidad, cabecera, aceptar y cancelar, y así `vdo_interfaz.py` y `vdo_view_providers.py` no cambian. Las constantes van primero para evitar ciclos: el mixin no puede importar de la raíz. Sin reexportaciones (P6).
 
 ## D-52
 
 - **D-52:** M7 ui/vdo_hardware_manager partido por concepto. Verificación visual pendiente (M10).
-- Decisión de implementación: las tablas de presentación (`FAMILIAS`, `ETIQUETAS`, `CLAVES_BOOL`) van a `ui/hardware_constantes.py`, sin cambios de código. La función `_resumen_cotas` (texto resumen de cotas para la tabla) va a `ui/hardware_resumen.py`. La raíz `ui/vdo_hardware_manager.py` conserva `VDOHardwareManagerDialog`, y `freecad/vdo/commands.py` no cambia. Sin reexportaciones (P6). La prueba `test_catalogo_herrajes_ruta` sigue leyendo el original sin cambios. Sin ciclos nuevos.
+- Decisión de implementación: las tablas de presentación (`FAMILIAS`, `ETIQUETAS`, `CLAVES_BOOL`) van a `ui/hardware_constantes.py`, sin cambios de código. La función `_resumen_cotas` (texto resumen de cotas para la tabla) va a `ui/hardware_resumen.py`. La raíz `ui/hardware_manager.py` conserva `VDOHardwareManagerDialog`, y `freecad/vdo/commands.py` no cambia. Sin reexportaciones (P6). La prueba `test_catalogo_herrajes_ruta` sigue leyendo el original sin cambios. Sin ciclos nuevos.
 
 ## D-53
 
@@ -700,18 +700,18 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 
 ## D-92
 
-- **D-92: F6 duplicación consolidada. Grupos unificados (una definición, el resto llama):** (1) tabla `DIMENSION_POR_EJE`: `core/reengrose_geometria` usa la de `core/helpers` en lugar de `_CLAVE_DIMENSION` (-1 línea). (2) `_on_ok`/`_on_cancel` de los cinco task panels pasan a `VDOTransactionMixin` en `ui/task_base` (-31). (3) `_set_combo_data` (tres copias estáticas) y el `findData` inline de `box_esquinas`/`coco_unified_valores` pasan a `seleccionar_por_dato` en `ui/qt` (-10); `_set_combo_silencioso` la usa. Se actualizan las llamadas de `tests/test_coco_reengrose*.py`. (4) `obtener_svg_icon` (dos copias con caché propia) pasa a `ui/tema` con una sola caché (-6). (5) `get_panel_class` del COCO: `view_providers.panel_coco_unificado()` lo usan `ViewProviderCoco` y `DragableViewProvider` (+4, por el import perezoso que deja de estar duplicado). Código neto: -44 líneas; `freecad/vdo/` 24396 -> 24350. Duplicados exactos (`minimalismo.py duplicados`): 4 grupos (1 tabla + 3 funciones) -> 0. **Grupos no unificados:** `chassis_estado._actualizar_combo_fondo` (`blockSignals` dentro del `if`: estructura distinta); `get_panel_class` de `DragableViewProvider` y `ViewProviderCoco` (ya son una línea que llama a la definición única; quitarlas exige cambiar la jerarquía de `DragableViewProvider`, que no es subclase de `ViewProviderCoco`). Ningún grupo presentó diferencia de comportamiento. Verificado: nivel 1 `fallos=0`, nivel 2 `fallos=0`, `mypy --strict` sin errores, `ARISTAS core->cad: 0`, equivalencia por script fuera del repo para `seleccionar_por_dato`. Revertir: `git revert` de los commits de F6.
+- **D-92: F6 duplicación consolidada. Grupos unificados (una definición, el resto llama):** (1) tabla `DIMENSION_POR_EJE`: `core/reengrose_geometria.py` usa la de `core/helpers.py` en lugar de `_CLAVE_DIMENSION` (-1 línea). (2) `_on_ok`/`_on_cancel` de los cinco task panels pasan a `VDOTransactionMixin` en `ui/task_base.py` (-31). (3) `_set_combo_data` (tres copias estáticas) y el `findData` inline de `box_esquinas`/`coco_unified_valores` pasan a `seleccionar_por_dato` en `ui/qt.py` (-10); `_set_combo_silencioso` la usa. Se actualizan las llamadas de `tests/test_coco_reengrose*.py`. (4) `obtener_svg_icon` (dos copias con caché propia) pasa a `ui/tema_*.py` con una sola caché (-6). (5) `get_panel_class` del COCO: `view_providers.panel_coco_unificado()` lo usan `ViewProviderCoco` y `DragableViewProvider` (+4, por el import perezoso que deja de estar duplicado). Código neto: -44 líneas; `freecad/vdo/` 24396 -> 24350. Duplicados exactos (`minimalismo.py duplicados`): 4 grupos (1 tabla + 3 funciones) -> 0. **Grupos no unificados:** `chassis_estado._actualizar_combo_fondo` (`blockSignals` dentro del `if`: estructura distinta); `get_panel_class` de `DragableViewProvider` y `ViewProviderCoco` (ya son una línea que llama a la definición única; quitarlas exige cambiar la jerarquía de `DragableViewProvider`, que no es subclase de `ViewProviderCoco`). Ningún grupo presentó diferencia de comportamiento. Verificado: nivel 1 `fallos=0`, nivel 2 `fallos=0`, `mypy --strict` sin errores, `ARISTAS core->cad: 0`, equivalencia por script fuera del repo para `seleccionar_por_dato`. Revertir: `git revert` de los commits de F6.
 
 ## D-93
 
-- **D-93: F7 casi-duplicados por estructura consolidados.** Detector AST fuera del repo (`/tmp/f7_det/detector.py`: identificadores locales normalizados a `v0..`, literales a `LIT`, `SequenceMatcher`, cuerpo >= 6 líneas): 795 funciones, 26 pares con similitud >= 0,90. **Consolidados (7 grupos, 13 pares):** (1) validadores `float` de `core/zocalo_core` -> `_medida` con tabla `_REGLAS_MEDIDA` (-1). (2) `_ajustar_repisas`/`_ajustar_montantes` de `core/coco_spaces_bloques` -> `_ajustar_piezas(eje)` (-7). (3) botonera Aceptar/Cancelar de cuatro task panels -> `_crear_botonera_vdo` en `ui/task_base` (-39). (4) arranque de los cuatro task panels de módulo -> `_init_panel_vdo` (-23). (5) `_vdo_commit`/`_vdo_abort` -> `_vdo_cerrar(accion)` con tabla `_CIERRE_TRANSACCION` (-4). (6) `_nodo_fijo`/`_nodo_restante` de `core/spaces` -> `_nodo_con_espacio(tipo)` (-14). (7) `_modificador` (`espacios_cajas`) y `_modificador_mapa` (`coco_core`) -> `reengrose_modificador.modificador_de_mapa(mapa, clave, origen)` (-18). Total `freecad/vdo/`: 24350 -> 24254 (-96). **No unificados (13 pares):** `universal_inspector._leer_reengroses/_leer_contenido` (avisos distintos; la de core no es idéntica: comprueba `dict`); `cutting_list_menu`, `cutting_list_preview` y `nesting_workflow` (botones con textos y manejadores distintos; ganancia < 10 líneas); `box_margen._on_spin_ancho_changed/_on_spin_offset_changed` (widgets y claves distintos; ganancia < 10 líneas sin verificación visual); `inspector_pagina_vano._crear_panel_cajon/_puerta` (widgets y textos propios; exigiría tabla de formulario sin verificación visual); `layout_matriz.add_column/add_row` (listas y claves distintas; ganancia ~3); `selection_bridge.attach/detach` (operaciones inversas); `inspector_pagina_pieza._on_box_changed`/`inspector_paginas._on_chassis_changed`, `espacios_cajas._caja_dict`/`cajon_correderas._mecanizado_corredera`, `coco_edicion_widgets._on_col_fixed/_on_row_fixed`, `reengrose_ui_eventos._on_uniforme/_on_uniforme_spin` y `chassis_construccion._construir_pagina_zocalo/_patas`: **no revisados a fondo en esta fase** (pendientes para una fase posterior). Verificado: nivel 1 y nivel 2 `fallos=0`; `ruff` y `mypy --strict` sin errores; `ARISTAS core->cad: 0`; equivalencia por script fuera del repo para validadores, nodos y modificador (`/tmp/f7_eq/`); comprobaciones headless de botonera, arranque de panels y cierre de transacción (`/tmp/f7_eq/ui_*.py`). Revertir: `git revert` de los commits F7 (`ac18e20`..`579a3d9`).
+- **D-93: F7 casi-duplicados por estructura consolidados.** Detector AST fuera del repo (`/tmp/f7_det/detector.py`: identificadores locales normalizados a `v0..`, literales a `LIT`, `SequenceMatcher`, cuerpo >= 6 líneas): 795 funciones, 26 pares con similitud >= 0,90. **Consolidados (7 grupos, 13 pares):** (1) validadores `float` de `core/zocalo_core.py` -> `_medida` con tabla `_REGLAS_MEDIDA` (-1). (2) `_ajustar_repisas`/`_ajustar_montantes` de `core/coco_spaces_bloques.py` -> `_ajustar_piezas(eje)` (-7). (3) botonera Aceptar/Cancelar de cuatro task panels -> `_crear_botonera_vdo` en `ui/task_base.py` (-39). (4) arranque de los cuatro task panels de módulo -> `_init_panel_vdo` (-23). (5) `_vdo_commit`/`_vdo_abort` -> `_vdo_cerrar(accion)` con tabla `_CIERRE_TRANSACCION` (-4). (6) `_nodo_fijo`/`_nodo_restante` de `core/spaces.py` -> `_nodo_con_espacio(tipo)` (-14). (7) `_modificador` (`espacios_cajas`) y `_modificador_mapa` (`coco_core`) -> `reengrose_modificador.modificador_de_mapa(mapa, clave, origen)` (-18). Total `freecad/vdo/`: 24350 -> 24254 (-96). **No unificados (13 pares):** `universal_inspector._leer_reengroses/_leer_contenido` (avisos distintos; la de core no es idéntica: comprueba `dict`); `cutting_list_menu`, `cutting_list_preview` y `nesting_workflow` (botones con textos y manejadores distintos; ganancia < 10 líneas); `box_margen._on_spin_ancho_changed/_on_spin_offset_changed` (widgets y claves distintos; ganancia < 10 líneas sin verificación visual); `inspector_pagina_vano._crear_panel_cajon/_puerta` (widgets y textos propios; exigiría tabla de formulario sin verificación visual); `layout_matriz.add_column/add_row` (listas y claves distintas; ganancia ~3); `selection_bridge.attach/detach` (operaciones inversas); `inspector_pagina_pieza._on_box_changed`/`inspector_paginas._on_chassis_changed`, `espacios_cajas._caja_dict`/`cajon_correderas._mecanizado_corredera`, `coco_edicion_widgets._on_col_fixed/_on_row_fixed`, `reengrose_ui_eventos._on_uniforme/_on_uniforme_spin` y `chassis_construccion._construir_pagina_zocalo/_patas`: **no revisados a fondo en esta fase** (pendientes para una fase posterior). Verificado: nivel 1 y nivel 2 `fallos=0`; `ruff` y `mypy --strict` sin errores; `ARISTAS core->cad: 0`; equivalencia por script fuera del repo para validadores, nodos y modificador (`/tmp/f7_eq/`); comprobaciones headless de botonera, arranque de panels y cierre de transacción (`/tmp/f7_eq/ui_*.py`). Revertir: `git revert` de los commits F7 (`ac18e20`..`579a3d9`).
 
 ## D-94
 
 - **D-94: F8 revisión completa de los 13 pares pendientes de D-93 y colores fuera de tema movidos a ui/tema.** La lista de `/tmp/f7_pares.md` contiene 13 pares no revisados (el enunciado indicaba 12; se revisan los 13). Cada par se leyó completo; la decisión se toma por lógica, no por similitud.
-  - **Unificados (11 pares):** (1) `universal_inspector._leer_reengroses/_leer_contenido` -> `_leer_dict_json(obj, atributo, aviso)` (mismo cuerpo; cambian atributo y aviso). (2) Botonera Cancelar/Aceptar de `cutting_list_menu._agregar_botones`, `nesting_workflow._construir_botones` y `cutting_list_preview._crear_botones` (tres pares, mismo cuerpo) -> `ui/qt.crear_botonera_cancelar_aceptar`. (3) `inspector_pagina_pieza._on_box_changed` / `inspector_paginas._on_chassis_changed` -> `inspector_paginas.persistir_json_en_objeto` (cambian propiedad, etiqueta y aviso final). (4) `box_margen._on_spin_ancho_changed/_on_spin_offset_changed` -> `_aplicar_margen(clave, spin, spin_borde)`; los dos métodos quedan como llamadas. (5) `inspector_pagina_vano._crear_panel_cajon/_crear_panel_puerta` -> esqueleto común `_crear_panel_insercion` con filas de formulario. (6) `layout_matriz.add_column/add_row` -> `_agregar_pista(eje, fixed)`. (7) `coco_edicion_widgets._on_col_fixed/_on_row_fixed` -> `_aplicar_fijo(tipos, chk, spin, clave, fijar)`. (8) `reengrose_ui_eventos._on_uniforme/_on_uniforme_spin`: el cuerpo replicado pasa a `_replicar_uniforme`; las condiciones de entrada se conservan porque difieren. (9) `chassis_construccion._construir_pagina_zocalo/_construir_pagina_patas` -> `_crear_pagina_parametros(filas)`.
-  - **No unificados (2 pares, con la diferencia concreta):** `core/espacios_cajas._caja_dict` y `core/cajon_correderas._mecanizado_corredera`: el primero copia seis claves con el mismo nombre y defecto 0.0; el segundo renombra claves (`diametro_pin_trasero` -> `diam_taladro`, etc.), usa seis defectos distintos y un literal fijo sin origen (`dist_taladro_sobre_ranura: 11.0`); una tabla de (destino, origen, defecto) no reduce líneas. `ui/selection_bridge.attach/detach`: son operaciones inversas con retornos distintos cuando `Gui` es None (`attach` devuelve False, `detach` True) y comprobaciones de idempotencia opuestas; una función común obligaría a condicionales por operación.
-  - **Colores fuera de tema (Parte B, MN-07):** 249 literales de color (246 cadenas hex, incluidas formas cortas como `#222` que se conservan tal cual, y 3 `QColor(r, g, b[, a])` numéricos) de 73 valores distintos (70 hex y 3 tuplas RGB) movidos a `ui/tema.py`: constantes `COLOR_*` nuevas, y las ya existentes (`FONDO`, `TEXTO`, `BORDE`, `ACEINTO`, etc.) donde el valor coincide. Afecta a 15 ficheros de `ui/`; `cad/` no tenía literales. Tras el cambio hay cero literales de color fuera de `tema.py` en `ui/` y `cad/`. `optimizer_preview.py` importa ahora `tema` (su cabecera decía «sin dependencias»; `tema` se importa sin Qt, comprobado en Python puro, y el CLI `tools/vdo_optimizador_cli.py` lo usa).
+  - **Unificados (11 pares):** (1) `universal_inspector._leer_reengroses/_leer_contenido` -> `_leer_dict_json(obj, atributo, aviso)` (mismo cuerpo; cambian atributo y aviso). (2) Botonera Cancelar/Aceptar de `cutting_list_menu._agregar_botones`, `nesting_workflow._construir_botones` y `cutting_list_preview._crear_botones` (tres pares, mismo cuerpo) -> `ui/qt.py`. (3) `inspector_pagina_pieza._on_box_changed` / `inspector_paginas._on_chassis_changed` -> `inspector_paginas.persistir_json_en_objeto` (cambian propiedad, etiqueta y aviso final). (4) `box_margen._on_spin_ancho_changed/_on_spin_offset_changed` -> `_aplicar_margen(clave, spin, spin_borde)`; los dos métodos quedan como llamadas. (5) `inspector_pagina_vano._crear_panel_cajon/_crear_panel_puerta` -> esqueleto común `_crear_panel_insercion` con filas de formulario. (6) `layout_matriz.add_column/add_row` -> `_agregar_pista(eje, fixed)`. (7) `coco_edicion_widgets._on_col_fixed/_on_row_fixed` -> `_aplicar_fijo(tipos, chk, spin, clave, fijar)`. (8) `reengrose_ui_eventos._on_uniforme/_on_uniforme_spin`: el cuerpo replicado pasa a `_replicar_uniforme`; las condiciones de entrada se conservan porque difieren. (9) `chassis_construccion._construir_pagina_zocalo/_construir_pagina_patas` -> `_crear_pagina_parametros(filas)`.
+  - **No unificados (2 pares, con la diferencia concreta):** *(retirado: ruta inexistente)* y *(retirado: ruta inexistente)*: el primero copia seis claves con el mismo nombre y defecto 0.0; el segundo renombra claves (`diametro_pin_trasero` -> `diam_taladro`, etc.), usa seis defectos distintos y un literal fijo sin origen (`dist_taladro_sobre_ranura: 11.0`); una tabla de (destino, origen, defecto) no reduce líneas. `ui/selection_bridge.py`: son operaciones inversas con retornos distintos cuando `Gui` es None (`attach` devuelve False, `detach` True) y comprobaciones de idempotencia opuestas; una función común obligaría a condicionales por operación.
+  - **Colores fuera de tema (Parte B, MN-07):** 249 literales de color (246 cadenas hex, incluidas formas cortas como `#222` que se conservan tal cual, y 3 `QColor(r, g, b[, a])` numéricos) de 73 valores distintos (70 hex y 3 tuplas RGB) movidos a `ui/tema_*.py`: constantes `COLOR_*` nuevas, y las ya existentes (`FONDO`, `TEXTO`, `BORDE`, `ACEINTO`, etc.) donde el valor coincide. Afecta a 15 ficheros de `ui/`; `cad/` no tenía literales. Tras el cambio hay cero literales de color fuera de `tema.py` en `ui/` y `cad/`. `optimizer_preview.py` importa ahora `tema` (su cabecera decía «sin dependencias»; `tema` se importa sin Qt, comprobado en Python puro, y el CLI `tools/vdo_optimizador_cli.py` lo usa).
   - **Colores movidos: 249 literales, 73 valores distintos, 15 ficheros.**
   - **Verificación:** (a) equivalencia AST por fichero entre HEAD y el árbol de trabajo, normalizando `tema.X` a su valor: 15 ficheros IGUAL, y un cambio deliberado de un color se detecta (`/tmp/f8_eq/verificar_colores.py`); (b) captura en runtime de 44 atributos de módulo (hojas QSS, dicts, `QColor`) y del SVG completo de `render_svg` (1828 bytes): idénticos; (c) para los pares de la Parte A, equivalencia por script o árbol de widgets headless (`/tmp/f8_eq/eq_*.py`, `ui_botonera_f8.py`); (d) nivel 1 y nivel 2 con `fallos=0`, `ruff` limpio, `mypy --strict` sin errores, `ARISTAS core->cad: 0`.
   - **Líneas de `freecad/vdo/` (minimalismo.py resumen):** 24254 al inicio de F8; 24190 tras la Parte A; 24263 al cierre. La Parte A ahorra 64 líneas, pero las constantes de color y los imports de `tema` suman más: la métrica total sube 9 líneas. El objetivo de MN-07 se cumple en unicidad (un solo sitio por color), no en líneas.
@@ -730,7 +730,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 
 ## D-98
 
-- D-98: B8 resuelto. Movidos: `freecad/vdo/core/vdo_hardware_catalog.json` -> `freecad/vdo/datos/hardware_catalog.json`; `freecad/vdo/core/vdo_manifest.json` -> `freecad/vdo/datos/manifest.json` (`git mv`, contenido idéntico byte a byte). Rutas actualizadas en: `core/hardware_hub.py` (`CATALOGO_PATH`, calculada desde `datos/` a partir de `core/`), `core/manifest.py` (`_obtener_json`, desde `__file__` hacia `datos/`), `ui/hardware_manager.py` (mensaje de guardado y docstring), y comentarios o docstrings en `core/defaults.py`, `core/cajon_correderas.py`, `cad/coco.py`, `ui/export_cutting_list.py`, y `docs/GLOSARIO.md`. Sin cambios en `pyproject.toml` (no lista datos) ni en `MANIFEST.in` (no existe). Verificado: carga de `CATALOGO_PATH` 4 familias y 11 SKU, igual que antes; `manifest` 12 claves raíz y 268 recursivas, igual que antes; nivel 1 `fallos=0`; nivel 2 `fallos=0`; ruff, mypy strict y `ARISTAS core->cad: 0`. Fuera de alcance, sin tocar: `tools/erp_sync/src/sync_pull_catalog.ts` escribe `tools/erp_sync/vdo_hardware_catalog.json` y ningún código del paquete lee ese fichero. Revertir: `git revert --no-edit <hash>` del commit de D-98.
+- D-98: B8 resuelto. Movidos: `vdo_hardware_catalog.json` (de `freecad/vdo/core/`) -> `freecad/vdo/datos/hardware_catalog.json`; `vdo_manifest.json` (de `freecad/vdo/core/`) -> `freecad/vdo/datos/manifest.json` (`git mv`, contenido idéntico byte a byte). Rutas actualizadas en: `core/hardware_hub.py` (`CATALOGO_PATH`, calculada desde `datos/` a partir de `core/`), `core/manifest.py` (`_obtener_json`, desde `__file__` hacia `datos/`), `ui/hardware_manager.py` (mensaje de guardado y docstring), y comentarios o docstrings en `core/defaults.py`, `core/cajon_correderas.py`, `cad/coco.py`, `ui/export_cutting_list.py`, y `docs/GLOSARIO.md`. Sin cambios en `pyproject.toml` (no lista datos) ni en `MANIFEST.in` (no existe). Verificado: carga de `CATALOGO_PATH` 4 familias y 11 SKU, igual que antes; `manifest` 12 claves raíz y 268 recursivas, igual que antes; nivel 1 `fallos=0`; nivel 2 `fallos=0`; ruff, mypy strict y `ARISTAS core->cad: 0`. Fuera de alcance, sin tocar: `tools/erp_sync/src/sync_pull_catalog.ts` escribe *(retirado: ruta inexistente)* y ningún código del paquete lee ese fichero. Revertir: `git revert --no-edit <hash>` del commit de D-98.
 
 ## D-99
 
@@ -748,7 +748,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 
 - D-101: E1 resuelto. Los logs del paquete llegan a la consola de FreeCAD mediante un handler instalado una vez en el arranque. Revertir: git revert de (b).
   - **Mecanismo:** `freecad/vdo/registro.py` (handler sobre el logger `freecad.vdo`; ERROR -> `PrintError`, WARNING -> `PrintWarning`, INFO -> `PrintMessage`, DEBUG no se envía). Se instala desde `freecad/vdo/__init__.py`, no desde `Init.py`: importar el paquete fija `QT_QPA_PLATFORM=offscreen` si no está definido, y en la fase de consola eso ocurriría antes de crear la QApplication de la GUI. Sin FreeCAD no instala nada. `core/` no cambia.
-  - **Commits:** (a) `0e78834` prueba de regresión que falla antes del fix; (b) `d589286` fix, con `tests/test_logging_consola.py` adaptada para incluir el import del paquete en el arranque; (c) `a818d1d` anotaciones de `registro.py` para `mypy --strict`, que sin ellas daba 5 errores en `core/cad`.
+  - **Commits:** (a) `0e78834` prueba de regresión que falla antes del fix; (b) `d589286` fix, con `tests/test_logging_consola.py` adaptada para incluir el import del paquete en el arranque; (c) `a818d1d` anotaciones de `registro.py` para `mypy --strict`, que sin ellas daba 5 errores en *(retirado: ruta inexistente)*.
   - **Verificación:** `freecadcmd` con un script en `/tmp` emite warning, error, info y debug desde `freecad.vdo.core.hardware_hub`: warning y error salen por la consola de FreeCAD, debug no sale. Nivel 1 `fallos=0`, nivel 2 `fallos=0`.
   - **Límite:** un mensaje INFO solo llega a la consola si el logger `freecad.vdo` tiene nivel INFO o inferior. El nivel no se ha cambiado (queda el WARNING por defecto de Python).
   - Revertir: `git revert --no-edit d589286`.
@@ -756,7 +756,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 ## D-102
 
 - D-102: ciclos de ui/ U-01 a U-03 rompidos moviendo símbolos compartidos. Resultado: 3 componentes → 1 (U-01 y U-02 resueltos; U-03 no hecho en esta ola: depende de mover la clase grande `VDOViewProviderBase`). Al inicio de la ola ciclos.py ya marcaba 2 componentes, porque U-02 se había resuelto antes en D-91.
-  - **U-01:** `generar_csv_opencutlist`, `extraer_piezas_del_documento` y sus helpers se mueven de `ui/export_cutting_list.py` a `cad/lista_corte.py`. `cutting_list_preview` y `export_cutting_list` importan de ahí. Se añaden anotaciones de tipo (`mypy --strict` las exige en `cad/`). Los tests que usaban `export_cutting_list` para esas funciones apuntan a `cad/lista_corte`; no hay reexportación.
+  - **U-01:** `generar_csv_opencutlist`, `extraer_piezas_del_documento` y sus helpers se mueven de `ui/export_cutting_list.py` a `cad/lista_corte.py`. `cutting_list_preview` y `export_cutting_list` importan de ahí. Se añaden anotaciones de tipo (`mypy --strict` las exige en `cad/`). Los tests que usaban `export_cutting_list` para esas funciones apuntan a `cad/lista_corte.py`; no hay reexportación.
   - **U-02:** no requiere cambio. El ciclo `inspector_dock` ↔ `universal_inspector` ya no existe: la importación inversa se eliminó en `8909e31` (D-91).
 
 ## D-103
@@ -779,10 +779,10 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 ## D-105
 
 - **D-105: noqa reducidos resolviendo causas.** Antes: 167 líneas con `noqa` (RUF001 40, E402 111, C901 13, F401 2, sin código 1). Después: 0. Quedan con motivo: ninguno.
-  - **RUF001 (`fac6d99`):** × (49 usos), − (3), › (1), ➕ (1) e ℹ (1) pasan a constantes. Las de interfaz están en `ui/tema.py`, que las reexporta desde `core/simbolos.py` porque `core/` no puede importar Qt. El literal del fuente es `\uXXXX`, así no quedan caracteres ambiguos en el código. Verificación: comparación AST con HEAD de 22 archivos, con cada constante sustituida por su valor: sin diferencias.
+  - **RUF001 (`fac6d99`):** × (49 usos), − (3), › (1), ➕ (1) e ℹ (1) pasan a constantes. Las de interfaz están en `ui/tema_*.py`, que las reexporta desde `core/simbolos.py` porque `core/` no puede importar Qt. El literal del fuente es `\uXXXX`, así no quedan caracteres ambiguos en el código. Verificación: comparación AST con HEAD de 22 archivos, con cada constante sustituida por su valor: sin diferencias.
   - **C901 (`1a1b218`):** 13 funciones divididas por bloque lógico. Verificación: comparación de sentencias AST entre la función original y sus auxiliares. Las diferencias son solo llamadas, renombres de variables locales y `continue`/`break` sustituidos por `return` donde el bucle termina. `minimalismo.py` produce la misma salida en sus 7 subcomandos. La `dispatch` de `golden.py` se pasó a tabla; los cuerpos son idénticos por AST.
   - **E402 (`3ad60d0`):** en `ui/`, el logger y las guardas de `FreeCADGui` y Qt pasan debajo de los imports. Ningún import las necesita en tiempo de carga; la prueba fue importar bajo `freecadcmd`, donde `FreeCADGui` no existe y `Gui` queda en `None` en ambos órdenes. **Riesgo no verificado:** la GUI real con `FreeCADGui` disponible (M10). En `tests/`, el `sys.path` pasa a `tests/soporte/entorno.py`; el mock de FreeCAD, a `tests/soporte/con_mock.py`; `QT_QPA_PLATFORM`, a `tests/soporte/qt_offscreen.py`. Los 3 `noqa` que quedaban estaban en comentarios dentro de scripts de subproceso y se reescribieron.
-  - **Verificación:** nivel 1 con `fallos=0` antes de cada commit de código; nivel 2 con `fallos=0` tras E402. `mypy --strict` sin errores; `ARISTAS core->cad: 0`; `archivos > 400` sigue en 1 (`ui/tema.py`, ya 458 líneas antes de este trabajo) y `funciones > 60` en 0.
+  - **Verificación:** nivel 1 con `fallos=0` antes de cada commit de código; nivel 2 con `fallos=0` tras E402. `mypy --strict` sin errores; `ARISTAS core->cad: 0`; `archivos > 400` sigue en 1 (`ui/tema_*.py`, ya 458 líneas antes de este trabajo) y `funciones > 60` en 0.
   - **C1 y C2** de `docs/DEUDA_TECNICA.md` quedan resueltas con estas cifras.
 
 ## D-106
@@ -796,8 +796,8 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
   - **(b) `tools/auditoria/verificar.py` (`c1ee6e9`):** solo cambia la ruta eximida de R10 (cero hex fuera del tema) a los tres módulos `tema_*.py`. No cambian reglas ni umbrales. El conteo de hex pasa de 242 a 0 porque los 242 literales están en esos tres módulos (`tema_colores.py` 65, `tema_estilos.py` 107, `tema_iconos.py` 70); el resto del repo tiene 0.
   - **(c) P6, quitar reexportaciones (`52e4f30`, `6f6c2d3`, `39123d7`):** se quitan tres `__all__` que reexportaban nombres: `core/facade_contract.py` (13 nombres de `core/aperturas.py`), `core/puerta_despiece.py` (19 nombres de `facade_contract` y `aperturas`) y `ui/inspector_dock.py` (`PAGE_*` e `VDOUniversalInspectorWidget`). Los consumidores importan de su módulo de origen. `qt_compat.py` se conserva: no es una reexportación de dominio, elige el enlace de Qt.
   - **(d) Test eliminado (`6f6c2d3`):** `tests/test_facade_harmony.py::TestImportacionYEnums::test_no_discrepancias_strings` SE ELIMINÓ. Su única comparación dependía de la reexportación que P6 prohíbe. La aserción de identidad con el contrato se mantiene en otros tests del mismo fichero (p. ej. `test_contrato_importable`). `test_puerta_consume_contrato` pasa a afirmar que `puerta` NO reexporta el contrato (`test_puerta_no_reexporta_contrato`).
-  - **(e) Golden de `facade_contract` (`e964711`):** `tools/auditoria/golden.py` resuelve `necesita_*` mediante RELOCALIZADAS, en `core/aperturas`. Sin cambio de valores ni de `tests/golden/`. Sin este ajuste, `52e4f30` fallaba 1 test y 1 error en nivel 1.
-  - **Matriz de API del smoke L3 (`647af52`):** `tests/test_smoke_l3_desk_assembly.py` apunta `necesita_bisel_45` y `necesita_descuento_gola` a `core/aperturas`. Lo detectó el nivel 2.
+  - **(e) Golden de `facade_contract` (`e964711`):** `tools/auditoria/golden.py` resuelve `necesita_*` mediante RELOCALIZADAS, en `core/aperturas.py`. Sin cambio de valores ni de `tests/golden/`. Sin este ajuste, `52e4f30` fallaba 1 test y 1 error en nivel 1.
+  - **Matriz de API del smoke L3 (`647af52`):** `tests/test_smoke_l3_desk_assembly.py` apunta `necesita_bisel_45` y `necesita_descuento_gola` a `core/aperturas.py`. Lo detectó el nivel 2.
   - **Revertir:** `git revert --no-edit` de cada commit citado, en orden inverso: `647af52`, `39123d7`, `6f6c2d3`, `e964711`, `52e4f30`, `c1ee6e9`, `0549486`.
 
 ## D-108

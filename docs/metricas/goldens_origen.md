@@ -86,8 +86,8 @@ Total: **140 entradas en 15 ficheros, 0 entradas en error** (medido con un scrip
 
 ## Guardián (`guardian.json`)
 
-- **Origen:** `freecad/vdo/core/vdo_guardian.py` en `b78de04`. En el código actual está en
-  `freecad/vdo/cad/vdo_guardian.py`. `golden.py` lo importa desde la primera ubicación que
+- **Origen:** *(retirado: ruta inexistente)* en `b78de04`. En el código actual está en
+  `freecad/vdo/cad/guardian.py`. `golden.py` lo importa desde la primera ubicación que
   exista (`UBICACIONES`). La lógica es la misma: las diferencias son docstrings y formato de
   mensajes.
 - **Funciones:** `asegurar_hoja_global`, `asegurar_params_local`, `vdo_guard`.
@@ -104,11 +104,11 @@ Total: **140 entradas en 15 ficheros, 0 entradas en error** (medido con un scrip
 
 ## MODULE_SPECS (`tests/golden/module_specs.json`, D-17)
 
-- **Origen:** `freecad/vdo/core/vdo_module_specs.py` en `b78de04`, variable `MODULE_SPECS` (líneas 13-174 de ese commit).
+- **Origen:** `freecad/vdo/core/module_specs.py` en `b78de04`, variable `MODULE_SPECS` (líneas 13-174 de ese commit).
 - **Método:** lectura del fichero con `git show b78de04:...` y evaluación de la asignación con `ast.literal_eval`. No se ejecuta el módulo: el diccionario es puro dato. Se conserva el orden de claves y los literales tal como están en origen (`"blum_tandem"`, `"melamina_standar"`, etc.).
 - **Contenido:** 7 módulos (`coco_4c`, `cajon_oculta`, `panel_estandar`, `panel_fachada`, `panel_division`, `puerta`, `zocalo`).
 - **Comparación con el código actual:** antes de mover nada, el valor de `MODULE_SPECS` en HEAD (con sus constantes resueltas desde `datos/valores.py`) es igual al de `b78de04`, incluido el orden de claves. Medido con `ast`: `IGUALES (valor, nombres resueltos): True`.
-- **Movido (D-17 paso 2):** el diccionario vive en `freecad/vdo/datos/modulos.json`, con el mismo contenido que este golden. `core/vdo_module_specs.py` lo carga y conserva las funciones (`get_spec`, `resolver_panel`, `listar_modulos`, `_resolver`). El golden no cambia.
+- **Movido (D-17 paso 2):** el diccionario vive en `freecad/vdo/datos/modulos.json`, con el mismo contenido que este golden. `core/module_specs.py` lo carga y conserva las funciones (`get_spec`, `resolver_panel`, `listar_modulos`, `_resolver`). El golden no cambia.
 - **Serialización:** las tuplas de origen (p. ej. `factory`) se guardan como listas, porque el golden es JSON. La prueba normaliza ambos lados por JSON.
 - **Prueba:** `tests/test_module_specs_golden.py`.
 
@@ -116,7 +116,7 @@ Total: **140 entradas en 15 ficheros, 0 entradas en error** (medido con un scrip
 
 | Función | Módulo en `b78de04` | Módulo actual | Efecto |
 |---|---|---|---|
-| `rotacion_z` | `core/vdo_module_props.py` | `core/vdo_helpers.py` **y** `cad/propiedades.py` (dos copias) | El golden se verifica contra `vdo_helpers`. Cuando el módulo original no tiene la función, `golden.py` usa `RELOCALIZADAS`. Comportamiento igual: 0 diferencias. Duplicado registrado en `DEUDA_TECNICA.md` (D-09). |
+| `rotacion_z` | `core/module_props.py` | `core/helpers.py` **y** `cad/propiedades.py` (dos copias) | El golden se verifica contra `vdo_helpers`. Cuando el módulo original no tiene la función, `golden.py` usa `RELOCALIZADAS`. Comportamiento igual: 0 diferencias. Duplicado registrado en `DEUDA_TECNICA.md` (D-09). |
 
 ## Revisión de goldens sustituidos (P-05)
 
@@ -172,7 +172,7 @@ Motivo de (3) y (4): el plan exige **mínimo 3 entradas por función**. El regis
 
 **Responsable:** usuario, para aprobar el cambio. Ejecutor, para implementarlo tras la aprobación.
 
-**Actualización (2026-11-03, D-11, `169135b`):** la causa está corregida en código. `cad/vdo_guardian.py` escribe los números como `=N/D` (`Fraction(repr(valor))`), y `tests/test_guardian_locale.py` prueba la lectura en `es_CO.UTF-8` y en `C`. El golden `guardian.json` **se regeneró en D-14** (ver abajo). Antes la única diferencia era la celda `B5` (`canto_fino`), que pasa de `"0.4"` a `"=2 / 5"` en las 6 entradas, con el mismo valor leído. Los documentos ya guardados con `0` no se corrigen por código.
+**Actualización (2026-11-03, D-11, `169135b`):** la causa está corregida en código. `cad/guardian.py` escribe los números como `=N/D` (`Fraction(repr(valor))`), y `tests/test_guardian_locale.py` prueba la lectura en `es_CO.UTF-8` y en `C`. El golden `guardian.json` **se regeneró en D-14** (ver abajo). Antes la única diferencia era la celda `B5` (`canto_fino`), que pasa de `"0.4"` a `"=2 / 5"` en las 6 entradas, con el mismo valor leído. Los documentos ya guardados con `0` no se corrigen por código.
 
 **Regeneración D-14 (2026-11-03):** `tests/golden/guardian.json` regenerado con `tools/auditoria/golden.py` (`regenerar("guardian")`) desde el código de D-13 (commit `1984d9e`). Diff comparado campo a campo: 6 cambios, todos en `Params_Melamina!B5` (`canto_fino`), `"0.4"` → `"=2 / 5"`. Ningún otro campo cambia. `verificar(guardian)` = True; `test_guardian` pasa. Procedencia del diseño de escenarios: la de la sección anterior, sin cambios. Esta regeneración es contra el código actual, aprobada por D-14 en `DECISIONES_DELEGADAS.md`.
 

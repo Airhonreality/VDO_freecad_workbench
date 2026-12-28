@@ -13,7 +13,7 @@
 | Premisas y rama | ✅ | Ver "Comprobaciones iniciales" |
 | Segfault al salir (pre-M0) | ✅ | `c1fa9d2` (en `refactor/vdo-10`) |
 | **M0** — Congelar y medir | ✅ **cerrada según el criterio del encargo**: 18 goldens válidos + 1 N/A justificado | 18 goldens: 14 de módulo + 4 flujos de creación en `creacion_modulos.json`. `nesting_presets`: N/A con motivo (P-10, `DECISIONES_DELEGADAS.md`), deuda antes de M5. Nivel 2: 1 fallo documentado (`guardian` con locale, ver "Defecto de locale" en `goldens_origen.md`). No se reclasifica. |
-| **M1** — Inventario de hechos | ⚠️ **parcial** | Inventario en `docs/INVENTARIO_HECHOS.md`. El gate pide "cada hecho duplicado con destino único decidido". Faltan: H-60 a H-62 (**P-06**), H-04 (**P-07**), y decisiones marcadas [decisión] sin tomar: H-21, H-24, H-52. |
+| **M1** — Inventario de hechos | ⚠️ **parcial** | Inventario en `docs/archivo/INVENTARIO_HECHOS.md`. El gate pide "cada hecho duplicado con destino único decidido". Faltan: H-60 a H-62 (**P-06**), H-04 (**P-07**), y decisiones marcadas [decisión] sin tomar: H-21, H-24, H-52. |
 | **M2** — Un hecho, un lugar: datos | ⚠️ **parcial, no cerrada** | Tablas idénticas 9 → 0. `LUCIDE_ICONS` en una tabla. Ruta del catálogo única (corrige un defecto). Quedan: literales de dominio (53) y `MODULE_SPECS` (H-22, sin golden desde `b78de04`). Ver "M2". |
 | M3 a M11 | ⏸ no iniciadas | M2 no cierra en esta sesión (ver "M2"). M3 no se inicia. |
 
@@ -45,7 +45,7 @@ $ readlink ~/.local/share/FreeCAD/Mod/VDO
 ```
 
 Correcciones a premisas del prompt:
-- `cad/colocacion.py`, `ui/vdo_interfaz.py` y `tests/test_creacion_colocacion.py` **ya estaban commiteados** (`abf59b1`, `b2583a6`). No había pendientes de esos.
+- `cad/colocacion.py`, `ui/interfaz.py` y `tests/test_creacion_colocacion.py` **ya estaban commiteados** (`abf59b1`, `b2583a6`). No había pendientes de esos.
 - El aviso "SUSTITUIDO" de los dos planes viejos no estaba commiteado. Commiteado en `c59587b`.
 
 Estado de otra sesión (**no es mío**):
@@ -75,15 +75,15 @@ Estado de otra sesión (**no es mío**):
 | `200c79c` | M0 | Revisión P-05 de los 3 goldens sustituidos (antes, por qué estaba mal, ahora) |
 | `1b5a1b7` | M2 | `CANTOS_VALIDOS` y `BORDES` en una sola definición (H-02, H-03) |
 | `bb58afc` | M2 | `CANTOS` de fachada eliminado (sin usos), `CHOQUES_NUCLEO` eliminado (sin usos), `BORDES` de la UI → `BORDES_2D` (H-03, H-03b, H-05) |
-| `cbfb55f` | M2 | `DIMENSION_POR_EJE` en `core/vdo_helpers` para `_DIM` y `_DIM_SOL` (H-06) |
+| `cbfb55f` | M2 | `DIMENSION_POR_EJE` en `core/helpers.py` para `_DIM` y `_DIM_SOL` (H-06) |
 | `cc43fdf` | registro | Estado y cifras medidas al cierre de la primera pasada |
-| `47045b0` | M2 / P-08 | Quita el re-export de `add_common_props` desde `core/vdo_module_props`; llamadores importan de `cad/propiedades`. Añade `tools/auditoria/ciclos.py`. |
+| `47045b0` | M2 / P-08 | Quita el re-export de `add_common_props` desde `core/module_props.py`; llamadores importan de `cad/propiedades.py`. Añade `tools/auditoria/ciclos.py`. |
 | `843ce9e` | M0 | `tests/test_goldens.py` en el runner; `frames` sin entrada en error; `hardware_hub` +3 y `reengrose` +6 entradas (mínimo 3 por función) |
 | `00fdf7f` | M2 / D-12 | `aplicar_rotacion` pasa a `cad/colocacion.py`. Se rompe el ciclo `cad.colocacion` ↔ `cad.propiedades`. Ciclos dentro de `cad`: 0. |
 | `169135b` | M0 / D-11 | El guardián escribe números como `=N/D`, que no dependen de LC_NUMERIC. Prueba nueva `tests/test_guardian_locale.py`. **Cambia el contenido de B5 en `guardian.json`; el golden queda pendiente de aprobación humana.** |
-| `9040cca` | M2 / P-07 | `TIPOS_ENCUENTRO` y `ESQUINAS` del box controller referencian las tablas de `core/vdo_reengrose`. Tablas idénticas 2 → 0. |
-| `04a83e5` | M2 / H-23 | `LUCIDE_ICONS` en una sola tabla en `ui/tema.py` (19 claves). Cambia el icono `inglete_45` del box controller; pendiente de verificación visual. |
-| `7566f34` | M2 / H-21 | Una sola ruta del catálogo: `core/vdo_hardware_hub.CATALOGO_PATH`. **Corrige un defecto:** el gestor leía y guardaba en `ui/vdo_hardware_catalog.json`, que no existe. |
+| `9040cca` | M2 / P-07 | `TIPOS_ENCUENTRO` y `ESQUINAS` del box controller referencian las tablas de *(retirado: ruta inexistente)*. Tablas idénticas 2 → 0. |
+| `04a83e5` | M2 / H-23 | `LUCIDE_ICONS` en una sola tabla en `ui/tema_*.py` (19 claves). Cambia el icono `inglete_45` del box controller; pendiente de verificación visual. |
+| `7566f34` | M2 / H-21 | Una sola ruta del catálogo: `core/hardware_hub.py`. **Corrige un defecto:** el gestor leía y guardaba en una ruta `vdo_hardware_catalog.json` bajo `ui/` que no existe. |
 
 Previos en la rama (ya en `refactor/vdo-10`): `e10cd12` (plan rector), `c1fa9d2` (segfault).
 
@@ -313,12 +313,12 @@ Goldens sustituidos (P-05, pendientes de aprobación humana): `creacion_modulos`
 **Hecho:**
 - Herrajes solo desde el JSON; sin `_FALLBACK_*` (`8b85ce3`, H-20).
 - Anclajes en `datos/anclajes.json` (`699e944`, H-01). El duplicado de carga en `cad` queda en D-10.
-- `CANTOS_VALIDOS` en un solo sitio, `core/vdo_finish` (`1b5a1b7`, H-02).
-- `BORDES` en un solo sitio, `core/vdo_finish`; la UI lo consume desde ahí (`1b5a1b7`, H-03 grupo A).
+- `CANTOS_VALIDOS` en un solo sitio, `core/finish.py` (`1b5a1b7`, H-02).
+- `BORDES` en un solo sitio, `core/finish.py`; la UI lo consume desde ahí (`1b5a1b7`, H-03 grupo A).
 - `CANTOS` de la fachada eliminado: sin usos en el repo (`bb58afc`).
 - `CHOQUES_NUCLEO` eliminado: sin usos; queda `MODOS_CHOQUE_NUCLEO` (`bb58afc`, H-05).
 - `BORDES_2D` (reengrose) como único sitio para la UI de caja (`bb58afc`, H-03b).
-- `DIMENSION_POR_EJE` en `core/vdo_helpers` (`cbfb55f`, H-06).
+- `DIMENSION_POR_EJE` en `core/helpers.py` (`cbfb55f`, H-06).
 
 **Pendiente, con causa:**
 - `ESQUINAS` (H-04): **hecho** (`9040cca`, P-07).
@@ -382,7 +382,7 @@ Estado de cada decisión de `DECISIONES_DELEGADAS.md` (fuente vigente; `PENDIENT
 
 - **P-04**: no se tocan ni commitean los 2 tests de otra sesión. Pendiente del usuario. Nota: `tests/test_single_dock_convergence.py` usa `sys` sin importarlo (ruff F821, línea 218): su `__main__` falla con NameError. Es un defecto de ese cambio sin commitear.
 - **P-05**: aprobados por delegación. Revertir: `git revert 200c79c`.
-- **P-06**: decidido (única definición de `rotacion_z` en `cad/propiedades.py`), **no aplicado**: el borrado de la copia de `core/vdo_helpers` es de M5. Fuera de la lista de esta pasada.
+- **P-06**: decidido (única definición de `rotacion_z` en `cad/propiedades.py`), **no aplicado**: el borrado de la copia de `core/helpers.py` es de M5. Fuera de la lista de esta pasada.
 - **P-07**: **aplicado** (`9040cca`). `minimalismo.py duplicados`: tablas idénticas 2 → 0.
 - **P-08**: **aplicado** (`47045b0`). Core↔cad ya no cierra ciclo. Aristas core→cad: 4 → 8 (ver "Medición"; se eliminan en M5).
 - **D-12** (decidida por el asistente): **aplicada** (`00fdf7f`). `aplicar_rotacion` vive en `cad/colocacion.py`. Ciclo dentro de `cad`: resuelto.
@@ -420,7 +420,7 @@ Archivado en `docs/archivo/` con `git mv` (no se borró nada): `ARQUITECTURA_ant
 - Los ADR nuevos llevan el prefijo `ADR-MN` para no mezclarse con `ADR-000` a `005` del plan maestro.
 - MN-06 no tiene D-xx propio; su ADR cita el registro de M2 y M3.
 - Las fechas de `DEUDA_TECNICA.md` y `PENDIENTES_HUMANO.md` son propuestas, sin aprobar.
-- Dos cifras del encargo se corrigieron con la medición: los `noqa` son **168** códigos (E402 108, RUF001 47, C901 13), no 166; y `setStyleSheet` fuera de `ui/tema.py` es **0**, porque las dos coincidencias del grep de M10 están en `tema.py` (una es docstring).
+- Dos cifras del encargo se corrigieron con la medición: los `noqa` son **168** códigos (E402 108, RUF001 47, C901 13), no 166; y `setStyleSheet` fuera de `ui/tema_*.py` es **0**, porque las dos coincidencias del grep de M10 están en `tema.py` (una es docstring).
 - Los defectos B2 (accept que escribe antes de un error) y B3 (zócalo con volumen 0.0) vienen del encargo de M11 y **no se encontraron en el registro**. Quedan como "reportado", sin reproducir.
 
 ### Estado de las metas de §6
@@ -430,14 +430,14 @@ Estados según la medición de M10 (`docs/metricas/minimalismo_final.json`) y la
 | Fase | Meta (§6) | Estado | Motivo |
 |---|---|---|---|
 | M0 | Base y goldens existen; nivel 2 sin fallos o fallos documentados | Parcial | 18 goldens y base. `nesting_presets` sin golden (P-10). Nivel 2 con 0 fallos (M10). |
-| M1 | Inventario completo; cada duplicado con destino único | Parcial | Inventario en `INVENTARIO_HECHOS.md`. Sin destino confirmado para H-60 a H-62 (P-06) y H-04 (P-07). |
+| M1 | Inventario completo; cada duplicado con destino único | Parcial | Inventario en `docs/archivo/INVENTARIO_HECHOS.md`. Sin destino confirmado para H-60 a H-62 (P-06) y H-04 (P-07). |
 | M2 | `duplicados` 0; `literales` 0; líneas de `hardware_hub` y `module_specs` reducidas | Parcial | `literales` 0 y `module_specs` de 162 a 43 líneas. Queda 1 grupo de tablas idénticas. `hardware_hub` sube de 301 a 303 líneas. |
 | M3 | Sin reglas de apertura repetidas; una sola definición por sistema | Cumplida | `aperturas`: 5 sitios a 1. Grep verificado en M10. |
 | M4 | `ramas` → 0 | No cumplida | 3 funciones de `ui/` con 4 o más ramas (12 en la base según el JSON). |
 | M5 | Sin `app/`; `test_arquitectura` verde; escritura solo en `cad/`; colocación probada en nivel 2 | Parcial | `app/` eliminado; 7 pruebas de capas OK en nivel 1 de M11; `core->cad` = 0; nivel 2 con 0 fallos. Sin evidencia en el registro de que la escritura esté solo en `cad/`. |
 | M6 | `accept` ≤ 10 líneas; `setStyleSheet` fuera de tema = 0; widgets reducidos; `ui` reducido | Parcial | `setStyleSheet` fuera de tema = 0 (revisado en M11; M10 lo marcaba como parcial). `QLabel(` 171 a 123 y `addWidget` 401 a 286. `accept` de 10 líneas medido en coco (D-75), no en los 5 paneles. `ui` sube de 13.507 a 14.374 líneas. Verificación visual pendiente. |
 | M7 | ≤ 400 líneas por archivo y ≤ 60 por función; `fachadas` 0; módulos reducidos | Parcial | `tamano` 0 y `fachadas` 0. Los módulos suben de 85 a 145, al revés de la meta. |
-| M8 | Ningún archivo de `freecad/vdo/` empieza con `vdo_` (excepciones enumeradas) | Parcial | Todos los `.py` renombrados. Quedan `core/vdo_manifest.json` y `core/vdo_hardware_catalog.json`, sin enumerar como excepción. |
+| M8 | Ningún archivo de `freecad/vdo/` empieza con `vdo_` (excepciones enumeradas) | Parcial | Todos los `.py` renombrados. Quedan `datos/manifest.json` y `datos/hardware_catalog.json`, sin enumerar como excepción. |
 | M9 | `excepciones` 0; `ruff` 0; `mypy` 0 en alcance | Parcial | `excepciones` 1 (justificada, D-79). `ruff` 0 en `freecad/vdo/`, pero 8 en `ruff check .` (incluye `verificar.py`, vetado). `mypy` 0 en `core/` y `cad/`. 168 `noqa` pendientes de revisión humana. |
 | M10 | Cada cifra de §1 cumple su meta, o tiene justificación aprobada por el humano | No cumplida | Según M10 y el ajuste de `setStyleSheet`: 9 cifras cumplen, 1 parcial (capas) y 6 no cumplen. Las justificaciones no están aprobadas. Nivel 3 pendiente. |
 | M11 | Documentación (pasos 1 a 5 de §6 M11) | Parcial | Pasos 1 a 4 hechos (ARQUITECTURA, GLOSARIO, DEUDA, ADR). Paso 5 (archivo, MN-13): planes y registros anteriores siguen en `docs/`. |

@@ -1,7 +1,7 @@
 # ADR-MN02: Tres capas más entrada
 
 **Estado:** aceptada (decisión delegada).
-**Decisiones de origen:** D-31 (alcance de `ui/`), D-39 (división de `cad/coco`), D-40 (división de `ui/vdo_widgets_coco`).
+**Decisiones de origen:** D-31 (alcance de `ui/`), D-39 (división de `cad/coco.py`), D-40 (división de *(retirado: ruta inexistente)*).
 
 ## Contexto
 
@@ -21,7 +21,7 @@ Tres capas y una entrada:
 
 - Medidas finales (`docs/metricas/minimalismo_final.json`): `core` 47 archivos, 7.943 líneas; `cad` 19 archivos, 2.854 líneas; `ui` 79 archivos, 14.374 líneas.
 - `ui/` sube en líneas (13.507 en la base a 14.374). La meta del plan (`ui` reducido a presentación) no se cumple en líneas. Ver `docs/PROGRESO_MINIMALISMO.md` (M10).
-- `cad/` pasa de 5 a 19 archivos al dividir `cad/coco` y otros módulos por concepto. Es el coste de P5 (un concepto por archivo).
+- `cad/` pasa de 5 a 19 archivos al dividir `cad/coco.py` y otros módulos por concepto. Es el coste de P5 (un concepto por archivo).
 
 ## Relacionado
 

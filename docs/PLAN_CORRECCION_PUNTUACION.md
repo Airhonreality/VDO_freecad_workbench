@@ -144,10 +144,10 @@ Cada hipótesis tiene: qué predice, cómo se comprueba, y el camino recomendado
 
 ### 3.6 QA-D10: escrituras fuera de la sandbox
 
-**H1: la suite de pruebas escribe en el directorio de macros de FreeCAD** (`tests/output`) y en la configuración (`user.cfg`). Las marcas de tiempo coinciden con las ejecuciones del QA.
-- *Camino (decisión 6):* borrar los artefactos de `tests/output` tras confirmar que son de las pruebas. Para `user.cfg`: no tocar sin ver el diff; si cambió, restaurar desde copia.
+**H1: la suite de pruebas escribe en el directorio de macros de FreeCAD** (`~/.local/share/FreeCAD/Macro/tests/output`) y en la configuración (`user.cfg`). Las marcas de tiempo coinciden con las ejecuciones del QA.
+- *Camino (decisión 6):* borrar los artefactos de `~/.local/share/FreeCAD/Macro/tests/output` tras confirmar que son de las pruebas. Para `user.cfg`: no tocar sin ver el diff; si cambió, restaurar desde copia.
 - *Prevención:* prueba que compruebe que las pruebas solo escriben en su directorio temporal.
-- Conservado por decisión del usuario; no hay evidencia de que lo genere una prueba (`escritorio_l3_test.FCStd`). Nota de verificación (2026-12-27): `tests/test_smoke_l3_desk_assembly.py:199` guarda un fichero con ese nombre en un directorio temporal (`/tmp/vdo_l3_smoke_*`), no en `tests/output`, que no existe en HEAD.
+- Conservado por decisión del usuario; no hay evidencia de que lo genere una prueba (`escritorio_l3_test.FCStd`). Nota de verificación (2026-12-27): `tests/test_smoke_l3_desk_assembly.py:199` guarda un fichero con ese nombre en un directorio temporal (`/tmp/vdo_l3_smoke_*`), no en `~/.local/share/FreeCAD/Macro/tests/output`, que no existe en HEAD.
 
 ### 3.7 Código: 113 SKIP en nivel 1
 
@@ -259,7 +259,7 @@ Todas aprobadas por el usuario el 2026-12-27, salvo que se indique.
 | 3 | Documentos antiguos: **archivar** con `git mv` a `docs/archivo/`. Un único `ARQUITECTURA.md` vigente. | Aprobada |
 | 4 | Revisión visual **después** de corregir D-12, D-05 y D-11. Fusión a `main` solo tras aprobación por panel. | Aprobada |
 | 5 | WIP de `wt-d05`: separar en commits. Conservar D-05; revertir el cambio de snapshot salvo justificación. | Aprobada |
-| 6 | QA-D10: borrar artefactos de `tests/output` tras confirmar que son de las pruebas. `user.cfg`: no tocar sin ver el diff; si cambió, restaurar desde copia. | Aprobada |
+| 6 | QA-D10: borrar artefactos de `~/.local/share/FreeCAD/Macro/tests/output` tras confirmar que son de las pruebas. `user.cfg`: no tocar sin ver el diff; si cambió, restaurar desde copia. | Aprobada |
 | 7 | D-12: cascada **solo** si el undo restaura los hijos; si no, reparentar con aviso. | Aprobada |
 | 8 | D-05: validar en `core`, aviso en el inspector, y `minimo` en el spinbox. | Aprobada |
 | 9 | D-11: colocación a `cad/` como función pura, con prueba de puerta. | Aprobada |

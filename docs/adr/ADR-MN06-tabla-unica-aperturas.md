@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Un mismo concepto (sistema de apertura: tirador, gola, inglete 45, push open) estaba definido en cinco sitios: `vdo_facade_contract`, `vdo_cajon_despiece`, `vdo_puerta_despiece` (con un mapa legado y `_normalizar_apertura`), `ui/vdo_puerta_task` (con `APERTURA_LABELS`) y `ui/vdo_cajon_task`.
+Un mismo concepto (sistema de apertura: tirador, gola, inglete 45, push open) estaba definido en cinco sitios: `vdo_facade_contract`, `vdo_cajon_despiece`, `vdo_puerta_despiece` (con un mapa legado y `_normalizar_apertura`), `ui/puerta_task.py` (con `APERTURA_LABELS`) y `ui/cajon_task.py`.
 
 ## Decisión
 

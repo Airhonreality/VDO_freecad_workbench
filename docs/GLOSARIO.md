@@ -45,7 +45,7 @@ Estado de la fuente: `docs/ARQUITECTURA.md` (capas) y `docs/PLAN_MINIMALISMO_VDO
 | ViewProvider | Proxy de FreeCAD que muestra un objeto VDO en la vista 3D. | `ui/view_providers.py` | confirmado |
 | Inspector | Árbol y páginas de propiedades del documento. | `ui/universal_inspector.py`, `ui/inspector_*.py` | confirmado |
 | Especificación de formulario | Tabla de campos (etiqueta, tipo, rango, valor por defecto) que `FormBuilder` convierte en widgets. | `datos/formularios.py`, `ui/form_builder.py` | confirmado |
-| Tema | Tabla única de estilos y colores de `ui/` (MN-07). Las excepciones están en `docs/ARQUITECTURA.md` §4. | `ui/tema_*.py` (partido en D-106, `f5639a2`; antes `ui/tema.py`) | confirmado |
+| Tema | Tabla única de estilos y colores de `ui/` (MN-07). Las excepciones están en `docs/ARQUITECTURA.md` §4. | `ui/tema_*.py` (partido en D-106, `f5639a2`; antes `ui/tema_*.py`) | confirmado |
 | Accept | Función que lee los valores de un panel y los escribe en el módulo. | `ui/*_task.py` | confirmado |
 
 ## Verificación

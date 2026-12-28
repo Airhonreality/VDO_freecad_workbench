@@ -1,3 +1,5 @@
+> Archivado el 2026-12-27: inventario histórico de M1 (base `4e29c04`), no describe el código actual. Versión vigente: docs/ARQUITECTURA.md.
+
 # Inventario de hechos del dominio — M1
 
 > Histórico: ver ARQUITECTURA.md. Inventario de M1 a base `4e29c04`; no describe el código actual.

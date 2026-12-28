@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Había dos fuentes del mismo hecho: `_FALLBACK_BISAGRA` (48 líneas) y `_FALLBACK_CORREDIZO` (34 líneas) en `core/vdo_hardware_hub.py`, mientras `core/vdo_hardware_catalog.json` ya contenía esos datos. Además, el gestor de herrajes calculaba una ruta de catálogo que no existe (H-21): mostraba un error al abrir y creaba un fichero que el hub nunca leía.
+Había dos fuentes del mismo hecho: `_FALLBACK_BISAGRA` (48 líneas) y `_FALLBACK_CORREDIZO` (34 líneas) en `core/hardware_hub.py`, mientras el catálogo JSON (hoy `datos/hardware_catalog.json`) ya contenía esos datos. Además, el gestor de herrajes calculaba una ruta de catálogo que no existe (H-21): mostraba un error al abrir y creaba un fichero que el hub nunca leía.
 
 ## Decisión
 

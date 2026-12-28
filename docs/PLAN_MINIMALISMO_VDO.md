@@ -1,6 +1,6 @@
 # Plan maestro de minimalismo VDO
 
-**Estado:** vinculante. **Sustituye** a `docs/PLAN_MAESTRO_VDO.md` y a `docs/PLAN_CORRECCIONES_F19.md`. Esos dos planes midieron capas y cumplimiento de reglas, pero no midieron el volumen de información ni la redundancia. Este plan sí.
+**Estado:** vinculante. **Sustituye** a `docs/archivo/PLAN_MAESTRO_VDO.md` y a `docs/archivo/PLAN_CORRECCIONES_F19.md`. Esos dos planes midieron capas y cumplimiento de reglas, pero no midieron el volumen de información ni la redundancia. Este plan sí.
 
 **Objetivo único:** que el código de VDO tenga **la menor cantidad de información posible** para expresar el mismo comportamiento de carpintería. Cada hecho del dominio se escribe una sola vez. Cada archivo tiene una estructura uniforme y tabular. El comportamiento (cifras de piezas, cortes, costos, geometría y flujos de creación) no cambia.
 
@@ -31,11 +31,11 @@ Medido sobre `refactor/vdo-10` (HEAD `e4b10d3`). Los números de esta tabla son 
 |---|---|---|
 | Líneas Python en `freecad/vdo/` | **23.920** en 88 archivos | Reducción medida ≥ 30 % sin cambio de comportamiento |
 | Líneas por capa | `core` 8.766 · `ui` 13.474 · `cad` 372 · `app` 518 | `ui` reducido a presentación; `app/` eliminado |
-| Hechos de aperturas definidos en sitios distintos | **5** (`vdo_facade_contract`, `vdo_cajon_despiece`, `vdo_puerta_despiece` con mapa legado y `_normalizar_apertura`, `ui/vdo_puerta_task` con `APERTURA_LABELS`, `ui/vdo_cajon_task`) | **1** (tabla única) |
-| Tablas idénticas duplicadas | **2** pares: `ANCLAJES` y `ANCLAJE_LABELS` (en `cad/propiedades.py` y `core/vdo_module_props.py`, con AST idéntico) | **0** |
+| Hechos de aperturas definidos en sitios distintos | **5** (`vdo_facade_contract`, `vdo_cajon_despiece`, `vdo_puerta_despiece` con mapa legado y `_normalizar_apertura`, `ui/puerta_task.py` con `APERTURA_LABELS`, `ui/cajon_task.py`) | **1** (tabla única) |
+| Tablas idénticas duplicadas | **2** pares: `ANCLAJES` y `ANCLAJE_LABELS` (en `cad/propiedades.py` y `core/module_props.py`, con AST idéntico) | **0** |
 | `LUCIDE_ICONS` (tabla de iconos) | **2** copias (19 y 72 líneas) | **1** |
 | Catálogo de herrajes duplicado en código | `_FALLBACK_BISAGRA` (48) y `_FALLBACK_CORREDIZO` (34) en `vdo_hardware_hub.py`, mientras `vdo_hardware_catalog.json` ya contiene esos datos | **0** (un solo origen: el JSON) |
-| Especificaciones de módulo escritas como código | `MODULE_SPECS` de 162 líneas en `core/vdo_module_specs.py` | Datos en tabla declarativa o JSON |
+| Especificaciones de módulo escritas como código | `MODULE_SPECS` de 162 líneas en `core/module_specs.py` | Datos en tabla declarativa o JSON |
 | Literales de valor de dominio repetidos | `"melamina_standar"` **26** usos, `"blum_tandem"` **14**, `"oculta"` 9, `"tirador"` 8 | **0** fuera de la tabla de datos |
 | Funciones con ≥ 4 ramas por cadena literal | **16** (la mayor: `generar_tiras_perimetrales`, 19 ramas) | **0** (despacho tabular) |
 | Módulos de más de 600 líneas | **10** (el mayor: `vdo_reengrose.py`, 1.846) | **0** |
@@ -57,8 +57,8 @@ Medido sobre `refactor/vdo-10` (HEAD `e4b10d3`). Los números de esta tabla son 
 | MN-03 | **Reglas de dependencia**: `core` no importa nada del paquete. `cad` importa `core`. `ui` importa `core` y `cad`. `commands` importa todo. | Una sola dirección. Se verifica con `tests/test_arquitectura.py`, que ya existe. |
 | MN-04 | **Datos en `freecad/vdo/datos/`**: JSON para catálogos y tablas de especificación; módulos `.py` de una sola tabla solo cuando el dato necesita referencias a código. | Un lugar para todo lo que es información y no comportamiento. |
 | MN-05 | **Catálogo de herrajes: solo el JSON.** Se eliminan los `_FALLBACK_*`. Si el archivo falta, falla con error claro. | Hoy hay dos fuentes del mismo hecho. |
-| MN-06 | **Tabla única de sistemas de apertura** en `core/aperturas` (datos: nombre, cantos, descuento de gola, bisel, expulsor, etiqueta, valor legado). Cajón y puerta la consultan. Los motores de cálculo siguen separados. | Son 5 definiciones de un mismo concepto. |
-| MN-07 | **Tabla única de estilos y colores** en `ui/tema`. Ningún literal de color fuera. | 417 literales hex hoy. |
+| MN-06 | **Tabla única de sistemas de apertura** en `core/aperturas.py` (datos: nombre, cantos, descuento de gola, bisel, expulsor, etiqueta, valor legado). Cajón y puerta la consultan. Los motores de cálculo siguen separados. | Son 5 definiciones de un mismo concepto. |
+| MN-07 | **Tabla única de estilos y colores** en `ui/tema_*.py`. Ningún literal de color fuera. | 417 literales hex hoy. |
 | MN-08 | **Formularios desde especificación** para los 5 paneles. Cada panel = una tabla de campos + un `accept` de pocas líneas. | Hoy cada panel repite construcción de widgets, señales y validación. |
 | MN-09 | **Renombrado `vdo_*` → nombre sin prefijo**, último paso y mecánico. | El prefijo repite el nombre del paquete. |
 | MN-10 | **Reglas de estilo medidas, no impuestas globalmente**: `ruff` en el alcance del plan (0 incidencias). `mypy --strict` solo en `core/` y `cad/`. Sin límite artificial de líneas: el límite de 400 líneas por archivo y de 60 por función sale de P5, no de una regla genérica. | Reduce el ruido de tipos y el trabajo sin reducir información. |
@@ -112,7 +112,7 @@ Una fase no puede cerrar si introduce o deja cualquiera de estos:
 | Archivo de más de 400 líneas | `minimalismo.py tamano` |
 | Función de más de 60 líneas | `minimalismo.py tamano` |
 | `except` que traga errores | `grep` y `minimalismo.py excepciones` |
-| Estilo o color literal fuera de `ui/tema` | `minimalismo.py literales` |
+| Estilo o color literal fuera de `ui/tema_*.py` | `minimalismo.py literales` |
 | Import que viola MN-03 | `tests/test_arquitectura.py` |
 
 ---
@@ -161,7 +161,7 @@ Pasos:
 **Objetivo:** saber cada hecho del dominio, dónde está definido y dónde se usa, antes de moverlo.
 
 Pasos:
-1. Generar `docs/INVENTARIO_HECHOS.md` con una fila por hecho: nombre, tipo (catálogo, regla, etiqueta, icono, valor por defecto, color, especificación), archivos donde se define, archivos donde se usa, destino propuesto.
+1. Generar `docs/archivo/INVENTARIO_HECHOS.md` (M1, archivado) con una fila por hecho: nombre, tipo (catálogo, regla, etiqueta, icono, valor por defecto, color, especificación), archivos donde se define, archivos donde se usa, destino propuesto.
 2. Clasificar cada hecho duplicado (ver §1) y elegir el destino único según MN-04 a MN-07.
 3. Listar archivos que son fachada o reexportación (salida de `minimalismo.py fachadas`) y su destino: eliminar o absorber.
 
@@ -176,8 +176,8 @@ Pasos:
 **Objetivo:** que ningún dato de dominio esté escrito dos veces ni como literal disperso.
 
 Pasos:
-1. `ANCLAJES` y `ANCLAJE_LABELS`: una sola definición en `datos/`. Eliminar la copia de `core/vdo_module_props.py` o de `cad/propiedades.py` según el destino del inventario.
-2. `LUCIDE_ICONS`: una sola tabla en `ui/tema`. Eliminar la copia.
+1. `ANCLAJES` y `ANCLAJE_LABELS`: una sola definición en `datos/`. Eliminar la copia de `core/module_props.py` o de `cad/propiedades.py` según el destino del inventario.
+2. `LUCIDE_ICONS`: una sola tabla en `ui/tema_*.py`. Eliminar la copia.
 3. Catálogo de herrajes: eliminar `_FALLBACK_BISAGRA` y `_FALLBACK_CORREDIZO`. El JSON es la única fuente. Si el JSON falta, error explícito.
 4. `MODULE_SPECS` (162 líneas): pasar a `datos/modulos.json` o a tabla declarativa de datos, sin lógica dentro.
 5. Literales de dominio (`melamina_standar`, `blum_tandem`, `oculta`, `tirador`, ...): reemplazar por referencias a la tabla de datos o por constantes importadas desde un único módulo de datos.
@@ -185,7 +185,7 @@ Pasos:
 **Meta:**
 - `minimalismo.py duplicados` → 0 tablas idénticas.
 - `minimalismo.py literales` → 0 literales vigilados fuera de `datos/`.
-- Líneas de `core/vdo_hardware_hub.py` y `core/vdo_module_specs.py` reducidas en el importe medido.
+- Líneas de `core/hardware_hub.py` y `core/module_specs.py` reducidas en el importe medido.
 
 **Prueba de comportamiento:** goldens de todos los flujos iguales. Si un valor cambia por unidades o redondeo, el cambio se declara y se aprueba.
 
@@ -196,8 +196,8 @@ Pasos:
 **Objetivo:** una sola tabla de sistemas de apertura.
 
 Pasos:
-1. Crear `core/aperturas` con una tabla: `sistema` → `{etiqueta, cantos_especiales, descuento_gola, bisel_45, expulsor, valor_legado}`.
-2. Migrar `vdo_facade_contract`, `vdo_cajon_despiece` (constantes de clase y funciones `necesita_*`), `vdo_puerta_despiece` (`APERTURA_LEGADO_A_CONTRATO`, `APERTURA_DESCUENTO_ALTO`, `_normalizar_apertura`) y las etiquetas de `ui/vdo_puerta_task` y `ui/vdo_cajon_task` a consultas sobre esa tabla.
+1. Crear `core/aperturas.py` con una tabla: `sistema` → `{etiqueta, cantos_especiales, descuento_gola, bisel_45, expulsor, valor_legado}`.
+2. Migrar `vdo_facade_contract`, `vdo_cajon_despiece` (constantes de clase y funciones `necesita_*`), `vdo_puerta_despiece` (`APERTURA_LEGADO_A_CONTRATO`, `APERTURA_DESCUENTO_ALTO`, `_normalizar_apertura`) y las etiquetas de `ui/puerta_task.py` y `ui/cajon_task.py` a consultas sobre esa tabla.
 3. Eliminar las 5 definiciones antiguas.
 4. Los motores de cálculo de cajón y puerta **no se unifican**: solo se unifica la tabla de reglas.
 
@@ -247,14 +247,14 @@ Pasos:
 **Objetivo:** que los 5 paneles sean tablas de campos y un `accept` corto.
 
 Pasos:
-1. Crear `ui/formulario.py`: una función que convierte una especificación (lista de campos desde `datos/`) en widgets, con valores, rangos y dependencias.
+1. Crear el módulo de formulario (hoy `ui/form_builder.py`): una función que convierte una especificación (lista de campos desde `datos/`) en widgets, con valores, rangos y dependencias.
 2. Migrar en este orden: zócalo, panel, puerta, cajón, coco (el mayor, dividido en subformularios por bloque).
 3. Cada panel migrado: su `_crear_widget` y su `accept` se reducen a llamadas a la función genérica y a la lectura de la especificación.
-4. Estilos: los `setStyleSheet` pasan a una tabla de estilos en `ui/tema`. Los `QLabel(` y `addWidget` repetidos se reemplazan por la función genérica.
+4. Estilos: los `setStyleSheet` pasan a una tabla de estilos en `ui/tema_*.py`. Los `QLabel(` y `addWidget` repetidos se reemplazan por la función genérica.
 
 **Meta:**
 - Cada panel: `accept` ≤ 10 líneas.
-- `setStyleSheet` fuera de `ui/tema` → 0.
+- `setStyleSheet` fuera de `ui/tema_*.py` → 0.
 - `QLabel(` y `addWidget` en paneles migrados → reducidos por la función genérica (cifra medida antes y después, en el registro).
 - Líneas de `ui/` reducidas en el importe medido.
 
@@ -287,7 +287,7 @@ Pasos:
 **Objetivo:** MN-09.
 
 Pasos:
-1. Script `tools/auditoria/renombrar.py`: `vdo_<x>.py` → `<x>.py` en el paquete, con reescritura de imports en código, tests y documentación. Un commit único.
+1. Script de renombrado (retirado del repo): `vdo_<x>.py` → `<x>.py` en el paquete, con reescritura de imports en código, tests y documentación. Un commit único.
 2. Verificación completa tras el renombrado: nivel 1, nivel 2, goldens, `test_arquitectura.py`.
 
 **Meta:** ningún archivo dentro de `freecad/vdo/` empieza con `vdo_` (salvo los que MN-09 excluya, que deben enumerarse).

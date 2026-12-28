@@ -15,7 +15,7 @@ Renombrar cada `freecad/vdo/**/vdo_<x>.py` a `<x>.py`, como último paso y de fo
 
 - 65 archivos renombrados con `git mv`. El mapeo completo está en `docs/archivo/mapeo_m8.md` (copia en `docs/mapeo_m8.md`).
 - Imports, usos, rutas en cadenas, pruebas y `tools/` reescritos en el mismo commit.
-- Quedan con prefijo: `core/vdo_hardware_catalog.json` y `core/vdo_manifest.json` (M8 renombró solo los `.py`).
+- Quedaban con prefijo: `vdo_hardware_catalog.json` y `vdo_manifest.json` en `core/` (M8 renombró solo los `.py`; resuelto en D-98, hoy en `datos/` sin prefijo).
 - `tools/auditoria/verificar.py` (congelado) sigue buscando `vdo_<nombre>.py` en su regla de línea 241; no se toca.
 - El golden de `module_specs` y `datos/modulos.json` no cambiaron.
 
