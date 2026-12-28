@@ -722,7 +722,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 
 ## D-96
 
-- **D-96: registro de deuda corregido con mediciones; plan de fase UI en docs/PLAN_FASE_UI_Y_REDUCCION.md.** Sin cambio de código ni de pruebas. Cambios en `docs/DEUDA_TECNICA.md`: B1, B2, B5 (confirmado), B7 (c), J2 pasan a RESUELTO con su commit o D-xx; B7 (a) y (b), B8 y C1 se re-miden como abiertos; D1 queda en 0 en código y 32 ocurrencias hex en docs; A2 con `QLabel(` 109 y `addWidget` 239 (2026-11-06).
+- **D-96: registro de deuda corregido con mediciones; plan de fase UI en docs/archivo/PLAN_FASE_UI_Y_REDUCCION.md.** Sin cambio de código ni de pruebas. Cambios en `docs/DEUDA_TECNICA.md`: B1, B2, B5 (confirmado), B7 (c), J2 pasan a RESUELTO con su commit o D-xx; B7 (a) y (b), B8 y C1 se re-miden como abiertos; D1 queda en 0 en código y 32 ocurrencias hex en docs; A2 con `QLabel(` 109 y `addWidget` 239 (2026-11-06).
 
 ## D-97
 
@@ -814,7 +814,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 
 - **D-109: cierre de decisiones pendientes de la deuda técnica (A1, A2, A3, G1, H1, I1).** Sin cambio de código.
   - **1. Reducción de líneas (A1): no cumplida y cerrada.** El código repetido ya se eliminó (F5 a F8). Reducir más exigiría borrar funcionalidad o reescribir la UI sin beneficio de calidad. No se persigue el número. Medida oficial: `minimalismo.py`.
-  - **2. Migración de formularios:** se incluye en la fase de UI (`docs/PLAN_FASE_UI_Y_REDUCCION.md`). No es una tarea aparte.
+  - **2. Migración de formularios:** se incluye en la fase de UI (`docs/archivo/PLAN_FASE_UI_Y_REDUCCION.md`). No es una tarea aparte.
   - **3. Revisión visual de paneles cambiados (I1):** se hace al final, cuando no quede deuda técnica, por el usuario.
   - **4. `dist/VDO-1.1.0.zip` (H1):** es el complemento completo empaquetado desde este repo para instalarlo en FreeCAD. Se regenera al final, al preparar la instalación. No afecta al desarrollo.
   - **5. Documentos de otra máquina (G1):** el usuario confirmó que no existen documentos VDO que conservar. Cerrado.
@@ -915,7 +915,7 @@ Ola 42: bloques movidos a core/cajon_calculo_bloques.py para cumplir P5.
 
 - **D-120: no migración de los formularios reactivos de coco a FormBuilder (F-UI-3, bloqueo de sección 8).** Sin cambio de código ni de pruebas.
   - **Motivo:** `DivisionesEditor._construir_panel_subdivision`, `_construir_panel_puerta`, `_construir_panel_cajon` y `_construir_selector_contenido` en `freecad/vdo/ui/coco_construccion_widgets.py` están acoplados al modelo de datos del COCO y al visor 2D (`CocoPreview2D`, `freecad/vdo/ui/coco_preview2d.py`), ya protegido por pruebas de imagen e interacción en F-UI-3a (D-119, `tests/test_coco_preview2d_imagen.py` y `tests/fixtures/coco_preview2d_huella.json`). Migrar esos controles a FormBuilder arriesgaría el comportamiento del visor y de las divisiones (clics, selección de celdas, reengroses, árbol de vanos, inspector).
-  - **Qué se deja:** los controles de formulario reactivos de coco (paneles de subdivisión, puerta, cajón y selector de contenido) quedan como presentación interactiva; el visor 2D, el árbol de vanos, el inspector y la lógica de clics quedan intactos (regla vinculante, sección 8 del plan `docs/PLAN_FASE_UI_Y_REDUCCION.md`).
+  - **Qué se deja:** los controles de formulario reactivos de coco (paneles de subdivisión, puerta, cajón y selector de contenido) quedan como presentación interactiva; el visor 2D, el árbol de vanos, el inspector y la lógica de clics quedan intactos (regla vinculante, sección 8 del plan `docs/archivo/PLAN_FASE_UI_Y_REDUCCION.md`).
   - **Cómo revertir:** no aplica; es solo documentación. Si en una fase futura se quisiera migrar, es una decisión nueva (D-xx) con sus propias pruebas de árbol de widgets idéntico y de imagen del visor, y su propio commit revertible con `git revert`.
 
 ## D-121

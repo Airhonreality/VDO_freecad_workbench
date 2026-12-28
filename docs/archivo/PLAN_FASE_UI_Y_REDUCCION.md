@@ -1,6 +1,6 @@
 # Plan de la fase UI y reducción
 
-**Estado a 2026-11-06.** Documento de plan. No cambia código. Cifras tomadas de `docs/DEUDA_TECNICA.md` (con su fecha de medición) y de `docs/METRICAS_WIDGETS.md` (medición F9, D-95). Las cifras que no están medidas se marcan como tales.
+**Estado a 2026-11-06.** Documento de plan. No cambia código. Cifras tomadas de `docs/DEUDA_TECNICA.md` (con su fecha de medición) y de `docs/archivo/METRICAS_WIDGETS.md` (medición F9, D-95). Las cifras que no están medidas se marcan como tales.
 
 **Rama:** esta fase se hará en `minimalismo/ui-diseno`, que todavía **no existe**. Se crea desde el HEAD de la rama de trabajo cuando el usuario apruebe este plan (ver §4).
 
@@ -35,7 +35,7 @@
 
 ### 2.2 Construcción de widgets a mano
 
-Fuente: `docs/METRICAS_WIDGETS.md` (F9, D-95). Medición estática.
+Fuente: `docs/archivo/METRICAS_WIDGETS.md` (F9, D-95). Medición estática.
 
 | Clase | Funciones | Líneas actuales | Ahorro neto estimado |
 |---|---:|---:|---:|
@@ -91,7 +91,7 @@ Cada fase tiene objetivo, entregables, criterio de aceptación medido y prueba. 
 
 - **Objetivo.** Migrar las funciones de la clase A y B de METRICAS, una por commit.
 - **Orden.** El de METRICAS («Orden de migración recomendado»). Primero las A sin tipo nuevo: `panel_task._crear_grupo_reengrose` (17,5), `nesting_workflow._construir_tablero` (16,5), `reengrose_ui_construccion._construir_rejilla_esquinas` (14,0), `box_construccion._construir_panel_medidas` (13,5), `coco_construccion_widgets._construir_panel_puerta` (13,5). Después las B y las que necesitan la fila horizontal.
-- **Entregables.** Un commit por panel. Cada commit con su prueba. Registro del ahorro medido en `docs/METRICAS_WIDGETS.md` (no en un documento nuevo).
+- **Entregables.** Un commit por panel. Cada commit con su prueba. Registro del ahorro medido en `docs/archivo/METRICAS_WIDGETS.md` (no en un documento nuevo).
 - **Criterio medido.** Árbol de widgets idéntico en cada commit. Ahorro acumulado comparado con el estimado de 333 líneas. Ninguna función nueva por encima de 60 líneas.
 - **Prueba.** Headless (árbol idéntico y pruebas existentes en verde con `freecadcmd tools/run_tests.py`). Visual solo si el panel cambia de disposición.
 
