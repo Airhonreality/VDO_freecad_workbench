@@ -66,6 +66,16 @@ def ocultar_vista(obj: Any) -> None:
         vista.Visibility = False
 
 
+def mostrar_vista(obj: Any) -> None:
+    """Muestra la vista del objeto al quedar creado sin colocación con clic.
+
+    Simétrica de ocultar_vista. Sin GUI no hay ViewObject y no hay nada que mostrar.
+    """
+    vista = getattr(obj, "ViewObject", None)
+    if vista is not None:
+        vista.Visibility = True
+
+
 def anadir_propiedad_texto(obj: Any, nombre: str, grupo: str,  # objeto FreeCAD sin tipo
                             descripcion: str) -> Any:
     """Añade una propiedad de texto (App::PropertyString) a un objeto FreeCAD (D-31).

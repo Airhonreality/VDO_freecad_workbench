@@ -92,6 +92,34 @@ class FlujoCreacionColocacionTests(unittest.TestCase):
         self.assertIsNone(self.doc.getObject(nombre))
         self.assertIsNotNone(obj)
 
+    def test_salir_de_colocacion_tras_aceptar_conserva_el_modulo(self):
+        # BUG-01/02 (U): Esc y el botón Cerrar de "Colocar módulo" llegan como
+        # on_cancel de la colocación. Tras aceptar el panel, esa salida no debe
+        # borrar el módulo: solo abandona la colocación.
+        llamadas, abrir_panel, colocar = self._interfaz_falsa()
+        obj = crear_modulo_interactivo(
+            "panel_estandar", {"nombre": "Panel_Esc"},
+            abrir_panel=abrir_panel, colocar=colocar)
+        _ref, nombre, on_accept, _on_cancel = llamadas["panel"]
+        on_accept()
+        llamadas["colocar_on_cancel"]()
+        self.assertIsNotNone(self.doc.getObject(nombre),
+                             "salir de la colocación sin clic no debe borrar el módulo aceptado")
+        self.assertIsNotNone(obj)
+
+    def test_salir_de_colocacion_conserva_coco_con_otras_medidas(self):
+        # Mismo fallo con otro módulo y otro ancho: no depende de la referencia COCO_4C 800.
+        llamadas, abrir_panel, colocar = self._interfaz_falsa()
+        crear_modulo_interactivo(
+            "coco_4c", {"nombre": "Coco_Prueba", "ancho": 700.0},
+            abrir_panel=abrir_panel, colocar=colocar)
+        _ref, nombre, on_accept, _on_cancel = llamadas["panel"]
+        on_accept()
+        llamadas["colocar_on_cancel"]()
+        obj = self.doc.getObject(nombre)
+        self.assertIsNotNone(obj, "el COCO aceptado no debe borrarse al salir de la colocación")
+        self.assertAlmostEqual(float(obj.Ancho), 700.0, places=6)
+
     def test_colocacion_real_sin_gui_cancela_y_devuelve_falso(self):
         # Sin FreeCADGui, ColocadorModulo no puede iniciar: debe cancelar, no fallar.
         obj = crear_modulo_interactivo("panel_estandar", {"nombre": "Panel_Real"})

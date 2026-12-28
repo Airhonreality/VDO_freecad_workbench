@@ -17,6 +17,7 @@ from freecad.vdo.cad.coco import make_coco
 from freecad.vdo.cad.guardian import vdo_guard
 from freecad.vdo.cad.panel import crear_pieza
 from freecad.vdo.cad.propiedades import add_common_props as _cad_add_common_props
+from freecad.vdo.cad.propiedades import mostrar_vista as _cad_mostrar_vista
 from freecad.vdo.cad.propiedades import ocultar_vista as _cad_ocultar_vista
 from freecad.vdo.cad.puerta import make_puerta
 from freecad.vdo.cad.zocalo import make_zocalo
@@ -143,12 +144,19 @@ def _colocar_interactivo(obj: Any, spec: dict[str, Any], abrir_panel: Callable[.
 
     estado = {"aceptado": False}
 
+    def sin_colocar() -> None:
+        # Salir de la colocación sin clic (Esc o Cerrar) solo abandona el modo
+        # colocación. El panel ya se aceptó, así que el módulo se conserva en su
+        # posición actual; descartarlo es cosa del panel (on_cancel de abajo).
+        _cad_mostrar_vista(obj)
+        confirmar()
+
     def on_accept() -> None:
         # Un panel puede disparar Aceptar dos veces: solo la primera cuenta.
         if estado["aceptado"]:
             return
         estado["aceptado"] = True
-        colocar(obj, on_done=confirmar, on_cancel=cancelar)
+        colocar(obj, on_done=confirmar, on_cancel=sin_colocar)
 
     def on_cancel() -> None:
         if estado["aceptado"]:
