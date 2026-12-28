@@ -43,6 +43,37 @@ class VDO_DoubleSpinBox(QDOUBLESPINBOX_BASE):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setLocale(QtCore.QLocale.c())
+        # Medidas (QA-D05): texto no numérico queda marcado en vez de filtrarse.
+        self.marcar_no_numerico = False
+        self.nombre_medida = ""
+        self._texto_no_numerico = None
+        # textEdited solo se emite con entrada del usuario (no con el setText que
+        # Qt usa al restaurar el valor tras Enter), por eso la marca se lleva ahí.
+        self.lineEdit().textEdited.connect(self._al_editar_texto)
+
+    def setValue(self, valor):
+        self._texto_no_numerico = None
+        super().setValue(valor)
+
+    def _al_editar_texto(self, texto):
+        if not self.marcar_no_numerico:
+            return
+        limpio = self._numero(texto)
+        self._texto_no_numerico = None
+        if limpio:
+            try:
+                float(limpio)
+            except ValueError:
+                self._texto_no_numerico = limpio
+
+    def texto_no_numerico(self):
+        """Texto escrito que no es un número (solo medidas marcadas), o None."""
+        return self._texto_no_numerico
+
+    def descartar_texto_no_numerico(self):
+        """Devuelve el campo al valor del objeto y limpia la marca."""
+        self._texto_no_numerico = None
+        self.lineEdit().setText(self.textFromValue(self.value()))
 
     def _numero(self, texto):
         limpio = str(texto).replace(",", ".")
@@ -60,6 +91,8 @@ class VDO_DoubleSpinBox(QDOUBLESPINBOX_BASE):
             return (QtGui.QValidator.Acceptable, texto, posicion)
         except ValueError as exc:
             _LOG.debug("qt: texto no valido en validador: %s", exc)
+            if self.marcar_no_numerico:
+                return (QtGui.QValidator.Intermediate, texto, posicion)
             return (QtGui.QValidator.Invalid, texto, posicion)
 
     def valueFromText(self, texto):
@@ -71,6 +104,20 @@ class VDO_DoubleSpinBox(QDOUBLESPINBOX_BASE):
 
     def fixup(self, texto):
         return self._numero(texto)
+
+
+def marcar_medida(spin, nombre):
+    """Marca un VDO_DoubleSpinBox de medida: 'nombre' aparece en el aviso (QA-D05)."""
+    spin.marcar_no_numerico = True
+    spin.nombre_medida = nombre
+
+
+def aviso_no_numerico(spin):
+    """Mensaje de aviso si 'spin' tiene texto no numérico, o None."""
+    texto = getattr(spin, "texto_no_numerico", lambda: None)()
+    if texto is None:
+        return None
+    return f"{spin.nombre_medida} debe ser un número (has escrito {texto})."
 
 
 # ----------------------------------------------------------------------

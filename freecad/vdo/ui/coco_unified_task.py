@@ -43,6 +43,7 @@ from freecad.vdo.ui.coco_unified_construccion import (
 )
 from freecad.vdo.ui.coco_unified_escritura import CocoUnifiedEscrituraMixin
 from freecad.vdo.ui.coco_unified_valores import CocoUnifiedValoresMixin
+from freecad.vdo.ui.qt import aviso_no_numerico
 from freecad.vdo.ui.task_base import VDOTransactionMixin
 
 _LOG = logging.getLogger(__name__)
@@ -304,6 +305,13 @@ class CocoUnifiedTaskPanel(
     def accept(self):
         if not self.obj:
             return True
+        for widget in (self.form_coco.widget("alto"), self.form_coco.widget("ancho"),
+                       self.form_coco.widget("fondo_modulo")):
+            aviso = aviso_no_numerico(widget)
+            if aviso is not None:
+                # Texto no numérico (QA-D05): el campo queda marcado y el panel abierto.
+                avisar_medida_invalida(self.form, aviso)
+                return False
         foto = foto_propiedades(self.obj)
         try:
             self._vdo_begin()

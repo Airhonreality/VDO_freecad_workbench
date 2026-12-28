@@ -4,9 +4,10 @@ from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR, SIMBOLO_SEPARADOR
 from freecad.vdo.datos.formularios import CABECERA_MEDIDES
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
+from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.form_builder import FormBuilder
 from freecad.vdo.ui.inspector_paginas import PAGE_CHASIS, PAGE_CIERRE, PAGE_PIEZA, PAGE_VANO
-from freecad.vdo.ui.qt import VDO_DoubleSpinBox
+from freecad.vdo.ui.qt import VDO_DoubleSpinBox, aviso_no_numerico, marcar_medida
 from freecad.vdo.ui.selection_bridge import VDOSelectionBridge
 
 # tipo de destino -> (ruta del breadcrumb, clave activa)
@@ -134,6 +135,9 @@ class _MicroHeaderWidget(QtWidgets.QFrame):
         self.spin_w = builder.widget("ancho")
         self.spin_h = builder.widget("alto")
         self.spin_d = builder.widget("fondo")
+        marcar_medida(self.spin_w, "Ancho")
+        marcar_medida(self.spin_h, "Alto")
+        marcar_medida(self.spin_d, "Fondo")
 
     def _crear_espesor(self, layout):
         lbl_sep = QtWidgets.QLabel("mm │ Esp:")
@@ -147,6 +151,7 @@ class _MicroHeaderWidget(QtWidgets.QFrame):
         self.spin_e.setValue(18.0)
         self.spin_e.setSuffix(" mm")
         self.spin_e.setFixedWidth(60)
+        marcar_medida(self.spin_e, "Espesor")
         layout.addWidget(self.spin_e)
 
     def _conectar_senales(self):
@@ -171,6 +176,12 @@ class _MicroHeaderWidget(QtWidgets.QFrame):
     def _on_edited(self):
         if self._bloqueo_signals:
             return
+        for spin in (self.spin_w, self.spin_h, self.spin_d, self.spin_e):
+            aviso = aviso_no_numerico(spin)
+            if aviso is not None:
+                spin.descartar_texto_no_numerico()
+                avisar_medida_invalida(self, aviso)
+                return
         w = float(self.spin_w.value())
         h = float(self.spin_h.value())
         d = float(self.spin_d.value())

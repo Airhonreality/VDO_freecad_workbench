@@ -22,6 +22,7 @@ from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.chassis_widget import VDOChassisControllerWidget
 from freecad.vdo.ui.coco_construccion_widgets import DivisionesEditor
 from freecad.vdo.ui.form_builder import FormBuilder
+from freecad.vdo.ui.qt import marcar_medida
 
 
 class CocoUnifiedConstruccionMixin:
@@ -92,6 +93,9 @@ class CocoUnifiedConstruccionMixin:
         self.spin_ancho = self.form_coco.widget("ancho")
         self.spin_fondo = self.form_coco.widget("fondo_modulo")
         self.spin_espesor = self.form_coco.widget("espesor")
+        marcar_medida(self.spin_alto, "Alto")
+        marcar_medida(self.spin_ancho, "Ancho")
+        marcar_medida(self.spin_fondo, "Fondo módulo")
 
     def _crear_grupo_coloc(self, layout_medidas):
         # --- Colocación (pose, no geometría) ---
