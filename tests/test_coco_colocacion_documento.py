@@ -68,6 +68,17 @@ class ColocacionInsertosEnDocumentoTests(unittest.TestCase):
         self.assertAlmostEqual(base.x, 42.5, places=6)
         self.assertAlmostEqual(base.z, 18.0, places=6)
 
+    def test_cajon_usa_la_marca_configurada_en_la_colocacion(self):
+        # QA-D19: la colocación tomaba BLUM_TANDEM fijo. Con hafele (delta 45) la caja
+        # queda en 18 + 45/2 = 40,5 y la marca guardada es hafele, no blum_tandem.
+        hijos = self._insertar("cajon", {"nombre": "Cajon_D19", "cantidad": 1,
+                                         "corredera": "Oculta", "apertura": "Tirador",
+                                         "marca": "hafele"})
+        self.assertEqual(len(hijos), 1)
+        cajon = hijos[0]
+        self.assertAlmostEqual(cajon.LocalPlacement.Base.x, 40.5, places=6)
+        self.assertEqual(str(cajon.MarcaCorredera), "hafele")
+
     def test_puerta_en_el_vano_con_medida_de_celda(self):
         hijos = self._insertar("puerta", {"nombre": "Puerta_D11", "ancho": 0.0, "alto": 0.0,
                                           "espesor": 18, "pos_x": 0.0, "pos_y": 0.0,
