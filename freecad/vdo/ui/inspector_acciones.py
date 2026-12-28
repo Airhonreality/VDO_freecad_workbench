@@ -18,6 +18,19 @@ from freecad.vdo.ui.inspector_cabecera import (
 
 _LOG = logging.getLogger(__name__)
 
+
+def _objeto_vivo(obj):
+    """False si el objeto ya no existe (su documento se cerró y FreeCAD lo borró).
+
+    Un inspector puede seguir vivo tras cerrar el documento de su COCO; cualquier
+    acceso a un atributo del objeto borrado lanza ReferenceError.
+    """
+    try:
+        obj.Name
+    except ReferenceError:
+        return False
+    return True
+
 try:
     from freecad.vdo.core.layout_matriz import Layout
     from freecad.vdo.core.layout_modelo import cavidad_interior
@@ -57,6 +70,8 @@ class AccionesInspectorMixin:
     def _on_dimensiones_header_cambiadas(self, w, h, d, e):
         obj = self._obj_actual
         if obj is not None:
+            if not _objeto_vivo(obj):
+                return  # D-23: documento cerrado; no hay nada que editar ni que dibujar
             self._aplicar_dimensiones_header(obj, w, h, d, e)
         self._actualizar_vista_completa()
 
@@ -105,7 +120,7 @@ class AccionesInspectorMixin:
 
     def _on_habitante_vano_cambiado(self, tipo_hab, cfg):
         obj = self._obj_actual
-        if obj is None or Layout is None:
+        if obj is None or Layout is None or not _objeto_vivo(obj):
             return
 
         def _guardar_prop(prop_name, prop_val):
