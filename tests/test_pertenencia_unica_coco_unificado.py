@@ -80,12 +80,13 @@ class PertenenciaUnicaCocoUnificadoTests(unittest.TestCase):
         return json.dumps({"0,0": {"tipo": tipo, "config": cfg}})
 
     def _cfg_cajon(self, nombre):
-        return {"nombre": nombre, "cantidad": 1, "corredera": "Oculta", "apertura": "Tirador"}
+        return {"nombre": nombre, "cantidad": 1, "corredera": "Oculta", "apertura": "Tirador",
+                "vdo_vano_id": "(0,0)"}
 
     def _cfg_puerta(self, nombre):
         return {"nombre": nombre, "ancho": 0.0, "alto": 0.0, "espesor": 18, "pos_x": 0.0,
                 "pos_y": 0.0, "pos_z": 0.0, "tipo_montaje": "Parche",
-                "tipo_sistema": "Batiente Vertical"}
+                "tipo_sistema": "Batiente Vertical", "vdo_vano_id": "(0,0)"}
 
     def _construir(self, coco, tipo, cfg):
         coco.VDO_Contenido_JSON = self._contenido(tipo, cfg)

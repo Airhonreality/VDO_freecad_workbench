@@ -156,6 +156,9 @@ class CajonFeature:
                         "Módulo COCO padre")
         obj.addProperty("App::PropertyPlacement", "LocalPlacement", "VDO",
                         "Pose relativa al vano del COCO").LocalPlacement = _get_app().Placement()
+        # Vano de la cuadrícula (como en la puerta). Vacío si lo creó el comando.
+        obj.addProperty("App::PropertyString", "VDO_Vano_ID", "Vinculación",
+                        "Identificador del vano vinculado (ej. '(x1,y1)')").VDO_Vano_ID = ""
 
         obj.Proxy = self
 

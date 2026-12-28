@@ -98,7 +98,8 @@ class CocoUnifiedTaskPanel(
         """Crea o actualiza los objetos hijos (puertas, cajones) del COCO.
 
         Se llama solo al presionar "Aceptar". No muta el documento antes.
-        Gestiona huérfanos: elimina hijos cuyo vano ya no tenga contenido.
+        Gestiona huérfanos: elimina los insertos de la cuadrícula (con VDO_Vano_ID) cuyo vano ya
+        no tenga contenido. Los insertos del comando no se tocan.
         """
         doc = App.ActiveDocument
         if doc is None:
@@ -174,7 +175,8 @@ class CocoUnifiedTaskPanel(
         for hijo in hijos_nuevos:
             claves_activas.add(hijo.Name)
         for hijo in hijos_actuales:
-            if hijo.Name not in claves_activas:
+            # Solo son de la cuadrícula los que llevan su vano; los del comando no lo llevan.
+            if hijo.Name not in claves_activas and getattr(hijo, "VDO_Vano_ID", ""):
                 try:
                     eliminar_objeto(doc, hijo.Name)
                 except Exception:
@@ -274,6 +276,11 @@ class CocoUnifiedTaskPanel(
             # Propiedades del cajón
             self._asignar_propiedades_cajon(
                 existente, w, coco_obj, h_frente, tipo_corredera, sistema_apertura, marca)
+            # Cajones guardados antes no tienen la propiedad: se añade al volver a aceptarlos.
+            if not hasattr(existente, "VDO_Vano_ID"):
+                anadir_propiedad_texto(existente, "VDO_Vano_ID", "Vinculación",
+                                       "Identificador del vano vinculado (ej. '(x1,y1)')")
+            existente.VDO_Vano_ID = cfg.get("vdo_vano_id", "")
 
             # Vínculo padre-hijo con z escalonado
             z_local = z_base + i * (h_frente + CALLE_ENTRE_FRENTES_DEFAULT)
