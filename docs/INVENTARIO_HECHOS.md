@@ -1,5 +1,7 @@
 # Inventario de hechos del dominio — M1
 
+> Histórico: ver ARQUITECTURA.md. Inventario de M1 a base `4e29c04`; no describe el código actual.
+
 **Fase:** M1 (plan de minimalismo §6). **Base:** código a `4e29c04`.
 **Método:** `tools/auditoria/minimalismo.py duplicados|literales|fachadas` + `grep -rnw` por nombre.
 Las cifras de "usos" son ocurrencias de nombre en `freecad/`, `tests/` y `tools/`. Las de "archivos" son ficheros distintos.
