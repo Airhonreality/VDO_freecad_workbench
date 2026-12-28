@@ -139,15 +139,23 @@ class AccionesInspectorMixin:
         layout = Layout.loads(texto_div)
         contenido = self._leer_contenido_vano(obj)
 
-        self._aplicar_habitante_celda(tipo_hab, cfg, celda_lbl, layout, contenido, _guardar_prop)
-
+        # QA-D16: una transacción por cambio de vano, para que deshacer lo revierta.
+        doc = getattr(obj, "Document", None)
+        tx = False
         try:
-            doc = getattr(obj, "Document", None)
+            if doc is not None:
+                doc.openTransaction("Editar vano COCO")
+                tx = True
+            self._aplicar_habitante_celda(tipo_hab, cfg, celda_lbl, layout, contenido, _guardar_prop)
             if doc is not None:
                 recalcular(doc)
-        except Exception:
+            if tx:
+                doc.commitTransaction()
+        except Exception as exc:
+            if tx:
+                doc.abortTransaction()
             App.Console.PrintWarning(
-                "[VDO] No se pudo recomputar el documento")
+                f"[VDO] No se pudo aplicar el cambio del vano: {exc}\n")
 
         self._actualizar_vista_completa()
 
