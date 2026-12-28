@@ -96,6 +96,7 @@ class CocoUnifiedConstruccionMixin:
         marcar_medida(self.spin_alto, "Alto")
         marcar_medida(self.spin_ancho, "Ancho")
         marcar_medida(self.spin_fondo, "Fondo módulo")
+        marcar_medida(self.spin_espesor, "Espesor")
 
     def _crear_grupo_coloc(self, layout_medidas):
         # --- Colocación (pose, no geometría) ---

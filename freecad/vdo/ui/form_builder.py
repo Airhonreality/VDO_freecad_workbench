@@ -32,10 +32,10 @@
 
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
-from freecad.vdo.ui.qt import VDO_DoubleSpinBox, VDO_ExpressionInput
+from freecad.vdo.ui.qt import VDO_DoubleSpinBox, VDO_ExpressionInput, VDO_SpinBox
 
 # tipos cuyo widget es numerico (value(), interpretText())
-_TIPOS_NUMERICOS = ("double_spin", "vdo_double_spin", "spin")
+_TIPOS_NUMERICOS = ("double_spin", "vdo_double_spin", "spin", "vdo_spin")
 
 
 
@@ -61,8 +61,8 @@ def _crear_double_spin(campo, parent, clase=None):
     return w
 
 
-def _crear_spin(campo, parent):
-    w = QtWidgets.QSpinBox(parent)
+def _crear_spin(campo, parent, clase=None):
+    w = (clase or QtWidgets.QSpinBox)(parent)
     if campo.rango:
         w.setRange(*campo.rango)
     w.setValue(int(campo.valor_defecto or 0))
@@ -112,11 +112,16 @@ def _crear_vdo_double_spin(campo, parent):
     return _crear_double_spin(campo, parent, VDO_DoubleSpinBox)
 
 
+def _crear_vdo_spin(campo, parent):
+    return _crear_spin(campo, parent, VDO_SpinBox)
+
+
 # tipo de campo -> funcion que crea el widget Qt (campo, parent)
 _CONSTRUCTORES_WIDGET = {
     "double_spin": _crear_double_spin,
     "vdo_double_spin": _crear_vdo_double_spin,
     "spin": _crear_spin,
+    "vdo_spin": _crear_vdo_spin,
     "checkbox": _crear_checkbox,
     "combo": _crear_combo,
     "label": _crear_label,

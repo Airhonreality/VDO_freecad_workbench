@@ -301,7 +301,7 @@ COCO_MEDIDAS = ("Medidas Generales", (
     {"tipo": "vdo_double_spin", "clave": "fondo_modulo", "etiqueta": "Fondo módulo (mm):",
      "valor_defecto": 1.0, "rango": (-1500, 1500), "decimales": 1, "sufijo": " mm",
      "tooltip": "Profundidad exterior del mueble, desde el frente hasta el fondo."},
-    {"tipo": "spin", "clave": "espesor", "etiqueta": "Espesor (mm):",
+    {"tipo": "vdo_spin", "clave": "espesor", "etiqueta": "Espesor (mm):",
      "valor_defecto": 1, "rango": (-50, 50), "sufijo": " mm",
      "tooltip": "Espesor del tablero de laterales, base, techo y divisiones."},
 ))

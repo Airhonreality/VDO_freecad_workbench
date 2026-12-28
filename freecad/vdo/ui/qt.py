@@ -37,13 +37,13 @@ def crear_botonera_cancelar_aceptar(layout, texto_cancelar, al_cancelar,
     layout.addLayout(btn_layout)
 
 
-class VDO_DoubleSpinBox(QDOUBLESPINBOX_BASE):
-    """QDoubleSpinBox que acepta punto/coma y cualquier nº de decimales."""
+class _MarcaNoNumericaMixin:
+    """Medidas (QA-D05): el texto no numérico queda marcado en vez de filtrarse.
 
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setLocale(QtCore.QLocale.c())
-        # Medidas (QA-D05): texto no numérico queda marcado en vez de filtrarse.
+    Solo actúa si `marcar_no_numerico` está activo (ver `marcar_medida`).
+    """
+
+    def _iniciar_marca(self):
         self.marcar_no_numerico = False
         self.nombre_medida = ""
         self._texto_no_numerico = None
@@ -59,12 +59,7 @@ class VDO_DoubleSpinBox(QDOUBLESPINBOX_BASE):
         if not self.marcar_no_numerico:
             return
         limpio = self._numero(texto)
-        self._texto_no_numerico = None
-        if limpio:
-            try:
-                float(limpio)
-            except ValueError:
-                self._texto_no_numerico = limpio
+        self._texto_no_numerico = limpio if _no_numerico(limpio) else None
 
     def texto_no_numerico(self):
         """Texto escrito que no es un número (solo medidas marcadas), o None."""
@@ -81,6 +76,26 @@ class VDO_DoubleSpinBox(QDOUBLESPINBOX_BASE):
             if extra:
                 limpio = limpio.replace(extra, "")
         return limpio.strip()
+
+
+def _no_numerico(limpio):
+    """True si el texto (sin sufijo) no está vacío y no es un número."""
+    if not limpio:
+        return False
+    try:
+        float(limpio)
+    except ValueError:
+        return True
+    return False
+
+
+class VDO_DoubleSpinBox(_MarcaNoNumericaMixin, QDOUBLESPINBOX_BASE):
+    """QDoubleSpinBox que acepta punto/coma y cualquier nº de decimales."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setLocale(QtCore.QLocale.c())
+        self._iniciar_marca()
 
     def validate(self, texto, posicion):
         limpio = self._numero(texto)
@@ -104,6 +119,19 @@ class VDO_DoubleSpinBox(QDOUBLESPINBOX_BASE):
 
     def fixup(self, texto):
         return self._numero(texto)
+
+
+class VDO_SpinBox(_MarcaNoNumericaMixin, QtWidgets.QSpinBox):
+    """QSpinBox (entero) de medidas: el texto no numérico se marca (QA-D05)."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._iniciar_marca()
+
+    def validate(self, texto, posicion):
+        if self.marcar_no_numerico and _no_numerico(self._numero(texto)):
+            return (QtGui.QValidator.Intermediate, texto, posicion)
+        return super().validate(texto, posicion)
 
 
 def marcar_medida(spin, nombre):

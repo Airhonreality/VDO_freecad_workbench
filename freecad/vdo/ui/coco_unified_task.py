@@ -306,7 +306,7 @@ class CocoUnifiedTaskPanel(
         if not self.obj:
             return True
         for widget in (self.form_coco.widget("alto"), self.form_coco.widget("ancho"),
-                       self.form_coco.widget("fondo_modulo")):
+                       self.form_coco.widget("fondo_modulo"), self.form_coco.widget("espesor")):
             aviso = aviso_no_numerico(widget)
             if aviso is not None:
                 # Texto no numérico (QA-D05): el campo queda marcado y el panel abierto.
