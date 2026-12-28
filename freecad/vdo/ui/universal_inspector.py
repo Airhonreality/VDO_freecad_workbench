@@ -18,6 +18,7 @@ import logging
 
 import FreeCAD as App
 
+from freecad.vdo.core.view_base import _es_coco
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.inspector_acciones import AccionesInspectorMixin, _objeto_vivo
@@ -368,6 +369,9 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         if actual is None or not _objeto_vivo(actual) or not _objeto_vivo(obj):
             return
         if obj.Name != actual.Name or obj.Document.Name != actual.Document.Name:
+            return
+        # Las medidas de cabecera y vista son las del COCO. Un PANEL no las tiene (D-05).
+        if not _es_coco(actual):
             return
         self._restaurar_cabecera(actual)
         self._actualizar_vista_completa()
