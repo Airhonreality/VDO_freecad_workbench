@@ -41,7 +41,7 @@ Los SKIP de nivel 1 suman 129 + 26 + 1 = 156. Todos proceden de condiciones de e
 
 ## Nota de ejecución de nivel 1 (medición, no comando oficial)
 
-El comando documentado en `docs/ARQUITECTURA.md`, `python3 -I tools/run_tests.py`, sale con código 1 en este equipo. Lanza `NameError: name 'unittest' is not defined` en `_ids()` (`tools/run_tests.py`, línea 21). Al descubrir tests, `import freecad` carga el paquete del sistema `/usr/lib/python3.14/site-packages/freecad` y el FreeCAD real, y el global `unittest` desaparece del `__main__`. Con `-I` el runner queda roto.
+El comando documentado en `docs/ARQUITECTURA.md`, `python3 -I tools/run_tests.py`, salía con código 1 en `2029a06` (medido 2026-12-27). Lanza `NameError: name 'unittest' is not defined` en `_ids()` (`tools/run_tests.py` de `2029a06`, línea 21). Al descubrir tests, `import freecad` carga el paquete del sistema `/usr/lib/python3.14/site-packages/freecad` y el FreeCAD real, y el global `unittest` desaparece del `__main__`. El fallo no se reproduce en `bbca177` (ni en HEAD): con el runner corregido, `python3 -I tools/run_tests.py` sale con código 0 y da `ejecutados=376 fallos=0 errores=0 skip=36` (comprobado con `git archive` en directorio temporal, mismas variables de entorno aisladas).
 
 Comando usado para la medición (HOME y XDG aislados en `/tmp/vdo_plan/fase1/skip/`):
 
