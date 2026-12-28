@@ -4,9 +4,8 @@ La entrada de valores se hace con teclado (QTest) en los spinbox del inspector y
 paneles; los combos se eligen por índice (llamada directa al panel). Las pruebas no dependen
 de la ventana principal de FreeCAD: el documento y los paneles son reales, sin pantalla.
 
-Los casos marcados con ``expectedFailure`` son defectos confirmados con sondeo (F3-1). Al
-corregirlos, unittest informa "unexpected success" y la prueba debe quitarse de la lista de
-defectos (ver docs/NO_PROBADO_FASE3.md). Los de vanos están en test_no_probado_params_vanos_nesting.py.
+Los defectos de F3-1 (cambio de marca, deshacer de vanos, nesting) están corregidos y sus
+pruebas son normales. Los de vanos están en test_no_probado_params_vanos_nesting.py.
 """
 
 from __future__ import annotations
@@ -285,10 +284,9 @@ class CambioMarcaYCantosTests(unittest.TestCase):
         self.doc.recompute()
         self.assertEqual(obj.MarcaCorredera, "ducasse")
 
-    @unittest.expectedFailure
     def test_cambio_de_marca_actualiza_la_referencia_de_herraje(self):
-        # DEFECTO F3-1: el combo de SKU (cajon_task.py) no sigue al selector de marca.
-        # VDO_Herraje_Ref conserva la marca anterior y el despiece cita el herraje antiguo.
+        # QA-D15 (F3-1): el combo de SKU (cajon_task.py) no seguía al selector de marca.
+        # VDO_Herraje_Ref conservaba la marca anterior y el despiece citaba el herraje antiguo.
         obj = self._cajon()
         panel = self._panel_cajon(obj)
         self._elegir_marca(panel, "ducasse")
