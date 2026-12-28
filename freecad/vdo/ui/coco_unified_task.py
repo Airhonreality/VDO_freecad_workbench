@@ -231,6 +231,7 @@ class CocoUnifiedTaskPanel(
         corredera = cfg.get("corredera", "Oculta")
         apertura = cfg.get("apertura", "Tirador")
         nombre_base = cfg.get("nombre", f"Cajon_{coco_obj.Name}")
+        marca = cfg.get("marca", BLUM_TANDEM)  # QA-D19: la marca configurada, no BLUM_TANDEM fijo
 
         # Calcular altura individual de frente para torre N cajones
         h_frente = (h - (cantidad - 1) * CALLE_ENTRE_FRENTES_DEFAULT) / cantidad
@@ -245,7 +246,7 @@ class CocoUnifiedTaskPanel(
         # Caja centrada en el vano: origen de la cavidad más delta/2 (cad/colocacion_insertos).
         x_caja, z_base = posicion_cajon_en_coco(
             float(coco_obj.Alto), float(coco_obj.Ancho), float(coco_obj.Espesor),
-            x, z, delta_efectivo(BLUM_TANDEM, tipo_corredera))
+            x, z, delta_efectivo(marca, tipo_corredera))
 
         apertura_map = {
             "Tirador": APERTURA_TIRADOR,
@@ -274,7 +275,7 @@ class CocoUnifiedTaskPanel(
 
             # Propiedades del cajón
             self._asignar_propiedades_cajon(
-                existente, w, coco_obj, h_frente, tipo_corredera, sistema_apertura)
+                existente, w, coco_obj, h_frente, tipo_corredera, sistema_apertura, marca)
 
             # Vínculo padre-hijo con z escalonado
             z_local = z_base + i * (h_frente + CALLE_ENTRE_FRENTES_DEFAULT)
@@ -285,7 +286,7 @@ class CocoUnifiedTaskPanel(
             hijos_nuevos.append(existente)
 
     def _asignar_propiedades_cajon(self, existente, w, coco_obj, h_frente,
-                                   tipo_corredera, sistema_apertura):
+                                   tipo_corredera, sistema_apertura, marca=BLUM_TANDEM):
         # Propiedades de fabricación por defecto del cajón.
         asignar_propiedades(existente, {"AnchoLibre": w})
         asignar_propiedades(existente, {"ProfLibre": float(getattr(coco_obj, "FondoModulo", 580.0))})
@@ -296,7 +297,7 @@ class CocoUnifiedTaskPanel(
         asignar_propiedades(existente, {"GrosorCaja": 16.0})
         asignar_propiedades(existente, {"GrosorFondo": 6.0})
         asignar_propiedades(existente, {"GrosorFachada": 18.0})
-        asignar_propiedades(existente, {"MarcaCorredera": BLUM_TANDEM})
+        asignar_propiedades(existente, {"MarcaCorredera": marca})
         asignar_propiedades(existente, {"LongitudGuia": 0.0})
         asignar_propiedades(existente, {"MontajeTrasera": "entre_laterales"})
         asignar_propiedades(existente, {"TipoCorredera": tipo_corredera})
