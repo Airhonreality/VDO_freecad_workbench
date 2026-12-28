@@ -1,7 +1,7 @@
 # Índice de ADR (Architecture Decision Records)
 
 Este directorio contiene una decisión por cada una de M-01…M-24 definidas en
-`docs/PLAN_MAESTRO_VDO.md` (§3). Cada archivo se denomina `ADR-NNN-<slug>.md`
+`docs/archivo/PLAN_MAESTRO_VDO.md` (§3). Cada archivo se denomina `ADR-NNN-<slug>.md`
 y sigue la plantilla:
 
 ```

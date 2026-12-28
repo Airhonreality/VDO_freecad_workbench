@@ -45,7 +45,7 @@ Alternativas consideradas:
   un objeto Python global fuera de la app sigue siendo un riesgo.
 
 ## Referencia
-- Plan de correcciones: F19.3 (H16) en `docs/PLAN_CORRECCIONES_F19.md`
+- Plan de correcciones: F19.3 (H16) en `docs/archivo/PLAN_CORRECCIONES_F19.md`
 - Plan maestro: sin M-NN; decisión derivada de F19-D1 (un fallo nunca se oculta).
 - Commit: ver `git log` de `refactor/vdo-10`, subfase F19.2-bis F.
 
