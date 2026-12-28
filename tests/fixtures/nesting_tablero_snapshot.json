@@ -1,0 +1,105 @@
+{
+  "clase": "QGroupBox",
+  "objectName": "",
+  "toolTip": "",
+  "visible": true,
+  "title": "2️⃣ Configuración de Tablero",
+  "isChecked": false,
+  "layout": {
+    "margenes": [
+      9,
+      9,
+      9,
+      9
+    ],
+    "espaciado_h": 6,
+    "espaciado_v": 6,
+    "spacing": 6
+  },
+  "hijos": [
+    {
+      "clase": "QLabel",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "text": "Tamaño predefinido:",
+      "hijos": []
+    },
+    {
+      "clase": "QComboBox",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "currentText": "Estándar EN",
+      "currentData": null,
+      "hijos": []
+    },
+    {
+      "clase": "QLabel",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "text": "Ancho (mm):",
+      "hijos": []
+    },
+    {
+      "clase": "QSpinBox",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "text": "2440",
+      "value": 2440,
+      "suffix": "",
+      "minimum": 100,
+      "maximum": 10000,
+      "singleStep": 1,
+      "specialValueText": "",
+      "hijos": []
+    },
+    {
+      "clase": "QLabel",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "text": "Alto (mm):",
+      "hijos": []
+    },
+    {
+      "clase": "QSpinBox",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "text": "1830",
+      "value": 1830,
+      "suffix": "",
+      "minimum": 100,
+      "maximum": 10000,
+      "singleStep": 1,
+      "specialValueText": "",
+      "hijos": []
+    },
+    {
+      "clase": "QLabel",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "text": "Espaciado (mm):",
+      "hijos": []
+    },
+    {
+      "clase": "QDoubleSpinBox",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "text": "15,00",
+      "value": 15.0,
+      "suffix": "",
+      "decimals": 2,
+      "minimum": 0.0,
+      "maximum": 100.0,
+      "singleStep": 1.0,
+      "specialValueText": "",
+      "hijos": []
+    }
+  ]
+}

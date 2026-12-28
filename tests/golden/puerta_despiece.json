@@ -1,0 +1,100 @@
+{
+  "calcular_dimensiones_batiente": [
+    {
+      "entrada": {
+        "W_neto": 600,
+        "H_neto": 800,
+        "tipo_montaje": "parche"
+      },
+      "salida": {
+        "W": 614.0,
+        "H": 814.0,
+        "tipo_montaje": "parche",
+        "holgura": 2.0,
+        "solape": 8.0
+      }
+    },
+    {
+      "entrada": {
+        "W_neto": 600,
+        "H_neto": 800,
+        "tipo_montaje": "semiparche"
+      },
+      "salida": {
+        "W": 302.0,
+        "H": 814.0,
+        "tipo_montaje": "semiparche",
+        "holgura": 2.0,
+        "solape": 8.0
+      }
+    },
+    {
+      "entrada": {
+        "W_neto": 600,
+        "H_neto": 800,
+        "tipo_montaje": "embebida"
+      },
+      "salida": {
+        "W": 596.0,
+        "H": 796.0,
+        "tipo_montaje": "embebida",
+        "holgura": 2.0,
+        "solape": 8.0
+      }
+    }
+  ],
+  "cantidad_bisagras": [
+    {
+      "entrada": {
+        "H": 900
+      },
+      "salida": 2
+    },
+    {
+      "entrada": {
+        "H": 1000
+      },
+      "salida": 3
+    },
+    {
+      "entrada": {
+        "H": 1500
+      },
+      "salida": 4
+    }
+  ],
+  "posiciones_cazoleta": [
+    {
+      "entrada": {
+        "H": 800,
+        "n_bisagras": 2
+      },
+      "salida": [
+        100.0,
+        700.0
+      ]
+    },
+    {
+      "entrada": {
+        "H": 1200,
+        "n_bisagras": 3
+      },
+      "salida": [
+        100.0,
+        600.0,
+        1100.0
+      ]
+    },
+    {
+      "entrada": {
+        "H": 1500
+      },
+      "salida": [
+        100.0,
+        533.333333,
+        966.666667,
+        1400.0
+      ]
+    }
+  ]
+}

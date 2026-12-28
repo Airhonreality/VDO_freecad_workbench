@@ -1,0 +1,193 @@
+{
+  "normal": [
+    {
+      "entrada": {
+        "lado": "frente"
+      },
+      "salida": [
+        0.0,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "entrada": {
+        "lado": "fondo"
+      },
+      "salida": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "entrada": {
+        "lado": "izquierda"
+      },
+      "salida": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "opuesto": [
+    {
+      "entrada": {
+        "lado": "frente"
+      },
+      "salida": "fondo"
+    },
+    {
+      "entrada": {
+        "lado": "fondo"
+      },
+      "salida": "frente"
+    },
+    {
+      "entrada": {
+        "lado": "izquierda"
+      },
+      "salida": "derecha"
+    }
+  ],
+  "rotar_z": [
+    {
+      "entrada": {
+        "vector": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "grados": 90.0
+      },
+      "salida": [
+        0.0,
+        1.0,
+        0.0
+      ]
+    },
+    {
+      "entrada": {
+        "vector": [
+          0.0,
+          1.0,
+          0.0
+        ],
+        "grados": 180.0
+      },
+      "salida": [
+        -0.0,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "entrada": {
+        "vector": [
+          1.0,
+          1.0,
+          0.0
+        ],
+        "grados": 45.0
+      },
+      "salida": [
+        0.0,
+        1.414214,
+        0.0
+      ]
+    }
+  ],
+  "normal_global": [
+    {
+      "entrada": {
+        "lado": "frente",
+        "rotacion_z": 0.0
+      },
+      "salida": [
+        0.0,
+        -1.0,
+        0.0
+      ]
+    },
+    {
+      "entrada": {
+        "lado": "fondo",
+        "rotacion_z": 90.0
+      },
+      "salida": [
+        -1.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "entrada": {
+        "lado": "izquierda",
+        "rotacion_z": 45.0
+      },
+      "salida": [
+        -0.707107,
+        -0.707107,
+        0.0
+      ]
+    }
+  ],
+  "interpretar_lados": [
+    {
+      "entrada": {
+        "valor": "[\"frente\", \"fondo\"]",
+        "por_defecto": [
+          "izquierda"
+        ]
+      },
+      "salida": [
+        "frente",
+        "fondo"
+      ]
+    },
+    {
+      "entrada": {
+        "valor": "frente,derecha"
+      },
+      "salida": [
+        "frente",
+        "derecha"
+      ]
+    },
+    {
+      "entrada": {
+        "valor": null,
+        "por_defecto": [
+          "superior"
+        ]
+      },
+      "salida": [
+        "superior"
+      ]
+    }
+  ],
+  "serializar_lados": [
+    {
+      "entrada": {
+        "lados": [
+          "frente",
+          "fondo"
+        ]
+      },
+      "salida": "[\"frente\", \"fondo\"]"
+    },
+    {
+      "entrada": {
+        "lados": "izquierda,derecha"
+      },
+      "salida": "[\"izquierda\", \"derecha\"]"
+    },
+    {
+      "entrada": {
+        "lados": []
+      },
+      "salida": "[]"
+    }
+  ]
+}
