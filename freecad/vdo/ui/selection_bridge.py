@@ -148,7 +148,6 @@ class VDOSelectionBridge:
                 return self.TARGET_ZOCALO
 
             if (self._tiene_prop(obj, "VDO_Divisiones")
-                    and self._tiene_prop(obj, "Hijos")
                     and getattr(obj, "VDO_Subtipo", None) == "COCO_4C"):
                 return self.TARGET_COCO
 

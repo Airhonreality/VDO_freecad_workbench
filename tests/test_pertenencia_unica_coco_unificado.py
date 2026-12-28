@@ -121,8 +121,8 @@ class PertenenciaUnicaCocoUnificadoTests(unittest.TestCase):
 
         self.assertEqual(self._nombres(insertos_propios(self.coco_a)), antes_a)
         self.assertEqual(self._nombres(insertos_propios(self.coco_b)), antes_b)
-        self.assertEqual(self._nombres(self.coco_a.Hijos), antes_a)
-        self.assertEqual(self._nombres(self.coco_b.Hijos), antes_b)
+        self.assertEqual(self._nombres(insertos_propios(self.coco_a)), antes_a)
+        self.assertEqual(self._nombres(insertos_propios(self.coco_b)), antes_b)
 
     def test_el_panel_usa_el_escritor_unico_de_la_pertenencia(self):
         from freecad.vdo.cad import cascada_borrado

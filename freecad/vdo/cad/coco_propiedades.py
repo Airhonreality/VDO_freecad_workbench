@@ -8,6 +8,7 @@
 import json
 from typing import Any
 
+from freecad.vdo.cad.cascada_borrado import insertos_propios
 from freecad.vdo.core import finish as VDO_FINISH
 from freecad.vdo.core import frames as VDO_FR
 from freecad.vdo.core.coco_core import _expandir_reengrose
@@ -146,8 +147,7 @@ def propagar_placement(fp: Any) -> None:
     """Mueve los insertos (hijos) rígidamente con el Placement del COCO."""
     # Cuando el COCO se mueve o rota (su Placement cambia),
     # todos sus hijos se mueven rígidamente con él.
-    hijos = list(fp.Hijos or [])
-    for hijo in hijos:
+    for hijo in insertos_propios(fp):
         if hijo is not None and hasattr(hijo, "LocalPlacement"):
             hijo.Placement = fp.Placement.multiply(
                 hijo.LocalPlacement)

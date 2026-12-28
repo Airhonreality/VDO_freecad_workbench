@@ -148,7 +148,7 @@ class VDOViewProviderBase:
     # -----------------------------------------------------------------
     def claimChildren(self):
         # Los insertos del COCO (cajones, puertas) cuelgan de él en el árbol. La regla de
-        # pertenencia es la del borrado en cascada: en Hijos y con ParentCOCO == COCO.
+        # pertenencia es ParentCOCO == COCO (insertos_propios calcula la lista al leerla).
         obj = getattr(self, "Object", None)
         if obj is None:
             return []

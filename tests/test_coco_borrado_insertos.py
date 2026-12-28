@@ -1,7 +1,7 @@
 """
 tests/test_coco_borrado_insertos.py
 Regresión del defecto QA-D12: borrar un COCO con insertos (Bj_*) dejaba los insertos
-huérfanos en el documento. FreeCAD no borra los objetos enlazados por COCO.Hijos y ningún
+huérfanos en el documento. FreeCAD no borra los objetos enlazados (la pertenencia es ParentCOCO) y ningún
 hook del Proxy se ejecuta al borrar por API. La corrección es un observador de documento
 (freecad/vdo/cad/cascada_borrado.py) registrado por el mismo punto que al cargar la GUI
 (commands.register_all). Los tests usan ese punto de registro, no lo instalan a mano.
@@ -81,7 +81,6 @@ class TestBorradoInsertosCOCO(unittest.TestCase):
         hijos = [make_cajon(self.doc, {"nombre": f"{nombre}_Bj_{i:02d}",
                                        "parent_coco": coco})
                  for i in range(1, n + 1)]
-        coco.Hijos = hijos
         self.doc.recompute()
         return coco, [h.Name for h in hijos]
 
@@ -103,8 +102,7 @@ class TestBorradoInsertosCOCO(unittest.TestCase):
     def test_inserto_de_otro_coco_no_se_borra(self):
         coco_a, _ = self._coco_con_insertos("COCO_C", 1)
         _coco_b, hijos_b = self._coco_con_insertos("COCO_D", 1)
-        # Un inserto de D aparece en Hijos de C, pero su ParentCOCO es D.
-        coco_a.Hijos = list(coco_a.Hijos) + [self.doc.getObject(hijos_b[0])]
+        # El inserto de D tiene ParentCOCO == D: C no lo reclama y borrar C no debe tocarlo.
         self.doc.removeObject(coco_a.Name)
         self.assertIsNotNone(self.doc.getObject(hijos_b[0]))
 
@@ -118,7 +116,8 @@ class TestBorradoInsertosCOCO(unittest.TestCase):
         self.doc.undo()
         restaurado = self.doc.getObject(nombre_coco)
         self.assertIsNotNone(restaurado)
-        self.assertEqual(sorted(h.Name for h in restaurado.Hijos), sorted(hijos))
+        from freecad.vdo.cad.cascada_borrado import insertos_propios
+        self.assertEqual(sorted(h.Name for h in insertos_propios(restaurado)), sorted(hijos))
         for nombre in hijos:
             inserto = self.doc.getObject(nombre)
             self.assertIsNotNone(inserto, f"el deshacer no restauró {nombre}")

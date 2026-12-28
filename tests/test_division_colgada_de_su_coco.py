@@ -87,7 +87,8 @@ class DivisionColgadaDelCocoTests(unittest.TestCase):
     def test_la_relacion_queda_escrita_en_los_dos_lados(self):
         coco = self._coco("COCO_Division_Lados")
         div = _activar_division([coco])
-        self.assertIn(div.Name, {h.Name for h in coco.Hijos})
+        from freecad.vdo.cad.cascada_borrado import insertos_propios
+        self.assertIn(div.Name, {h.Name for h in insertos_propios(coco)})
         self.assertEqual(div.ParentCOCO.Name, coco.Name)
 
     def test_sin_coco_seleccionado_la_division_queda_en_la_raiz(self):
@@ -97,7 +98,8 @@ class DivisionColgadaDelCocoTests(unittest.TestCase):
         self.assertIsNone(suelta.ParentCOCO)
         self.assertEqual(insertos_propios(coco), [])
         self.assertEqual(self._reclamados(coco), [])
-        self.assertNotIn(suelta.Name, {h.Name for h in coco.Hijos or []})
+        from freecad.vdo.cad.cascada_borrado import insertos_propios
+        self.assertNotIn(suelta.Name, {h.Name for h in insertos_propios(coco)})
 
     def test_seleccion_sin_coco_no_asocia_la_division(self):
         coco = self._coco("COCO_Division_Sin_Seleccion")

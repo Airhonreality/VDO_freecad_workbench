@@ -1,9 +1,9 @@
 """Ronda 10 (tarea 1): la puerta cuelga del COCO seleccionado con la misma regla que el cajón.
 
 Antes, CmdPuerta no declaraba inserto (ES_INSERTO) y make_puerta escribía solo ParentCOCO.
-La regla de pertenencia (cad/cascada_borrado.insertos_propios) exige también COCO.Hijos, así
+La pertenencia es ParentCOCO (cad/cascada_borrado.insertos_propios), así
 que la puerta no aparecía bajo su COCO ni se borraba con él. Aquí el comando se ejecuta con
-Activated() real y la selección simulada; nada se escribe a mano en Hijos.
+Activated() real y la selección simulada; nada se escribe a mano en la pertenencia.
 
 Se usan dos COCO y una puerta por cada uno. Ningún nombre ni medida está fijado en el código.
 """
@@ -84,7 +84,8 @@ class PuertaColgadaDelCocoTests(unittest.TestCase):
     def test_la_relacion_queda_escrita_en_los_dos_lados(self):
         coco = self._coco("COCO_Puerta_Lados")
         pue = _activar_puerta([coco])
-        self.assertIn(pue.Name, {h.Name for h in coco.Hijos})
+        from freecad.vdo.cad.cascada_borrado import insertos_propios
+        self.assertIn(pue.Name, {h.Name for h in insertos_propios(coco)})
         self.assertEqual(pue.ParentCOCO.Name, coco.Name)
 
     def test_sin_coco_seleccionado_la_puerta_queda_en_la_raiz(self):
@@ -94,7 +95,8 @@ class PuertaColgadaDelCocoTests(unittest.TestCase):
         self.assertIsNone(suelta.ParentCOCO)
         self.assertEqual(insertos_propios(coco), [])
         self.assertEqual(self._reclamados(coco), [])
-        self.assertNotIn(suelta.Name, {h.Name for h in coco.Hijos or []})
+        from freecad.vdo.cad.cascada_borrado import insertos_propios
+        self.assertNotIn(suelta.Name, {h.Name for h in insertos_propios(coco)})
 
     def test_seleccion_sin_coco_no_asocia_la_puerta(self):
         coco = self._coco("COCO_Puerta_Sin_Seleccion")

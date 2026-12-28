@@ -2,8 +2,8 @@
 
 Antes, ui/view_provider_base.VDOViewProviderBase.claimChildren devolvía [] para todos los
 módulos, así que FreeCAD dejaba cada cajón en la raíz del árbol aunque el modelo lo tuviera
-en COCO.Hijos. La regla de pertenencia es la misma que usa el borrado en cascada
-(cad/cascada_borrado.insertos_propios): en Hijos y con ParentCOCO == COCO.
+en el COCO. La pertenencia es ParentCOCO == COCO (cad/cascada_borrado.insertos_propios, que
+calcula la lista al leerla; el COCO no guarda enlace a sus hijos, D-09).
 
 Se prueban dos COCO distintos con cajones distintos, un COCO sin cajones (no cambia) y un
 cajón ajeno (no lo reclama ningún COCO).
@@ -44,7 +44,6 @@ class CajonesColgadosDelCocoTests(unittest.TestCase):
         cajones = [make_cajon(self.doc, {"nombre": f"{nombre}_Caj_{i:02d}",
                                          "parent_coco": coco})
                    for i in range(1, n + 1)]
-        coco.Hijos = cajones
         self.doc.recompute()
         return coco, cajones
 
@@ -64,7 +63,8 @@ class CajonesColgadosDelCocoTests(unittest.TestCase):
 
     def test_el_cajon_esta_entre_los_hijos_del_coco_del_modelo(self):
         coco, cajones = self._coco_con_cajones("COCO_Modelo", 2)
-        hijos_modelo = {h.Name for h in coco.Hijos}
+        from freecad.vdo.cad.cascada_borrado import insertos_propios
+        hijos_modelo = {h.Name for h in insertos_propios(coco)}
         for caj in cajones:
             self.assertIn(caj.Name, hijos_modelo)
             self.assertIn(caj.Name, self._reclamados(coco))
@@ -79,7 +79,7 @@ class CajonesColgadosDelCocoTests(unittest.TestCase):
     def test_cajon_ajeno_no_lo_reclama_ningun_coco(self):
         from freecad.vdo.cad.cajon import make_cajon
         coco, _cajones = self._coco_con_cajones("COCO_Tres", 1)
-        ajeno = make_cajon(self.doc, {"nombre": "Cajon_Ajeno"})  # sin ParentCOCO ni en Hijos
+        ajeno = make_cajon(self.doc, {"nombre": "Cajon_Ajeno"})  # sin ParentCOCO
         self.doc.recompute()
         self.assertNotIn(ajeno.Name, self._reclamados(coco))
 

@@ -1,7 +1,7 @@
 """D-02 (ronda 9): el cajón del comando cuelga del COCO seleccionado al crearlo.
 
 Antes, el comando no recibía la selección y la factoría de cajón solo escribía ParentCOCO.
-La regla de pertenencia (cad/cascada_borrado.insertos_propios) exige también COCO.Hijos, y en
+La pertenencia es ParentCOCO (cad/cascada_borrado.insertos_propios), y en
 el camino del comando nadie lo escribía. La prueba de la ronda 8 fijaba Hijos a mano, por eso
 pasaba sin reproducir la GUI. Aquí no se fija nada a mano: el COCO entra solo por la selección.
 
@@ -66,7 +66,8 @@ class CajonColgadoDelCocoTests(unittest.TestCase):
     def test_la_relacion_queda_escrita_en_los_dos_lados(self):
         coco_a = self._coco("COCO_Lados")
         caj = self._cajon_con_seleccion([coco_a])
-        self.assertIn(caj.Name, {h.Name for h in coco_a.Hijos})
+        from freecad.vdo.cad.cascada_borrado import insertos_propios
+        self.assertIn(caj.Name, {h.Name for h in insertos_propios(coco_a)})
         self.assertEqual(caj.ParentCOCO.Name, coco_a.Name)
 
     def test_sin_coco_seleccionado_el_cajon_queda_suelto(self):
@@ -90,7 +91,8 @@ class CajonColgadoDelCocoTests(unittest.TestCase):
         caj = make_cajon(self.doc, {"nombre": "Cajon_Repetido"})
         asociar_inserto(coco, caj)
         asociar_inserto(coco, caj)
-        self.assertEqual([h.Name for h in coco.Hijos], [caj.Name])
+        from freecad.vdo.cad.cascada_borrado import insertos_propios
+        self.assertEqual([h.Name for h in insertos_propios(coco)], [caj.Name])
         self.assertEqual(caj.ParentCOCO.Name, coco.Name)
 
     def test_la_factoria_asocia_el_cajon_con_parent_coco(self):

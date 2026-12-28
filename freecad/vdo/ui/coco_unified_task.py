@@ -9,7 +9,7 @@ import logging
 
 import FreeCAD as App
 
-from freecad.vdo.cad.cascada_borrado import asociar_inserto
+from freecad.vdo.cad.cascada_borrado import asociar_inserto, insertos_propios
 from freecad.vdo.cad.documento import (
     crear_objeto,
     eliminar_objeto,
@@ -117,7 +117,7 @@ class CocoUnifiedTaskPanel(
                                    resolved_map, celdas_procesadas, hijos_nuevos)
 
         self._eliminar_huerfanos(doc, coco_obj, hijos_nuevos)
-        # Hijos ya se escribió al asociar cada inserto (asociar_inserto). No se reemplaza la lista.
+        # La pertenencia la escribe asociar_inserto en cada inserto; los hijos se leen con insertos_propios.
 
 
     def _leer_contenido_tuplas(self, coco_obj):
@@ -169,7 +169,7 @@ class CocoUnifiedTaskPanel(
 
     def _eliminar_huerfanos(self, doc, coco_obj, hijos_nuevos):
         # --- Gestión de huérfanos ---
-        hijos_actuales = list(coco_obj.Hijos or [])
+        hijos_actuales = list(insertos_propios(coco_obj))
         claves_activas = set()
         for hijo in hijos_nuevos:
             claves_activas.add(hijo.Name)
@@ -186,7 +186,7 @@ class CocoUnifiedTaskPanel(
         nombre = cfg.get("nombre", f"Puerta_{coco_obj.Name}")
         # Buscar si ya existe
         existente = None
-        for hijo in list(coco_obj.Hijos or []):
+        for hijo in list(insertos_propios(coco_obj)):
             if hijo.Name == nombre:
                 existente = hijo
                 break
@@ -258,7 +258,7 @@ class CocoUnifiedTaskPanel(
             nombre = f"{nombre_base}_{i + 1:02d}"
             # Buscar si ya existe
             existente = None
-            for hijo in list(coco_obj.Hijos or []):
+            for hijo in list(insertos_propios(coco_obj)):
                 if hijo.Name == nombre:
                     existente = hijo
                     break
