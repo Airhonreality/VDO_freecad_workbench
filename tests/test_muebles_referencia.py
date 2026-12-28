@@ -7,11 +7,10 @@ la discrepancia es el resultado y se registra en ese documento.
 
 Tolerancia: 0,01 mm (resolución de cota de taller; cubre el error de coma flotante).
 
-Tres pruebas fallan a propósito con discrepancias reales, registradas en
-docs/MUEBLES_REFERENCIA.md (sección 6), sin xfail porque no son defectos del registro QA-*:
-- test_a_cajon_posicion_y_fachada: D1 (fachada del cajón sin holgura inferior).
-- test_a_lista_de_corte_incluye_hoja_de_puerta y test_b_lista_de_corte_incluye_hoja_de_puerta: D2
-  (la hoja de puerta no entra en la lista de corte).
+Discrepancias registradas en docs/MUEBLES_REFERENCIA.md (sección 6):
+- D1 (fachada del cajón sin holgura inferior): corregida en código (QA-D13).
+- D2 (la hoja de puerta no entra en la lista de corte): corregida con QA-D14. La hoja sale en la
+  lista con material y cantos PENDIENTE_USUARIO (cad/puerta.py).
 """
 
 import unittest
@@ -30,6 +29,11 @@ def _lista_corte(doc):
     from freecad.vdo.cad import lista_corte
     App.setActiveDocument(doc.Name)
     return lista_corte.extraer_piezas_del_documento("todo")
+
+
+def _sin_hoja(piezas):
+    """Quita la hoja de puerta (QA-D14) para comparar solo COCO, cajón y estantes."""
+    return [p for p in piezas if not p["nombre"].endswith("_Hoja")]
 
 
 def _tupla(pieza):
@@ -153,7 +157,7 @@ class MueblesReferenciaTests(unittest.TestCase):
 
     def test_a_lista_de_corte_coco_y_cajon(self):
         doc, _, _ = self._construir_a()
-        _afirmar_piezas(self, LISTA_A, _lista_corte(doc))
+        _afirmar_piezas(self, LISTA_A, _sin_hoja(_lista_corte(doc)))
 
     def test_a_lista_de_corte_incluye_hoja_de_puerta(self):
         # Expectativa de docs/MUEBLES_REFERENCIA.md, sección 5: la hoja es pieza física del mueble.
@@ -213,7 +217,7 @@ class MueblesReferenciaTests(unittest.TestCase):
 
     def test_b_lista_de_corte_coco_y_estantes(self):
         doc = self._construir_b()
-        _afirmar_piezas(self, LISTA_B, _lista_corte(doc))
+        _afirmar_piezas(self, LISTA_B, _sin_hoja(_lista_corte(doc)))
 
     def test_b_lista_de_corte_incluye_hoja_de_puerta(self):
         doc = self._construir_b()
