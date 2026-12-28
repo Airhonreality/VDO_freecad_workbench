@@ -38,6 +38,8 @@ El commit rojo (`test(cad): borrado de COCO deja insertos huérfanos`) falla ant
 
 ## Límite conocido: headless
 
+**Estado: límite aceptado** (decisión E del usuario): borrado por API sin GUI no cascadea; registrado como límite aceptado; no es flujo de usuario.
+
 Sin InitGui (freecadcmd, scripts, CI), `register_all` no se ejecuta, así que el observador no está instalado. El borrado por API no cascadea y los insertos quedan huérfanos, como antes de la corrección. Con FreeCADGui simulado en pruebas; el comportamiento GUI real no está automatizado.
 
-Recomendación: un aviso en el log al borrar un COCO con insertos sin observador. Requiere un punto de registro headless (Init.py), así que queda pendiente de decisión.
+Recomendación (opcional): un aviso en el log al borrar un COCO con insertos sin observador. Requiere un punto de registro headless (Init.py).
