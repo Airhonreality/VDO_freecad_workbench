@@ -20,7 +20,7 @@ import FreeCAD as App
 
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
-from freecad.vdo.ui.inspector_acciones import AccionesInspectorMixin
+from freecad.vdo.ui.inspector_acciones import AccionesInspectorMixin, _objeto_vivo
 from freecad.vdo.ui.inspector_arbol import ArbolInspectorMixin
 from freecad.vdo.ui.inspector_cabecera import _BreadcrumbBar, _MicroHeaderWidget
 from freecad.vdo.ui.inspector_pagina_pieza import PaginaPieza
@@ -52,6 +52,35 @@ except ImportError as exc:  # pragma: no cover
     resolve_layout = None
     cavidad_interior = None
 
+# Propiedades del COCO que la cabecera y la vista derivan del modelo.
+_DIMENSIONES_COCO = ("Ancho", "Alto", "FondoModulo", "Espesor")
+
+
+class _VigiaDimensiones:
+    """Observador de documento de FreeCAD: avisa cuando cambia una medida de un objeto.
+
+    Sin este aviso el inspector guardaba una copia de las medidas tomada al
+    seleccionar el COCO, y no se enteraba de los cambios de otro escritor (BUG-03).
+    """
+
+    def __init__(self, al_cambiar):
+        self._al_cambiar = al_cambiar
+        self._registrado = False
+
+    def attach(self):
+        if not self._registrado:
+            App.addDocumentObserver(self)
+            self._registrado = True
+
+    def detach(self):
+        if self._registrado:
+            App.removeDocumentObserver(self)
+            self._registrado = False
+
+    def slotChangedObject(self, obj, prop):
+        if prop in _DIMENSIONES_COCO:
+            self._al_cambiar(obj)
+
 
 class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, QtWidgets.QWidget):
     """
@@ -77,6 +106,7 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
 
         self._construir_ui()
         self._inicializar_puente()
+        self._inicializar_vigia_modelo()
     # ------------------------------------------------------------------
     # UI
     # ------------------------------------------------------------------
@@ -316,8 +346,25 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         return self._tipo_actual
     def puente(self):
         return self._puente
+    def _inicializar_vigia_modelo(self):
+        """La vista sigue las medidas del COCO aunque las cambie otro escritor (BUG-03)."""
+        self._vigia = _VigiaDimensiones(self._on_dimension_cambiada)
+        self._vigia.attach()
+        # Si el widget se destruye sin pasar por closeEvent, también se desregistra.
+        self.destroyed.connect(lambda *_: self._vigia.detach())
+
+    def _on_dimension_cambiada(self, obj):
+        actual = self._obj_actual
+        if actual is None or not _objeto_vivo(actual) or not _objeto_vivo(obj):
+            return
+        if obj.Name != actual.Name or obj.Document.Name != actual.Document.Name:
+            return
+        self._restaurar_cabecera(actual)
+        self._actualizar_vista_completa()
+
     def cerrar_inspector(self):
         """Limpieza: desregistra el observer de FreeCAD sin fugas."""
+        self._vigia.detach()
         try:
             if self._puente is not None:
                 self._puente.detach()
