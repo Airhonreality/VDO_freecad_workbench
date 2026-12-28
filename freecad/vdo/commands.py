@@ -62,7 +62,9 @@ class _ComandoCreacion(_ComandoBase):
         interfaz = {}
         if _gui_activa():
             from freecad.vdo.ui.interfaz import abrir_panel, colocar
-            interfaz = {"abrir_panel": abrir_panel, "colocar": colocar}
+            from freecad.vdo.ui.view_providers import reparar_viewprovider
+            interfaz = {"abrir_panel": abrir_panel, "colocar": colocar,
+                        "adjuntar_vista": reparar_viewprovider}
         try:
             crear_modulo_interactivo(self.MODULE_KEY, dict(self.CONFIG), **interfaz)
         except ParametroInvalido as exc:

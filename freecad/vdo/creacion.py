@@ -63,9 +63,12 @@ def crear_modulo_interactivo(
     *,
     abrir_panel: Callable[..., None] | None = None,
     colocar: Callable[..., None] | None = None,
+    adjuntar_vista: Callable[[Any], Any] | None = None,
 ) -> Any:
     """Crea un módulo VDO, abre su panel y, al aceptarlo, lo coloca con clic.
 
+    adjuntar_vista(obj): adjunta el ViewProvider de VDO al objeto recién creado. Sin esto el
+    Part::FeaturePython no tiene modo de visualización y su nodo no entra en la escena.
     abrir_panel(spec, obj, on_accept, on_cancel): muestra el panel de configuración.
     colocar(obj, on_done, on_cancel): inicia la colocación con el mouse.
     Si no se pasan (FreeCADCmd, pruebas), el módulo se confirma en el origen.
@@ -93,6 +96,10 @@ def crear_modulo_interactivo(
         raise RuntimeError("La factory no devolvió un objeto")
 
     nombre_obj = obj.Name  # capturado antes: abortar la transacción elimina el objeto
+
+    if adjuntar_vista is not None:
+        # Antes de ocultar, abrir el panel o colocar: sin la vista de VDO el nodo no se representa.
+        adjuntar_vista(obj)
 
     def cancelar() -> None:
         if tx_propia:
