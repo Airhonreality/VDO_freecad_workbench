@@ -30,7 +30,7 @@ Todas las ejecuciones terminan con código 0. Los logs están en `/tmp/vdo_plan/
 - Hecho: `~/.config/FreeCAD/v26-3/user.cfg` y `system.cfg` tienen mtime y ctime `2026-12-27 11:36:43`. Tamaños: 73027 y 1099 bytes. No se restauró nada.
 - `user.cfg`: contenido verificado. El diff actual frente a `user.cfg.bak_before_vdo` y frente a `user.cfg.bak_20261029_230757` es idéntico, byte a byte, al guardado en F0-2 (`/tmp/vdo_plan/fase0/F0-2/user_cfg.diff`). Con dos referencias fijas, el contenido actual es el de F0-2.
 - `system.cfg`: no hay copia de referencia. Su contenido **no está verificado**.
-- Causa: **no identificada; ningún log registra freecadcmd con HOME real.** En el momento de comprobar no había ningún proceso de FreeCAD en ejecución.
+- Causa: **identificada en QA-D21** (sección siguiente). Cualquier `freecadcmd` lanzado con HOME real reescribe `user.cfg` y `system.cfg` al salir, aunque no haya cambios; por eso el contenido queda igual y solo cambia el mtime.
 
 ## Límites
 
@@ -38,3 +38,30 @@ Todas las ejecuciones terminan con código 0. Los logs están en `/tmp/vdo_plan/
 - El smoke L3 escribe en un directorio temporal (o en `VDO_TEST_SALIDA_DIR`); ya no escribe en `~/.local/share/FreeCAD/Macro`.
 - El test `test_excepcion_bajo_freecadcmd` usa HOME temporal propio.
 - Los conteos de nivel 1 dependen del modo de ejecución (`python3 -I` aquí; F1-2 usó `python3 -S`) y no son comparables entre sí.
+
+## QA-D21: el runner no aísla HOME de FreeCAD
+
+### Causa (medida)
+
+- Variable: `HOME`, o `XDG_CONFIG_HOME` si está definida. FreeCAD fija su carpeta de usuario al arrancar. Con `HOME` temporal y sin XDG escribe en `<HOME>/.config/FreeCAD/v26-3/`. Con `XDG_CONFIG_HOME` definida, usa `$XDG_CONFIG_HOME/FreeCAD/v26-3/`.
+- Escritura al salir: un `freecadcmd` de prueba que no cambia nada reescribe `user.cfg` y `system.cfg` del perfil de su HOME. Control: copia del perfil en `/tmp/vdo_plan/qa-d21/home_copia`, mtime `12:10:51` a `20:28:11`, sha256 igual (`e5ad49ac…` y `b7cade79…`).
+- Lo que explica el incidente: contenido idéntico y mtime nuevo. Coincide con `drv_old.py` (`fase1/runner/exp/`, mtime 11:36:43, igual que `user.cfg`). Ese script se lanzó sin HOME aislado; es inferencia, no hay log.
+- Cambiar `os.environ["HOME"]` dentro del script no redirige nada: la ruta ya está fijada (medido con `hA`/`hB`). El runner no puede fijar el perfil de FreeCAD desde dentro.
+- `HOME` sin definir no escribe en el perfil real, pero FreeCAD se cae con SIGSEGV (ruta `//`). Medido.
+- Lanzamientos aislados (`env -i` con HOME y XDG temporales, como `scripts/run_suite.sh`): el perfil real no cambió, ni contenido ni mtime (`12:10:51`).
+
+### Qué hace ahora el runner
+
+- Aborta con código 2 antes de ejecutar si HOME es el directorio home real (`_home_es_perfil_real`).
+- Chequeo posterior: si `user.cfg` o `system.cfg` del perfil real cambian durante la suite, sale con 1. No ve la escritura que FreeCAD hace al salir: esa solo se evita lanzando con HOME temporal.
+- `tests/test_runner_salida.py`: prueba de aborto con HOME real (roja antes del cambio) y prueba con `freecadcmd` y HOME temporal, donde FreeCAD fija su ruta dentro del HOME temporal y el perfil real no cambia (sha256 y mtime).
+
+### Estado de los ficheros de configuración
+
+- `system.cfg`: regenerado con `freecadcmd` con HOME y XDG vacíos (`/tmp/vdo_plan/qa-d21/limpio/`). Difiere del actual en una línea en blanco tras `<FCParameters>` (1100 frente a 1099 bytes). `diff -B` no muestra diferencias. No se ha restaurado nada.
+- `user.cfg`: verificado en F0-2 (sin cambios de contenido).
+
+### Enlace del workbench (no tocado)
+
+- `~/.local/share/FreeCAD/v26-3/Mod/VDO` apunta hoy a `/home/javi/Proyectos/VDO_freecad_workbench`, no al repo VDO-minimalismo (`readlink -f`). Repuntarlo es decisión del usuario.
+

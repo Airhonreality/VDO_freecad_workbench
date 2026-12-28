@@ -14,9 +14,10 @@ Códigos de salida:
   2  configuración inválida (falta una variable, VDO_TEST_DIR/VDO_TEST_OUT no válidos)
 
 Aislamiento: el runner fija freecad.__path__ al repo que ejecuta y los hijos lo fijan con
-tests/soporte/freecad_repo.py. NO aísla HOME: FreeCAD lee ~/.config/FreeCAD y
-~/.local/share/FreeCAD al arrancar, antes de que este script se ejecute. Para no tocar el
-perfil del usuario, lanzar con HOME apuntando a un directorio temporal.
+tests/soporte/freecad_repo.py. NO aísla HOME: FreeCAD fija su carpeta de usuario al arrancar
+(XDG_CONFIG_HOME si está definida; si no, HOME), antes de que este script se ejecute, y
+reescribe user.cfg y system.cfg al salir aunque no haya cambios. Por eso el runner aborta con
+código 2 si HOME es el directorio home real. Lanzar siempre con HOME y XDG temporales.
 """
 
 import os
@@ -62,6 +63,40 @@ def _problema_salida(salida):
     return None
 
 
+def _home_es_perfil_real():
+    """True si HOME es el directorio home real del usuario (donde FreeCAD guarda su perfil).
+
+    Se comprueba antes de importar FreeCAD. Si HOME no está definido, FreeCAD no escribe en
+    el perfil real (usa una ruta relativa), así que devuelve False.
+    """
+    home = os.environ.get("HOME")
+    if not home:
+        return False
+    try:
+        import pwd
+        real = pwd.getpwuid(os.getuid()).pw_dir
+    except (ImportError, KeyError):
+        return False
+    return os.path.realpath(home) == os.path.realpath(real)
+
+
+def _huella_perfil_real():
+    """(ruta, sha256) de user.cfg y system.cfg del perfil real de FreeCAD (los existentes)."""
+    import hashlib
+    try:
+        import pwd
+        real = pwd.getpwuid(os.getuid()).pw_dir
+    except (ImportError, KeyError):
+        return []
+    filas = []
+    for nombre in ("user.cfg", "system.cfg"):
+        ruta = os.path.join(real, ".config", "FreeCAD", "v26-3", nombre)
+        if os.path.isfile(ruta):
+            with open(ruta, "rb") as f:
+                filas.append((ruta, hashlib.sha256(f.read()).hexdigest()))
+    return filas
+
+
 def main():
     _forzar_utf8()
     faltan = [v for v in ("VDO_TEST_DIR", "VDO_TEST_OUT") if not os.environ.get(v)]
@@ -79,6 +114,11 @@ def main():
     if problema:
         print(f"VDO_TEST_OUT inválido ({salida}): {problema}", file=sys.stderr)
         return 2
+    if _home_es_perfil_real():
+        print("HOME apunta al perfil real de FreeCAD (" + os.environ["HOME"] + "). "
+              "Lanzar con HOME y XDG_CONFIG_HOME temporales; ver la cabecera de tools/run_tests.py.",
+              file=sys.stderr)
+        return 2
     sys.path.insert(0, raiz)
     sys.path.insert(0, directorio)
     # Sin guard __name__: freecadcmd ejecuta el script con otro __name__.
@@ -89,10 +129,18 @@ def main():
     from tests.soporte.qt import liberar_widgets
     fijar_paquete_freecad(raiz)
     # Los widgets Qt se liberan en finally: también si la suite lanza una excepción.
+    # Chequeo de la ejecución: si el perfil real cambia mientras corre la suite, se aborta con 1.
+    # Lo que FreeCAD escriba al salir (después de este script) no puede verlo este chequeo.
+    antes = _huella_perfil_real()
     try:
-        return ejecutar(directorio, salida)
+        codigo = ejecutar(directorio, salida)
     finally:
         liberar_widgets()
+    if _huella_perfil_real() != antes:
+        print("El perfil real de FreeCAD (user.cfg/system.cfg) cambio durante la suite. "
+              "Revisar qué proceso lo escribió.", file=sys.stderr)
+        return 1
+    return codigo
 
 
 def _ejecutar(directorio, salida):
