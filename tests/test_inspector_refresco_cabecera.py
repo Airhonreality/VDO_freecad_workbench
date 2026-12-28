@@ -141,5 +141,76 @@ class InspectorFlujoCrearModuloTests(unittest.TestCase):
         self.assertAlmostEqual(self.insp.micro_header.spin_w.value(), 650.0, places=3)
 
 
+@requiere_freecad
+@requiere_qt
+class InspectorRefrescaAlAceptarPanelTests(unittest.TestCase):
+    """Regresión BUG-06 (U, ronda 5): tras Aceptar un panel de creación que no es el COCO
+    (Panel División), la página de pieza muestra el reengrose que el panel acaba de escribir,
+    no el que tenía el objeto cuando se abrió el panel.
+
+    Camino real: crear_modulo_interactivo con el adaptador ui/interfaz.abrir_panel, el panel
+    real (PanelTaskPanel), Aceptar y procesado de eventos (el cierre del panel es asíncrono).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        from freecad.vdo.qt_compat import QtCore
+        cls._qapp = qapplication()
+        cls._QtCore = QtCore
+
+    def setUp(self):
+        import FreeCAD as App
+        from freecad.vdo.ui.universal_inspector import VDOUniversalInspectorWidget
+
+        self.doc = App.newDocument("TestInspectorPanelDivision")
+        App.setActiveDocument(self.doc.Name)
+        self.nombre_doc = self.doc.Name
+        self.insp = VDOUniversalInspectorWidget()
+        self.addCleanup(self.insp.deleteLater)
+
+    def tearDown(self):
+        import FreeCAD as App
+        App.closeDocument(self.nombre_doc)
+
+    def _crear_y_aceptar_division(self, nombre, activar_reengrose):
+        import sys
+        import types
+        from unittest import mock
+
+        from freecad.vdo.creacion import crear_modulo_interactivo
+        from freecad.vdo.ui import interfaz
+
+        mostrado = {}
+        gui_falsa = types.SimpleNamespace(Control=types.SimpleNamespace(
+            activeDialog=lambda: None,
+            closeDialog=lambda: None,
+            showDialog=lambda panel: mostrado.__setitem__("panel", panel)))
+        dock = types.SimpleNamespace(inspector=self.insp)
+        # Aceptar y procesar eventos dentro del mismo contexto: el cierre del panel es
+        # asíncrono y debe ver el mismo dock que al abrir (como en la GUI real).
+        with mock.patch.dict(sys.modules, {"FreeCADGui": gui_falsa}), \
+                mock.patch("freecad.vdo.ui.inspector_dock.obtener_o_crear_dock_inspector",
+                           return_value=dock):
+            obj = crear_modulo_interactivo("panel_division", {"nombre": nombre},
+                                           abrir_panel=interfaz.abrir_panel,
+                                           colocar=lambda o, on_done, on_cancel: None)
+            panel = mostrado["panel"]
+            panel.chk_reengrose.setChecked(activar_reengrose)
+            self.assertTrue(panel.accept())
+            for _ in range(20):
+                self._QtCore.QCoreApplication.processEvents()
+        return obj
+
+    def test_reengrose_aceptado_en_el_panel_division_llega_a_la_pagina_de_pieza(self):
+        obj = self._crear_y_aceptar_division("Division_Prueba_Reengrose", activar_reengrose=True)
+        self.assertEqual(self.insp._obj_actual.Name, obj.Name)
+        self.assertTrue(self.insp.pagina_pieza.box_controller.getConfig()["activo"])
+
+    def test_panel_division_sin_reengrose_sigue_desactivado_en_el_inspector(self):
+        # Caso de control con otro nombre: no activar reengrose no debe mostrarlo activo.
+        self._crear_y_aceptar_division("Division_Prueba_Sin_Reengrose", activar_reengrose=False)
+        self.assertFalse(self.insp.pagina_pieza.box_controller.getConfig()["activo"])
+
+
 if __name__ == "__main__":
     unittest.main()

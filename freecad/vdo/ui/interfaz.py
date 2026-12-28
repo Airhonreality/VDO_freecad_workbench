@@ -30,18 +30,36 @@ def _clase_panel(referencia: str):
 
 
 def abrir_panel(spec, obj, on_accept, on_cancel):
-    """Muestra el TaskPanel del módulo. Cierra antes el panel activo."""
+    """Muestra el TaskPanel del módulo. Cierra antes el panel activo.
+
+    El inspector muestra `obj` al abrir el panel y de nuevo al aceptarlo: el panel escribe
+    el objeto al aceptar, y una lectura hecha solo al abrir quedaría desfasada.
+    """
     import FreeCADGui as Gui
 
     clase = _clase_panel(spec["panel_ref"])
     if Gui.Control.activeDialog():
         Gui.Control.closeDialog()
-    panel = clase(obj, on_accept=on_accept, on_cancel=on_cancel,
+    panel = clase(obj, on_accept=_al_aceptar(obj, on_accept), on_cancel=on_cancel,
                   auto_transaction=False)
     Gui.Control.showDialog(panel)
     # El objeto del panel pasa a ser el mostrado por el inspector (no está seleccionado).
     from freecad.vdo.ui.inspector_dock import mostrar_objeto_en_inspector
     mostrar_objeto_en_inspector(obj)
+
+
+def _al_aceptar(obj, on_accept):
+    """Envuelve on_accept: el inspector relee `obj` antes de seguir con la colocación.
+
+    Regla común a todos los paneles de creación: el objeto de trabajo es el que el panel
+    acaba de escribir, sin distinguir su tipo.
+    """
+    def aceptar():
+        from freecad.vdo.ui.inspector_dock import mostrar_objeto_en_inspector
+        mostrar_objeto_en_inspector(obj)
+        if on_accept is not None:
+            on_accept()
+    return aceptar
 
 
 def colocar(obj, on_done, on_cancel):
