@@ -13,6 +13,7 @@ guarda la ETIQUETA de montaje ("Parche"), no el valor ("parche"). Esta prueba fi
 - La pieza que exporta la lista de corte lleva largo 430 y ancho 730, espesor 18.
 """
 
+import json
 import unittest
 
 import FreeCAD as App
@@ -89,6 +90,59 @@ class PuertaIndependienteGeometriaTests(unittest.TestCase):
         self.assertAlmostEqual(float(pieza["largo"]), W_HOJA, delta=EPS)
         self.assertAlmostEqual(float(pieza["ancho"]), H_HOJA, delta=EPS)
         self.assertAlmostEqual(float(pieza["espesor"]), ESPESOR, delta=EPS)
+
+
+    def test_hoja_con_el_material_del_cuerpo_del_mueble(self):
+        # QA-D14 (decisión del usuario): la hoja lleva el mismo material que el cuerpo del COCO.
+        from freecad.vdo.cad.coco import make_coco
+        from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
+        coco = make_coco(self.doc, {"nombre": "COCO_D19", "ancho": 600.0, "alto": 720.0,
+                                    "fondo_modulo": 580.0, "espesor": 18})
+        puerta = self._puerta("Parche")
+        self.assertEqual(str(coco.VDO_Material_Ref), MELAMINA_ESTANDAR)
+        self.assertEqual(str(puerta.VDO_Material_Ref), MELAMINA_ESTANDAR)
+        self.assertNotIn("PENDIENTE", str(puerta.VDO_Paneles_JSON))
+        pieza = json.loads(puerta.VDO_Paneles_JSON)[0]
+        self.assertEqual(pieza["material_ref"], MELAMINA_ESTANDAR)
+
+    def test_hoja_con_canto_en_los_cuatro_lados(self):
+        # Convención de la puerta (core/facade_contract.cantos_por_sistema_apertura):
+        # Tirador -> FX en norte, sur, este y oeste. FX = canto oculto (cad/finish). Ningún lado NONE.
+        puerta = self._puerta("Parche")
+        pieza = json.loads(puerta.VDO_Paneles_JSON)[0]
+        self.assertEqual(pieza["cantos"], {"norte": "FX", "sur": "FX",
+                                           "este": "FX", "oeste": "FX"})
+
+    def test_csv_de_la_lista_lleva_material_y_cantos_de_la_hoja(self):
+        import csv
+        import os
+        import tempfile
+        from freecad.vdo.cad import lista_corte
+        from freecad.vdo.cad.coco import make_coco
+        make_coco(self.doc, {"nombre": "COCO_D19", "ancho": 600.0, "alto": 720.0,
+                             "fondo_modulo": 580.0, "espesor": 18})
+        self._puerta("Parche")
+        self.doc.recompute()
+        App.setActiveDocument(self.doc.Name)
+        piezas = lista_corte.extraer_piezas_del_documento("todo")
+        hojas = [p for p in piezas if p["nombre"] == "Puerta_D19_Hoja"]
+        self.assertEqual(len(hojas), 1, "la hoja no está en la lista de corte")
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = os.path.join(tmp, "lista.csv")
+            self.assertTrue(lista_corte.generar_csv_opencutlist(hojas, ruta))
+            with open(ruta, encoding="utf-8", newline="") as fh:
+                filas = list(csv.reader(fh))
+        cabecera = filas[0]
+        fila = next(f for f in filas[1:] if f and f[cabecera.index("Name")] == "Puerta_D19_Hoja")
+        # Formato de _escribir_piezas_csv: "<espesor>mm_<referencia>_<tipo>" con el espesor flotante
+        # del JSON (18.0), igual que las demás piezas del COCO.
+        self.assertEqual(fila[cabecera.index("Material")], "18.0mm_melamina_standar")
+        self.assertEqual(fila[cabecera.index("Edge N")], "FX")
+        self.assertEqual(fila[cabecera.index("Edge S")], "FX")
+        self.assertEqual(fila[cabecera.index("Edge E")], "FX")
+        self.assertEqual(fila[cabecera.index("Edge W")], "FX")
+        self.assertAlmostEqual(float(fila[cabecera.index("Length")]), W_HOJA, delta=EPS)
+        self.assertAlmostEqual(float(fila[cabecera.index("Width")]), H_HOJA, delta=EPS)
 
 
 if __name__ == "__main__":
