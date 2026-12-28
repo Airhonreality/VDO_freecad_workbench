@@ -71,6 +71,9 @@ class CajonTaskPanel(CajonTaskConstruccionMixin, VDOTransactionMixin):
                  auto_transaction=True):
         self._init_panel_vdo(obj, on_accept, on_cancel, auto_transaction,
                              "Editar cajón oculta", (add_common_props,))
+        self.combo_marca.currentIndexChanged.connect(self._on_marca_cambiada)
+        if obj:
+            self._seleccionar_sku_de_marca(self.combo_marca.currentText())
         self._actualizar_header()
     # -----------------------------------------------------------------
     # Selectores contextuales
@@ -109,6 +112,19 @@ class CajonTaskPanel(CajonTaskConstruccionMixin, VDOTransactionMixin):
                 self.combo_sku.addItem(
                     "GEN-TELESCOPICA-45KG — Telescópica 45kg",
                     "GEN-TELESCOPICA-45KG")
+
+    def _on_marca_cambiada(self, idx):
+        """El SKU de la corredera sigue a la marca elegida (QA-D15: una marca, un herraje)."""
+        self._seleccionar_sku_de_marca(self.combo_marca.currentText())
+
+    def _seleccionar_sku_de_marca(self, marca):
+        try:
+            sku = resolve_drawer_slide(tipo=CORREDERA_OCULTA, marca=marca)["sku"]
+        except (KeyError, ValueError):
+            return
+        idx = self.combo_sku.findData(sku)
+        if idx >= 0:
+            self.combo_sku.setCurrentIndex(idx)
 
     def _on_apertura_cambiado(self, idx):
         """Actualiza el header cuando cambia el sistema de apertura."""
