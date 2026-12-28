@@ -9,6 +9,7 @@ import os
 
 import FreeCAD as App
 
+from freecad.vdo.cad.cascada_borrado import insertos_propios
 from freecad.vdo.core.paths import ruta_icono
 
 _LOG = logging.getLogger(__name__)
@@ -146,7 +147,12 @@ class VDOViewProviderBase:
     # Compatibilidad
     # -----------------------------------------------------------------
     def claimChildren(self):
-        return []
+        # Los insertos del COCO (cajones, puertas) cuelgan de él en el árbol. La regla de
+        # pertenencia es la del borrado en cascada: en Hijos y con ParentCOCO == COCO.
+        obj = getattr(self, "Object", None)
+        if obj is None:
+            return []
+        return insertos_propios(obj)
 
     def dumps(self):
         return None
