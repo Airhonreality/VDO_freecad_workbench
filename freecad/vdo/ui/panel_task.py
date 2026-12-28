@@ -8,7 +8,7 @@ import FreeCAD as App
 
 from freecad.vdo.cad.colocacion import aplicar_rotacion
 from freecad.vdo.cad.documento import recalcular_activo
-from freecad.vdo.cad.panel import add_reengrose_props
+from freecad.vdo.cad.panel import add_reengrose_props, medidas_resueltas
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
 from freecad.vdo.core import reengrose_geometria as VDO_RE_GEOMETRIA
@@ -203,13 +203,11 @@ class PanelTaskPanel(VDOTransactionMixin):
         aplicar_rotacion(self.obj, self.spin_rotacion.value())
 
     def _calcular_reengrose(self, mod):
-        """Calcula la geometría del reengrose. False si la configuración no es válida."""
+        """Calcula la geometría del reengrose con las medidas que resuelve el modelo."""
         try:
             VDO_RE_GEOMETRIA.calcular_geometria_reengrose({
                 "nombre": self.obj.Label,
-                "largo": self.spin_largo.value_float(),
-                "ancho": self.spin_ancho.value_float(),
-                "espesor": self.spin_espesor.value_float(),
+                **medidas_resueltas(self.obj),
             }, mod)
             return True
         except VDO_RE_MODELO.ReengroseError as exc:

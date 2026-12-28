@@ -74,6 +74,21 @@ def _limpiar_expresion(obj: Any, prop: str) -> None:
     obj.clearExpression(prop)
 
 
+def medidas_resueltas(obj: Any) -> dict[str, float]:
+    """Largo, ancho y espesor que el motor resuelve para el panel (fórmulas incluidas).
+
+    Recalcula el documento antes de leer: una fórmula solo tiene valor tras el recompute.
+    Es la única fuente de medidas para validar un panel. La interfaz no interpreta los
+    textos de los campos: en modo fórmula un campo guarda la expresión, no un número.
+    """
+    obj.Document.recompute()
+    return {
+        "largo": float(obj.Largo),
+        "ancho": float(obj.Ancho),
+        "espesor": float(obj.Espesor),
+    }
+
+
 def aplicar_mapeo_orientacion(obj: Any, orientacion: str) -> None:
     """Aplica las expresiones de Params según la orientación.
 
