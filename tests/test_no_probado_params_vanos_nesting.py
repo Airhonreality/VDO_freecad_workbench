@@ -195,12 +195,19 @@ class VanosTests(unittest.TestCase):
         self.doc.recompute()
         self.assertNotIn("Invalid", self.obj.State)
 
-    @unittest.expectedFailure
     def test_subdividir_deja_entrada_de_deshacer(self):
-        # DEFECTO F3-1: los cambios de vano no abren transacción (UndoCount no sube).
+        # QA-D16 (F3-1): los cambios de vano no abrían transacción (UndoCount no subía).
+        # Pulsar "Subdividir" en el dock ya aplica un cambio (partes por defecto) y
+        # "Aplicar Subdivisión" otro: son dos entradas. Lo que se exige es que deshacer
+        # devuelva el vano a su estado original.
         undo_antes = self.doc.UndoCount
+        div_antes = getattr(self.obj, "VDO_Divisiones", "") or ""
         self._subdividir(eje_vertical=True, partes=3)
-        self.assertEqual(self.doc.UndoCount, undo_antes + 1)
+        self.assertGreater(self.doc.UndoCount, undo_antes)
+        while self.doc.UndoCount > undo_antes:
+            self.doc.undo()
+        self.doc.recompute()
+        self.assertEqual(getattr(self.obj, "VDO_Divisiones", "") or "", div_antes)
 
     @unittest.expectedFailure
     def test_aplicar_subdivision_sin_elegir_subdividir_no_falla(self):
