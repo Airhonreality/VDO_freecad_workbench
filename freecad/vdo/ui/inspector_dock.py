@@ -79,3 +79,10 @@ def obtener_o_crear_dock_inspector(mw=None):
             return None
     return dock
 
+
+def mostrar_objeto_en_inspector(obj):
+    """Hace que el inspector muestre `obj` (si la GUI existe; sin GUI no hace nada)."""
+    dock = obtener_o_crear_dock_inspector()
+    if dock is not None:
+        dock.inspector.mostrar_objeto(obj)
+

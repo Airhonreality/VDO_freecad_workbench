@@ -73,5 +73,73 @@ class InspectorRefrescaCabeceraTests(unittest.TestCase):
         self.assertAlmostEqual(self.insp.micro_header.spin_w.value(), 650.0, places=3)
 
 
+@requiere_freecad
+@requiere_qt
+class InspectorFlujoCrearModuloTests(unittest.TestCase):
+    """Camino real de U (BUG-03 y BUG-CAB, ronda 2).
+
+    Crear el COCO por el comando (crear_modulo_interactivo con el adaptador real
+    ui/interfaz.abrir_panel), escribir Ancho en su panel, Aceptar, y comprobar la
+    cabecera SIN reseleccionar el objeto. Solo se sustituyen FreeCADGui (sin GUI) y
+    el dock del inspector (lookup de la ventana principal).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls._qapp = qapplication()
+
+    def setUp(self):
+        import FreeCAD as App
+        from freecad.vdo.cad.coco import make_coco
+        from freecad.vdo.ui.universal_inspector import VDOUniversalInspectorWidget
+
+        self.doc = App.newDocument("TestInspectorFlujoCrear")
+        App.setActiveDocument(self.doc.Name)
+        self.nombre_doc = self.doc.Name
+        self.insp = VDOUniversalInspectorWidget()
+        self.addCleanup(self.insp.deleteLater)
+        # Estado previo: otro COCO era el mostrado (la cabecera lee 720 W).
+        previo = make_coco(self.doc, {"nombre": "COCO_PREVIO", "ancho": 720.0,
+                                      "alto": 720.0, "fondo_modulo": 580.0, "espesor": 18})
+        self.doc.recompute()
+        self.insp.cargar_coco(previo)
+
+    def tearDown(self):
+        import FreeCAD as App
+        App.closeDocument(self.nombre_doc)
+
+    def _crear_y_aceptar(self, ancho):
+        import sys
+        import types
+        from unittest import mock
+
+        from freecad.vdo.creacion import crear_modulo_interactivo
+        from freecad.vdo.ui import interfaz
+
+        mostrado = {}
+        gui_falsa = types.SimpleNamespace(Control=types.SimpleNamespace(
+            activeDialog=lambda: None,
+            closeDialog=lambda: None,
+            showDialog=lambda panel: mostrado.__setitem__("panel", panel)))
+        dock = types.SimpleNamespace(inspector=self.insp)
+        with mock.patch.dict(sys.modules, {"FreeCADGui": gui_falsa}), \
+                mock.patch("freecad.vdo.ui.inspector_dock.obtener_o_crear_dock_inspector",
+                           return_value=dock):
+            crear_modulo_interactivo("coco_4c", {"nombre": "COCO_4C"},
+                                     abrir_panel=interfaz.abrir_panel,
+                                     colocar=lambda obj, on_done, on_cancel: None)
+        panel = mostrado["panel"]
+        panel.spin_ancho.setValue(ancho)
+        self.assertTrue(panel.accept())
+
+    def test_crear_coco_y_aceptar_800_muestra_800_sin_reseleccionar(self):
+        self._crear_y_aceptar(800.0)
+        self.assertAlmostEqual(self.insp.micro_header.spin_w.value(), 800.0, places=3)
+
+    def test_crear_coco_y_aceptar_650_muestra_650_sin_reseleccionar(self):
+        self._crear_y_aceptar(650.0)
+        self.assertAlmostEqual(self.insp.micro_header.spin_w.value(), 650.0, places=3)
+
+
 if __name__ == "__main__":
     unittest.main()

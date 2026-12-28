@@ -208,6 +208,16 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
 
         # 3. Resolver Layout y calcular piezas
         self._actualizar_vista_completa()
+
+    def mostrar_objeto(self, obj):
+        """Muestra `obj` como objeto de trabajo, con la misma regla que una selección.
+
+        Lo llama la tarea que abre su panel sobre `obj` (creación de módulo). El objeto
+        nuevo no está seleccionado: sin este aviso la cabecera seguiría en el anterior.
+        """
+        tipo = self._puente.classify_object(obj)
+        self._on_selection_changed(obj, tipo)
+
     def _actualizar_vista_completa(self):
         """Recalcula layout, actualiza CocoPreview2D y regenera el QTreeWidget Maestro."""
         obj = self._obj_actual

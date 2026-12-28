@@ -39,6 +39,9 @@ def abrir_panel(spec, obj, on_accept, on_cancel):
     panel = clase(obj, on_accept=on_accept, on_cancel=on_cancel,
                   auto_transaction=False)
     Gui.Control.showDialog(panel)
+    # El objeto del panel pasa a ser el mostrado por el inspector (no está seleccionado).
+    from freecad.vdo.ui.inspector_dock import mostrar_objeto_en_inspector
+    mostrar_objeto_en_inspector(obj)
 
 
 def colocar(obj, on_done, on_cancel):
