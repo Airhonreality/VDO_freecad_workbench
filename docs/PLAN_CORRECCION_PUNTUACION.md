@@ -265,6 +265,8 @@ Todas aprobadas por el usuario el 2026-12-27, salvo que se indique.
 | 11 | IDs del QA renombrados a `QA-*`. | Aprobada |
 | 12 | Suite GUI en offscreen con home aislado (`/tmp`) para el baseline. | Aprobada |
 
+**Estado de la decisión 8 (`minimo`): Enmendada.** El rango de FormBuilder se amplió (mínimo −5000 en cabecera y −3000 en panel) porque un mínimo > 0 impide que −100 llegue a core. El usuario aprueba la enmienda el día de cierre (ver ESTADO).
+
 **Pendiente de decisión del usuario:** ninguna en este momento.
 
 ---
