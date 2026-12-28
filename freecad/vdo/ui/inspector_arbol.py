@@ -182,6 +182,7 @@ class ArbolInspectorMixin:
             if page == PAGE_CHASIS and target_type == VDOSelectionBridge.TARGET_COCO:
                 self.cargar_coco(obj)
             elif page == PAGE_PIEZA and target_type == VDOSelectionBridge.TARGET_PANEL:
+                self._cargar_cabecera_panel(obj)
                 self.pagina_pieza.cargar_panel(obj)
             elif page == PAGE_CIERRE:
                 self.pagina_cierre.cargar_cierre(obj, target_type)

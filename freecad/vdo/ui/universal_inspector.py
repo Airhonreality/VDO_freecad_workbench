@@ -211,6 +211,13 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         # 3. Resolver Layout y calcular piezas
         self._actualizar_vista_completa()
 
+    def _cargar_cabecera_panel(self, obj):
+        """Cabecera de un PANEL: sus medidas propias y de solo lectura (no son del COCO)."""
+        self.micro_header.cargar_panel(
+            _float_seguro(getattr(obj, "Ancho", None)),
+            _float_seguro(getattr(obj, "Largo", None)),
+            _float_seguro(getattr(obj, "Espesor", None)))
+
     def mostrar_objeto(self, obj):
         """Muestra `obj` como objeto de trabajo, con la misma regla que una selección.
 

@@ -162,6 +162,9 @@ class _MicroHeaderWidget(QtWidgets.QFrame):
         self.spin_e.editingFinished.connect(self._on_edited)
 
     def cargar_dimensiones(self, w, h, d, e):
+        """Medidas de un COCO: las cuatro son editables."""
+        self._fijar_editable(True)
+        self.spin_d.setSpecialValueText("")
         self._bloqueo_signals = True
         if w is not None and w > 0:
             self.spin_w.setValue(float(w))
@@ -172,6 +175,25 @@ class _MicroHeaderWidget(QtWidgets.QFrame):
         if e is not None and e > 0:
             self.spin_e.setValue(float(e))
         self._bloqueo_signals = False
+
+    def cargar_panel(self, ancho, largo, espesor):
+        """Medidas de un PANEL: W = Ancho, H = Largo, E = Espesor. D no aplica y se muestra vacío.
+
+        Solo lectura: escribir en esta cabecera cambiaría las medidas de un COCO.
+        """
+        self._bloqueo_signals = True
+        self.spin_w.setValue(float(ancho))
+        self.spin_h.setValue(float(largo))
+        # El valor mínimo de D representa "no aplica": se muestra como vacío, no como número.
+        self.spin_d.setSpecialValueText("—")
+        self.spin_d.setValue(self.spin_d.minimum())
+        self.spin_e.setValue(float(espesor))
+        self._bloqueo_signals = False
+        self._fijar_editable(False)
+
+    def _fijar_editable(self, editable):
+        for spin in (self.spin_w, self.spin_h, self.spin_d, self.spin_e):
+            spin.setEnabled(editable)
 
     def _on_edited(self):
         if self._bloqueo_signals:
