@@ -118,8 +118,7 @@ class CocoUnifiedConstruccionMixin:
 
     def _crear_boton_giro(self, paso):
         """Boton de giro de 90 grados, desde COCO_ROTACION_PASOS."""
-        boton = QtWidgets.QPushButton(paso["texto"])
-        boton.setMaximumWidth(50)
+        boton = QtWidgets.QPushButton(paso["texto"])  # sin tope de ancho: el texto no se recorta
         boton.setToolTip(paso["tooltip"])
 
         def _girar(*_args, delta=paso["delta"]):
