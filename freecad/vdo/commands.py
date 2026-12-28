@@ -13,6 +13,7 @@ from typing import ClassVar
 
 import FreeCAD as App
 
+from freecad.vdo.core.aperturas import APERTURA_TIRADOR
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.paths import ruta_icono
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
@@ -55,6 +56,10 @@ class _ComandoCreacion(_ComandoBase):
     MODULE_KEY = None
     CONFIG: ClassVar[dict] = {}
 
+    def _configuracion(self):
+        """Configuración que recibe la factoría. Los valores son claves de datos, no etiquetas."""
+        return dict(self.CONFIG)
+
     def Activated(self):
         # Entrada (commands.py) = composición: aquí se inyecta la interfaz en app/.
         from freecad.vdo.creacion import crear_modulo_interactivo
@@ -66,7 +71,7 @@ class _ComandoCreacion(_ComandoBase):
             interfaz = {"abrir_panel": abrir_panel, "colocar": colocar,
                         "adjuntar_vista": reparar_viewprovider}
         try:
-            crear_modulo_interactivo(self.MODULE_KEY, dict(self.CONFIG), **interfaz)
+            crear_modulo_interactivo(self.MODULE_KEY, self._configuracion(), **interfaz)
         except ParametroInvalido as exc:
             # Medida rechazada: se avisa sin excepción cruda en la consola (D-05).
             from freecad.vdo.ui.avisos import avisar_medida_invalida
@@ -150,12 +155,13 @@ class CmdPuerta(_ComandoCreacion):
     TOOLTIP = "Puerta paramétrica (batiente, parche)"
     ICONO = "vdo_puerta.svg"
     MODULE_KEY = "puerta"
+    # Valor de la enumeración SistemaApertura (core/aperturas.py). La etiqueta de UI no se usa aquí.
+    SISTEMA_APERTURA = APERTURA_TIRADOR
     CONFIG: ClassVar[dict] = {
         "nombre": "Puerta",
         "tipo_sistema": "Batiente Vertical",
         "tipo_montaje": "Parche",
         "sentido_apertura": "Izquierda",
-        "sistema_apertura": "Tirador Tradicional",
         "hardware_sku": "",
         "vdo_vano_id": "",
         "ancho": 400.0,
@@ -166,6 +172,9 @@ class CmdPuerta(_ComandoCreacion):
         "pos_z": 0.0,
         "anclaje": "inferior_izquierda_frente",
     }
+
+    def _configuracion(self):
+        return {**self.CONFIG, "sistema_apertura": self.SISTEMA_APERTURA}
 
     def Activated(self):
         # Guarda de seguridad: cerrar un diálogo activo antes de crear
