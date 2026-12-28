@@ -14,6 +14,8 @@ import logging
 
 import FreeCAD as App
 
+from freecad.vdo.core.view_base import _es_puerta
+
 _LOG = logging.getLogger(__name__)
 
 try:
@@ -137,9 +139,7 @@ class VDOSelectionBridge:
                     and self._tiene_prop(obj, "MarcaCorredera")):
                 return self.TARGET_CAJON
 
-            if (self._tiene_prop(obj, "TipoSistema")
-                    and self._tiene_prop(obj, "SentidoApertura")
-                    and self._tiene_prop(obj, "HardwareSKU")):
+            if _es_puerta(obj):
                 return self.TARGET_PUERTA
 
             if (self._tiene_prop(obj, "AltoZocalo")
