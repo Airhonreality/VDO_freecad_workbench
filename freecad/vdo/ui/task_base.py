@@ -20,6 +20,27 @@ def cerrar_dialogo():
         App.Console.PrintWarning("[VDO] No se pudo cerrar el diálogo activo")
 
 
+class _ConfirmacionEnterCampo(QtCore.QObject):
+    """Enter en un campo numérico o de texto confirma el campo y no llega al contenedor.
+
+    QLineEdit y QAbstractSpinBox confirman su valor con Return (editingFinished) y dejan
+    pasar la tecla. Sin este filtro la tecla sube hasta el contenedor (QDialog o TaskView),
+    que activa su botón por defecto: Aceptar (BUG-04, D-01). Va en el formulario del panel,
+    así que cubre también los campos que se creen después.
+    """
+
+    _TECLAS_CONFIRMAR = (QtCore.Qt.Key_Return, QtCore.Qt.Key_Enter)
+
+    def eventFilter(self, formulario, evento):
+        if evento.type() != QtCore.QEvent.KeyPress:
+            return False
+        if evento.key() not in self._TECLAS_CONFIRMAR:
+            return False
+        foco = QtWidgets.QApplication.focusWidget()
+        return (isinstance(foco, (QtWidgets.QLineEdit, QtWidgets.QAbstractSpinBox))
+                and formulario.isAncestorOf(foco))
+
+
 # Acción de cierre -> (método de Document, verbo del aviso de error).
 _CIERRE_TRANSACCION = {
     "commit": ("commitTransaction", "confirmar"),
@@ -58,10 +79,16 @@ class VDOTransactionMixin:
             transaction_name=transaction_name,
         )
         self.form = self._crear_widget()
+        self._confirmar_enter_en_campos(self.form)
         if obj:
             for anadir_propiedades in propiedades:
                 anadir_propiedades(obj)
             self._cargar_valores(obj)
+
+    def _confirmar_enter_en_campos(self, formulario):
+        """Instala el filtro de Enter en el formulario de un panel (ver _ConfirmacionEnterCampo)."""
+        self._filtro_enter = _ConfirmacionEnterCampo(formulario)
+        formulario.installEventFilter(self._filtro_enter)
 
     def _crear_botonera_vdo(self, main_layout, tip_aceptar=None, tip_cancelar=None):
         """Botonera Aceptar/Cancelar de los task panels; tooltips opcionales."""

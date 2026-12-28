@@ -76,6 +76,7 @@ class CocoUnifiedTaskPanel(
             transaction_name="Editar COCO Completo",
         )
         self.form = self._crear_widget()
+        self._confirmar_enter_en_campos(self.form)
         if obj:
             add_common_props(obj)
             if not hasattr(obj, "VDO_Reengrose_JSON"):
