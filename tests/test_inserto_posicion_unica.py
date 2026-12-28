@@ -160,17 +160,54 @@ class InsertoPosicionUnicaTests(unittest.TestCase):
     # -----------------------------------------------------------------
     # Panel del COCO
     # -----------------------------------------------------------------
-    def test_panel_coco_no_escribe_pos_x_de_la_puerta(self):
-        """El panel COCO escribe la pose en LocalPlacement y deja PosX como estaba."""
-        coco = self._coco("COCO_P")
-        puerta = self._puerta(coco, 1200.0, nombre="Puerta_P")
-        puerta.PosX = 555.0
-        cfg = {"nombre": "Puerta_P", "ancho": 0.0, "alto": 0.0, "espesor": 18,
-               "pos_y": 0.0, "tipo_montaje": "Parche", "tipo_sistema": "Batiente Vertical"}
-        _panel_coco_falso()._construir_puerta(
-            self.doc, coco, cfg, 0.0, 0.0, float(coco.Ancho), float(coco.Alto), [])
-        self.doc.recompute()
-        self.assertAlmostEqual(float(puerta.PosX), 555.0, places=6)
+    def test_panel_coco_fija_la_puerta_solo_en_local_placement(self):
+        """El panel COCO crea la puerta con la pose del hueco en LocalPlacement y sin PosX."""
+        from freecad.vdo.cad.colocacion_insertos import posicion_insertos_en_coco
+        for x_celda in (0.0, 300.0):
+            with self.subTest(x_celda=x_celda):
+                coco = self._coco(f"COCO_P_{x_celda:.0f}")
+                cfg = {"nombre": f"Puerta_P_{x_celda:.0f}", "ancho": 0.0, "alto": 0.0,
+                       "espesor": 18, "pos_y": 0.0, "tipo_montaje": "Parche",
+                       "tipo_sistema": "Batiente Vertical"}
+                hijos = []
+                _panel_coco_falso()._construir_puerta(
+                    self.doc, coco, cfg, x_celda, 0.0,
+                    float(coco.Ancho), float(coco.Alto), hijos)
+                self.doc.recompute()
+                puerta = hijos[0]
+                px, pz = posicion_insertos_en_coco(
+                    float(coco.Alto), float(coco.Ancho), float(coco.Espesor), x_celda, 0.0)
+                self.assertAlmostEqual(puerta.LocalPlacement.Base.x, px, places=6)
+                self.assertAlmostEqual(puerta.LocalPlacement.Base.z, pz, places=6)
+                self.assertFalse(hasattr(puerta, "PosX"))
+
+    # -----------------------------------------------------------------
+    # Sin segunda fuente de posición
+    # -----------------------------------------------------------------
+    def test_inserto_no_tiene_propiedades_de_posicion_duplicadas(self):
+        """PosX/PosY/PosZ no existen: no hay copia que pueda quedar vieja ni escritor extra."""
+        for x in POSICIONES:
+            with self.subTest(x=x):
+                coco = self._coco(f"COCO_N_{x:.0f}")
+                for nombre, inserto in (
+                        ("puerta", self._puerta(coco, x, nombre=f"Puerta_N_{x:.0f}")),
+                        ("cajon", self._cajon(coco, x, nombre=f"Cajon_N_{x:.0f}"))):
+                    with self.subTest(inserto=nombre):
+                        for eje in ("PosX", "PosY", "PosZ"):
+                            self.assertFalse(hasattr(inserto, eje))
+                            with self.assertRaises(AttributeError):
+                                setattr(inserto, eje, x)
+                        self.assertAlmostEqual(inserto.LocalPlacement.Base.x, x, places=6)
+
+    def test_configuracion_de_puerta_fija_local_placement(self):
+        """La factoría toma la posición de la configuración y la guarda solo en LocalPlacement."""
+        from freecad.vdo.cad.puerta import make_puerta
+        for x in POSICIONES:
+            with self.subTest(x=x):
+                puerta = make_puerta(self.doc, {"nombre": f"Puerta_C_{x:.0f}", "pos_x": x,
+                                                "pos_y": 0.0, "pos_z": 0.0})
+                self.assertAlmostEqual(puerta.LocalPlacement.Base.x, x, places=6)
+                self.assertFalse(hasattr(puerta, "PosX"))
 
 
 if __name__ == "__main__":

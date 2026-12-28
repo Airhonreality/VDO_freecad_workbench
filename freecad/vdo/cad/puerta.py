@@ -262,12 +262,7 @@ class PuertaFeature:
                         "Alto de la puerta (mm)").Alto = 700.0
         obj.addProperty("App::PropertyInteger", "Espesor", "Dimensiones",
                         "Espesor del panel (mm)").Espesor = 18
-        obj.addProperty("App::PropertyLength", "PosX", "Posición",
-                        "Posición X de la puerta (mm)").PosX = 0.0
-        obj.addProperty("App::PropertyLength", "PosY", "Posición",
-                        "Posición Y de la puerta (mm)").PosY = 0.0
-        obj.addProperty("App::PropertyLength", "PosZ", "Posición",
-                        "Posición Z de la puerta (mm)").PosZ = 0.0
+        # La posición del objeto es LocalPlacement (única fuente): no hay PosX/PosY/PosZ.
 
         # VDO comunes
         add_common_props(obj)
@@ -356,19 +351,18 @@ def make_puerta(doc: Any, configuracion: dict[str, Any]) -> Any | None:
     obj.Ancho = configuracion.get("ancho", 400.0)
     obj.Alto = configuracion.get("alto", 700.0)
     obj.Espesor = configuracion.get("espesor", 18)
-    obj.PosX = configuracion.get("pos_x", 0.0)
-    obj.PosY = configuracion.get("pos_y", 0.0)
-    obj.PosZ = configuracion.get("pos_z", 0.0)
     obj.VDO_Anclaje = configuracion.get(
         "anclaje", "inferior_izquierda_frente")
 
-    # Posición inicial del objeto: LocalPlacement es la pose del objeto (no del desplazamiento
-    # de la cara, que va en la geometría). Si la colocación o el panel la fijan después, sustituyen
-    # este valor.
+    # Posición inicial del objeto: LocalPlacement es la única fuente de la posición (no del
+    # desplazamiento de la cara, que va en la geometría). Si la colocación o el panel la fijan
+    # después, sustituyen este valor. Las claves pos_* son solo entrada de la factoría.
     local_placement = configuracion.get("local_placement")
     if local_placement is None:
         local_placement = _get_app().Placement(
-            _get_app().Vector(float(obj.PosX), float(obj.PosY), float(obj.PosZ)),
+            _get_app().Vector(float(configuracion.get("pos_x", 0.0)),
+                              float(configuracion.get("pos_y", 0.0)),
+                              float(configuracion.get("pos_z", 0.0))),
             _get_app().Rotation())
     obj.LocalPlacement = local_placement
     # Vínculo padre-hijo (único escritor: asociar_inserto).

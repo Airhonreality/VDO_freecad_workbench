@@ -5,7 +5,7 @@ de FreeCAD, sin mostrar el panel. Las cifras son las de tests/test_coco_colocaci
 
 - COCO 600 x 720 x 18: cavidad x0 = 18, ancho 564, alto 684. Una celda, nominal (0, 0).
 - Cajón oculta (blum_tandem, delta 49): LocalPlacement.x = 18 + 49/2 = 42.5; z = 18.
-- Puerta (formulario: ancho = 0, pos_x = 0): PosX = 18 y ancho = 564 (ancho de la celda).
+- Puerta (formulario: ancho = 0, pos_x = 0): LocalPlacement.x = 18 y ancho = 564 (ancho de la celda).
   La hoja parche sobresale 15 mm por lado (ver tests/test_coco_colocacion_vano.py).
 """
 
