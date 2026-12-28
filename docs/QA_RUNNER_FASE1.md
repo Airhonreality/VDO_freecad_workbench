@@ -30,7 +30,7 @@ Todas las ejecuciones terminan con código 0. Los logs están en `/tmp/vdo_plan/
 - Hecho: `~/.config/FreeCAD/v26-3/user.cfg` y `system.cfg` tienen mtime y ctime `2026-12-27 11:36:43`. Tamaños: 73027 y 1099 bytes. No se restauró nada.
 - `user.cfg`: contenido verificado. El diff actual frente a `user.cfg.bak_before_vdo` y frente a `user.cfg.bak_20261029_230757` es idéntico, byte a byte, al guardado en F0-2 (`/tmp/vdo_plan/fase0/F0-2/user_cfg.diff`). Con dos referencias fijas, el contenido actual es el de F0-2.
 - `system.cfg`: no hay copia de referencia. Su contenido **no está verificado**.
-- Causa: **no identificada**. Ningún log registra freecadcmd con HOME real. Durante la sesión hubo invocaciones exploratorias de freecadcmd sin HOME aislado (`probe.py`, `probe2.py`, `drv_old.py`, sin log). No se puede confirmar ni descartar que sean la causa. En el momento de comprobar no había ningún proceso de FreeCAD en ejecución.
+- Causa: **no identificada; ningún log registra freecadcmd con HOME real.** En el momento de comprobar no había ningún proceso de FreeCAD en ejecución.
 
 ## Límites
 
