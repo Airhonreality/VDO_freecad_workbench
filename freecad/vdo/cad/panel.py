@@ -155,6 +155,10 @@ class PanelFeature:
         # Vínculo con el COCO que lo contiene (lo escribe asociar_inserto).
         obj.addProperty(
             "App::PropertyLink", "ParentCOCO", "VDO", "Módulo COCO padre")
+        # Pose relativa al COCO: la escribe la colocación al terminar; la propagación la lee.
+        obj.addProperty(
+            "App::PropertyPlacement", "LocalPlacement", "VDO",
+            "Pose relativa al COCO").LocalPlacement = _get_app().Placement()
 
         obj.Proxy = self
 
