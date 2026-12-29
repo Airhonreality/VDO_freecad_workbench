@@ -1,6 +1,6 @@
 # Arquitectura VDO
 
-**Estado:** vigente tras la fase M11 del plan de minimalismo (2026-11-06). Fusiona el antiguo `PLAN_MINIMALISMO_VDO.md` (reglas MN) y los ADR de `docs/adr/`, que se han retirado.
+**Estado:** vigente tras la fase M11 del plan de minimalismo (2026-11-06). Fusiona el plan de minimalismo anterior (reglas MN) y los ADR de la misma fase, que se han retirado; el historial está en el tag `docs-antes-limpieza-2026-12-29`.
 **Cifras:** no se escriben a mano. Salen de `tools/auditoria/minimalismo.py` (fuente única). Medición vigente: `python3 -I tools/auditoria/minimalismo.py resumen`.
 
 ---
@@ -41,12 +41,12 @@
 | MN-01 | Se elimina `app/`. Cada función pasa a `core/`, `cad/` o `commands.py`. | Cumplida. |
 | MN-02 | Tres capas y entrada. | Cumplida. |
 | MN-03 | Reglas de dependencia (§2). | Cumplida; ver salvedad de `ui/` en §5. |
-| MN-04 | Datos en `freecad/vdo/datos/`: JSON para catálogos y tablas; `.py` solo si el dato necesita referencias a código. | Parcial: `vdo_hardware_catalog.json` y `vdo_manifest.json` se movieron a `datos/` en D-98. |
+| MN-04 | Datos en `freecad/vdo/datos/`: JSON para catálogos y tablas; `.py` solo si el dato necesita referencias a código. | Parcial: `hardware_catalog.json` y `manifest.json` se movieron a `datos/` en D-98 (antes con prefijo `vdo_`). |
 | MN-05 | Catálogo de herrajes solo JSON. Sin `_FALLBACK_*`. Si el archivo falta, error claro. Una sola constante de ruta: `CATALOGO_PATH` en `core/hardware_hub.py`. | Cumplida. Pendiente de confirmar el texto exacto del error si falta el JSON. |
 | MN-06 | Tabla única de sistemas de apertura en `core/aperturas.py`. Cajón y puerta la consultan; sus motores de cálculo siguen separados. | Cumplida para la tabla. |
 | MN-07 | Tabla única de estilos y colores en `ui/tema_*.py`. Ningún literal de color fuera. | Sin resolver: hay colores hex fuera de `ui/tema_*.py` (§5, excepción 5). |
 | MN-08 | Formularios desde especificación. Cada panel = tabla de campos + `accept` de pocas líneas. | Migrados: zócalo (D-70), panel (D-71), puerta (D-72), cajón (D-73). Coco solo en campos simples, rotación y pestañas (D-74, D-75). |
-| MN-09 | Renombrado `vdo_*` a nombre sin prefijo. | Cumplida para los `.py` (65 archivos, `git mv`, D-77). Mapeo completo en `docs/archivo/mapeo_m8.md`, retirado de la rama de trabajo. |
+| MN-09 | Renombrado `vdo_*` a nombre sin prefijo. | Cumplida para los `.py` (65 archivos, `git mv`, D-77). Mapeo completo en el historial de git (tag `docs-antes-limpieza-2026-12-29`). |
 | MN-10 | Reglas de estilo medidas, no impuestas: `ruff` en el alcance del plan; `mypy --strict` solo en `core/` y `cad/`. Límite de 400 líneas por archivo y 60 por función, de P5. | Vigente. |
 | MN-11 | Documentación mínima: `ARQUITECTURA.md`, `GLOSARIO.md`, deuda con responsable en `desarrollo/PLAN.md`. ADR solo para MN-01 a MN-06 y MN-09 (absorbidos en §6). | Vigente. |
 | MN-12 | Un solo registro de progreso. | Vigente. |
@@ -97,7 +97,7 @@ Ninguna excepción ha sido aprobada por el humano; las decisiones pendientes est
 
 Los ADR individuales se han retirado de `docs/`. Su decisión vigente queda aquí.
 
-- **Eliminar `app/` (MN-01, D-22, D-23, D-25).** `app/` era una capa de casos de uso esqueleto y DTO que solo coordinaba llamadas. Los stubs sin lógica se borraron (D-22); los DTO pasaron a `core/dto.py` (D-23). `minimalismo_final.json` mide `app` con 0 archivos. Consecuencia: `ui/` llama directamente a `core/` y `cad/`.
+- **Eliminar `app/` (MN-01, D-22, D-23, D-25).** `app/` era una capa de casos de uso esqueleto y DTO que solo coordinaba llamadas. Los stubs sin lógica se borraron (D-22); los DTO pasaron a `core/dto.py` (D-23). La medición final mide `app` con 0 archivos. Consecuencia: `ui/` llama directamente a `core/` y `cad/`.
 - **Tres capas y entrada (MN-02, D-31, D-39, D-40).** `core/` (dominio puro, solo stdlib), `cad/` (adaptador FreeCAD, único con App/Part/FreeCADGui), `ui/` (Qt), entrada (`commands.py`, `creacion.py`, `Init.py`, `InitGui.py`). `core/` puede probarse con `python3 -I` sin FreeCAD. Medidas finales: `core` 47 archivos, `cad` 19, `ui` 79. La meta de reducir `ui/` en líneas no se cumple (13.507 a 14.374 líneas).
 - **Reglas de dependencia (MN-03, D-31, D-12, P-08).** Ver §2. Los ciclos `core`-`cad` (P-08) y los de `cad` (D-12) están resueltos.
 - **Datos en `datos/` (MN-04, D-16, D-17).** Lo que es información y no comportamiento vive en `datos/`. Cada valor de dominio tiene una constante en `datos/valores.py`. `core/module_specs.py` carga `MODULE_SPECS` desde JSON.

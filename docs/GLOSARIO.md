@@ -58,7 +58,7 @@ Estado de la fuente: `docs/ARQUITECTURA.md` (capas y reglas MN).
 
 ## Piezas de mobiliario (diccionario semántico)
 
-Fuente absorbida: `vdo_diccionario_semantico.md`, que era un esqueleto con la tabla vacía (v0.1.0).
+Fuente absorbida: el diccionario semántico anterior, que era un esqueleto con la tabla vacía (v0.1.0).
 
 - Cada pieza semántica (fachada, base, división, lateral...) tendría una fila: qué es y qué propiedades físicas son inamovibles.
 - La semántica de mobiliario no vive en el motor geométrico (`core/panel_core.py`, agnóstico de la semántica). Si el diccionario madura, la semántica se leería como datos desde `datos/`, sin reglas en código.

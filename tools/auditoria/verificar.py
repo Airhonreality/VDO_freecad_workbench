@@ -412,7 +412,7 @@ def _defs_no_usadas(definiciones: dict[str, str], fuentes_referencia: list[str])
 
 def _contar_defs_no_usadas() -> int:
     """Cuenta definiciones de nivel módulo sin referencias en paquete, tests,
-    tools, InitGui e Init. Ver docs/metricas/README.md (definición exacta)."""
+    tools, InitGui e Init. La definición exacta está en el código."""
     definiciones: dict[str, str] = {}
     for p in sorted(FREECAD.rglob("*.py")):
         if "__pycache__" in p.parts or p.name == "__init__.py":

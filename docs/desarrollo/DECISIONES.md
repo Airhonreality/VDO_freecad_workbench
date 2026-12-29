@@ -1,6 +1,6 @@
 # Registro de decisiones de VDO
 
-Tabla única de decisiones. Fusiona `DECISIONES_DELEGADAS.md`, `QA_DECISIONES_DG.md`, `PENDIENTES_HUMANO.md` y la sección 5 de `PLAN_CORRECCION_PUNTUACION.md`.
+Tabla única de decisiones. Fusiona los registros de decisiones de la fase de minimalismo, de la ronda de QA del director, los pendientes del usuario y las decisiones del plan de corrección. Esos documentos se retiraron en la limpieza documental; su texto íntegro está en el tag `docs-antes-limpieza-2026-12-29`.
 
 **Estado:**
 - **Aprobada:** decidida por el usuario o por delegación explícita.
@@ -208,7 +208,7 @@ Estado comprobado en el cierre de M11 (2026-11-06). Algunos puntos se han resuel
 | PH-05 | Fase de depuración | Por dónde empezar con los defectos de `DEUDA_TECNICA.md` (B1 a B5). | Pendiente; el ejecutor recomienda B1 y B2 | Depuración de datos guardados. |
 | PH-06 | Merge de `minimalismo/noche-20261102` | Si se mergea y cuándo. | Pendiente | Nada en la rama de trabajo. |
 | PH-07 | Planes y ADR anteriores en `docs/` | Archivar o borrar; MN-11 descarta los ADR anteriores. | Resuelta por la fusión de esta propuesta (pendiente de aprobación) | Ver `PROPUESTA_DOCS` (fuera del repositorio). |
-| PH-08 | Duplicado `docs/mapeo_m8.md` | Eliminar la copia o conservarla. | Resuelta por la propuesta (eliminar, puntero) | Ver `ARQUITECTURA.md` §3. |
+| PH-08 | Duplicado del mapeo de módulos (copia en `docs/`) | Eliminar la copia o conservarla. | Resuelta: la copia se eliminó en la limpieza documental | Ver `ARQUITECTURA.md` §3 (MN-09). |
 
 ### 9.1 Historial de los pendientes de la sesión anterior (P-01 a P-10)
 

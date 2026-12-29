@@ -1,6 +1,6 @@
 # Pruebas de interfaz VDO
 
-Fusiona `NO_PROBADO_FASE3.md`, `REVISION_VISUAL.md`, `REVISION_VISUAL_PREPARADA.md` y `QA_UMBRALES.md`. Solo contiene lo vigente: el historial de rondas está en git (tag `docs-antes-limpieza-2026-12-29`).
+Fusiona la matriz de casos sin prueba automática, la revisión visual por panel y los umbrales de QA. Solo contiene lo vigente: el historial de rondas está en el tag `docs-antes-limpieza-2026-12-29`.
 
 ---
 

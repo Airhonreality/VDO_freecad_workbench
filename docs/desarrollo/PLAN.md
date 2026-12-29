@@ -23,7 +23,7 @@ Estado de referencia: 2026-12-29. Rama de trabajo `qa/er01-2026-12-27` (limpia, 
 
 ### F1. Minería objetiva (subagente M, solo lectura)
 - Entrada: transcript de la sesión del director `dba7e1f7-ee3f-4a6f-98a4-fa5b5737012b.jsonl` en `~/.claude/projects/-home-javi-Proyectos-VDO-minimalismo/`.
-- Salida: `docs/desarrollo/entradas/METRICAS_PROCESO.md` (llamadas por herramienta y ronda, rondas sin avance, reintentos, archivos leídos más de tres veces, tokens y tiempo por fase si el transcript lo permite).
+- Salida: `~/.local/share/vdo-ui/proceso/METRICAS_PROCESO.md (fuera del repositorio)` (llamadas por herramienta y ronda, rondas sin avance, reintentos, archivos leídos más de tres veces, tokens y tiempo por fase si el transcript lo permite).
 
 ### F2. Inventario y cuarentena (subagentes I y Q)
 - I (solo lectura): inventario de todo lo generado fuera del repositorio por el trabajo de QA: escritorio (versiones `ER01_referencia*.FCStd`, carpetas de referencia), `~/.local/share/vdo-ui/`, `~/.local/state/vdo-qa/`, `~/.local/state/vdo-pipeline/`, `~/.local/bin/vdo-*`, `~/.config/systemd/user/vdo-*`, `/tmp/vdo_qa*`, `/tmp/captura_prueba.*`, `~/.claude/plans/`. Cada elemento con tamaño, fecha, origen y una recomendación: conservar, cuarentena o eliminar. Salida: `INVENTARIO.md` fuera del repositorio.
@@ -33,10 +33,10 @@ Estado de referencia: 2026-12-29. Rama de trabajo `qa/er01-2026-12-27` (limpia, 
 ### F3. Entrevista de cierre (subagente E, solo lectura)
 - Requisito: F1 completa. Se contrasta cada respuesta con METRICAS_PROCESO.md.
 - Ocho preguntas concretas, con evidencia obligatoria: ronda más costosa, cambios revertidos y motivo, invariantes no comprobadas, información que faltó del arnés o de la app, prompts de subagente que funcionaron o fallaron.
-- Salida: `docs/desarrollo/entradas/ENTREVISTA_DIRECTOR.md`, solo con respuestas verificadas.
+- Salida: `~/.local/share/vdo-ui/entrevista-director.md (fuera del repositorio)`, solo con respuestas verificadas.
 
 ### F4. Limpieza documental del repositorio (subagente D: propuesta, luego aplicación)
-- D propone: qué documentos se conservan, cuáles se mueven fuera, cuáles se fusionan. Criterio: cada documento responde a una pregunta concreta. Salida: `docs/desarrollo/entradas/PROPUESTA_DOCS.md`.
+- D propone: qué documentos se conservan, cuáles se mueven fuera, cuáles se fusionan. Criterio: cada documento responde a una pregunta concreta. Salida: `~/.local/share/vdo-ui/proceso/PROPUESTA_DOCS.md (fuera del repositorio)`.
 - Aplicación solo después de la aprobación del usuario, por commits con nombres de archivo.
 
 ### F5. Proceso documentado (subagente P, tras F3 y F4)

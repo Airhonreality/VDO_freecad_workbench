@@ -1,6 +1,6 @@
 # MCP Agent Manual — Protocolo de fichas técnicas VDO
 
-Ubicación: `tools/vdo_erp_sync/MCP_AGENT_MANUAL.md`
+Ubicación: `tools/erp_sync/MCP_AGENT_MANUAL.md`
 
 Este documento define el protocolo canónico que todo agente MCP debe seguir al procesar fichas técnicas de fabricante para el sistema VDO (Neon + FreeCAD Macros).
 
@@ -10,7 +10,7 @@ Este documento define el protocolo canónico que todo agente MCP debe seguir al 
 
 Procesar cotas de fabricante (hardware/herrajes) → validar → persistir en Neon → dejar `vdo_hardware_catalog.json` disponible en la raíz de macros para lectura directa de FreeCAD.
 
-Todo el código vive en: `tools/vdo_erp_sync/`
+Todo el código vive en: `tools/erp_sync/`
 
 ---
 
@@ -91,13 +91,13 @@ Regla de oro: **nunca** enviar `dryRun: false` sin aprobación explícita del op
    path.resolve(__dirname, '../../vdo_hardware_catalog.json')
    ```
 
-   Desde `tools/vdo_erp_sync/src/` eso resuelve a la raíz de macros donde FreeCAD lo lee directamente.
+   Desde `tools/erp_sync/src/` eso resuelve a la raíz de macros donde FreeCAD lo lee directamente.
 
 ---
 
 ## 3. Comandos de verificación
 
-Desde `tools/vdo_erp_sync/`:
+Desde `tools/erp_sync/`:
 
 ```bash
 npm install
@@ -110,6 +110,6 @@ npm run typecheck
 ## 4. Reglas de seguridad para agentes
 
 - No modificar archivos `.py` ni `.FCMacro` de la raíz de macros.
-- No ejecutar operaciones destructivas (`rm -rf`) fuera del árbol local `tools/vdo_erp_sync/`.
-- Mantener la raíz del repo libre de `package.json`, `tsconfig.json` y `node_modules` a primer nivel; todo el tooling vive dentro de `tools/vdo_erp_sync/`.
+- No ejecutar operaciones destructivas (`rm -rf`) fuera del árbol local `tools/erp_sync/`.
+- Mantener la raíz del repo libre de `package.json`, `tsconfig.json` y `node_modules` a primer nivel; todo el tooling vive dentro de `tools/erp_sync/`.
 - `--dry-run` es obligatorio en cualquier push a Neon.

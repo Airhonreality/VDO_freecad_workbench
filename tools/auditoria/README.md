@@ -71,5 +71,5 @@ El guardián escribía los números con `str()`, y con `LC_NUMERIC=es_CO.UTF-8` 
 
 ## Limitaciones
 
-- Las cifras de la línea base de métricas de la fase de minimalismo están en `docs/archivo/` del historial de git (tag `docs-antes-limpieza-2026-12-29`), no en la rama de trabajo.
+- Las cifras de la línea base de la fase de minimalismo están en el historial de git (tag `docs-antes-limpieza-2026-12-29`), no en la rama de trabajo.
 - Los scripts que generaron las primeras mediciones estaban fuera del repositorio y no se conservan aquí. Las cifras vigentes se reproducen con los comandos de arriba.
