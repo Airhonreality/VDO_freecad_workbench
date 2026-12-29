@@ -6,7 +6,8 @@ from typing import Any, cast
 from freecad.vdo.core import reengrose_geometria as VDO_RE_GEOMETRIA
 from freecad.vdo.core import reengrose_interferencias as VDO_RE_INTERFERENCIAS
 from freecad.vdo.core.layout_matriz import Layout
-from freecad.vdo.core.layout_modelo import AXIS_X, AXIS_Y, EPS, Cell, Track
+from freecad.vdo.core.layout_modelo import AXIS_X, AXIS_Y, EPS, Cell, LayoutError, Track
+from freecad.vdo.core.layout_posiciones import tamanos_tramos, validar_posiciones
 from freecad.vdo.core.layout_resuelto import (
     PanelPiece,
     ResolvedCell,
@@ -179,6 +180,28 @@ def _piezas_divisiones_celda(cell: Cell, resueltos: Sequence[ResolvedTrack],
                 f"Repisa_Y_{safe}_{seq[0]:03d}"))
 
 
+def _medidas_por_posiciones(cell: Cell, alto: float, espesor: float, etiqueta: str,
+                            warnings: list[str]) -> list[float] | None:
+    """Altura de cada tramo si la celda tiene baldas con posición; None = equiespaciado.
+
+    Si las posiciones ya no cumplen la regla con el alto real del vano (p. ej. se cambió
+    el alto del COCO), se avisa y el reparto vuelve a ser equiespaciado. No se lanza error.
+    """
+    if cell.posiciones is None:
+        return None
+    if len(cell.children) != len(cell.posiciones) + 1:
+        warnings.append(
+            f"{etiqueta}: el número de baldas no coincide con sus posiciones; "
+            "se reparte equiespaciada.")
+        return None
+    try:
+        validas = validar_posiciones(cell.posiciones, alto, espesor)
+    except LayoutError as exc:
+        warnings.append(f"{etiqueta}: {exc} Se reparte equiespaciada.")
+        return None
+    return tamanos_tramos(validas, alto, espesor)
+
+
 def _resolver_celda(cell: Cell, x: float, z: float, w: float, h: float,
                     espesor: float, pieces: list[PanelPiece], warnings: list[str],
                     level: int, seq: list[int],
@@ -197,15 +220,19 @@ def _resolver_celda(cell: Cell, x: float, z: float, w: float, h: float,
         return resuelto
 
     axis = cell.axis
+    etiqueta = f"vano {cell.label} eje {axis}"
+    total = nominal_w if axis == AXIS_X else nominal_h
     tracks = [
         Track(f"{cell.px}.{i + 1}" if axis == AXIS_X
               else f"{cell.py}.{i + 1}", child.fixed)
         for i, child in enumerate(cell.children)
     ]
+    medidas = (_medidas_por_posiciones(cell, total, espesor, etiqueta, warnings)
+               if axis == AXIS_Y else None)
+    if medidas is not None:
+        tracks = [Track(track.id, medida) for track, medida in zip(tracks, medidas)]
     extras = _extras_divisiones_celda(cell, espesor, reengroses)
 
-    etiqueta = f"vano {cell.label} eje {axis}"
-    total = nominal_w if axis == AXIS_X else nominal_h
     resueltos = _resolver_track(
         tracks, total, espesor, etiqueta, warnings, extras_internos=extras)
 

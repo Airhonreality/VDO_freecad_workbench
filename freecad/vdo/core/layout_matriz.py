@@ -16,6 +16,7 @@ from freecad.vdo.core.layout_modelo import (
     _sufijo_id,
     _to_float,
 )
+from freecad.vdo.core.layout_posiciones import validar_posiciones
 
 _LOG = logging.getLogger(__name__)
 
@@ -218,6 +219,35 @@ class Layout:
                 nuevos.append(Cell(px=px, py=py))
         cell.axis = axis
         cell.children = nuevos
+        cell.fijar_posiciones(None)
+        return True
+
+    def set_split_posiciones(self, cell: Cell | None, posiciones: Iterable[object],
+                             alto_vano: float, espesor: float) -> bool:
+        """Subdivide la celda en baldas con posición explícita (eje Y, D-23, ronda 31).
+
+        `posiciones`: mm desde la cara interior inferior del vano hasta la cara inferior de
+        cada balda. La validación es la de core/layout_posiciones (LayoutError si no cumple).
+        Los hijos existentes se reutilizan si ya eran de eje Y, como en set_split.
+        """
+        if cell is None:
+            return False
+        validas = validar_posiciones(list(posiciones), alto_vano, espesor)
+        etiquetas = self._etiquetas_hijos(cell, AXIS_Y, len(validas) + 1)
+        viejos = list(cell.children or [])
+        mismo_eje = cell.axis == AXIS_Y
+        nuevos: list[Cell] = []
+        for k, (px, py) in enumerate(etiquetas):
+            if mismo_eje and k < len(viejos):
+                child = viejos[k]
+                child.px = px
+                child.py = py
+                nuevos.append(child)
+            else:
+                nuevos.append(Cell(px=px, py=py))
+        cell.axis = AXIS_Y
+        cell.children = nuevos
+        cell.fijar_posiciones(validas)
         return True
 
     def disable_split(self, cell: Cell | None) -> bool:
@@ -225,6 +255,7 @@ class Layout:
             return False
         cell.axis = None
         cell.children = []
+        cell.fijar_posiciones(None)
         return True
 
     def set_cell_fixed(self, cell: Cell | None, fixed: object) -> None:
