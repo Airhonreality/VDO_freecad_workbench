@@ -441,7 +441,12 @@ PANEL_SUBDIVISION = (
     ("Partes:", {"tipo": "spin", "clave": "n_partes",
                  "valor_defecto": 2, "rango": (2, 8)}),
     ("Modo:", {"tipo": "combo", "clave": "modo",
-               "items": [("Equitativo (1/N)", None), ("Medida fija", None)]}),
+               "items": [("Equitativo (1/N)", None), ("Medida fija", None),
+                         ("Posiciones (mm desde abajo)", None)]}),
+    ("Posiciones:", {"tipo": "texto", "clave": "posiciones", "valor_defecto": "",
+                     "tooltip": ("Altura de cada balda en mm, medida desde la cara inferior del "
+                                 "vano hasta la cara inferior de la balda, separadas por ';'. "
+                                 "Solo se usa con Modo = Posiciones (repisas, eje Y).")}),
 )
 
 BOTON_APLICAR_SUBDIVISION = {"tipo": "boton", "clave": "aplicar_sub",

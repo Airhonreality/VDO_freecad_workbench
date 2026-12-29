@@ -106,6 +106,7 @@ class PaginaVano(_PaginaBase):
         self.combo_eje = builder.widget("eje")
         self.spin_n_partes = builder.widget("n_partes")
         self.combo_dist = builder.widget("modo")
+        self.edit_posiciones = builder.widget("posiciones")
         btn_ap_sub = builder.construir_suelto(lay_sub, BOTON_APLICAR_SUBDIVISION)
         btn_ap_sub.clicked.connect(self._aplicar_subdivision)
         self.stack_dock.addWidget(panel_subdiv)
@@ -235,12 +236,18 @@ class PaginaVano(_PaginaBase):
                 act = k
                 break
         if act == "subdividir":
+            texto_modo = self.combo_dist.currentText()
+            if "Posiciones" in texto_modo:
+                modo = "posiciones"
+            else:
+                modo = "equitativo" if "Equitativo" in texto_modo else "fijo"
             return {
                 "tipo": "subdividir",
                 "celda": self._celda_actual,
                 "eje": "X" if "Vertical" in self.combo_eje.currentText() else "Y",
                 "n_partes": self.spin_n_partes.value(),
-                "modo": "equitativo" if "Equitativo" in self.combo_dist.currentText() else "fijo"
+                "modo": modo,
+                "posiciones_texto": self.edit_posiciones.text(),
             }
         elif act == "cajon":
             return {
