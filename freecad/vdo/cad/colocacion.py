@@ -53,20 +53,17 @@ def ancla_local(obj: Any, anclaje: str | None = None) -> Any:
       Z: inferior (min) / superior (max)
     """
     anclaje = anclaje or getattr(obj, "VDO_Anclaje", ANCLAJE_DEFAULT)
+    # Siempre en marco local (sin el Placement del objeto). Medir el BoundBox de Shape daría la
+    # caja en mundo: un objeto ya colocado tendría el ancla desplazada por su posición (R15-01).
+    bb = _forma_local(obj).BoundBox
     hueco = _hueco_declarado(obj)
     if hueco is not None:
-        # Marco local: el hueco no depende de dónde esté el objeto ahora (R12-B).
-        bb = _forma_local(obj).BoundBox
+        # El hueco que declara la puerta no depende de dónde esté el objeto ahora (R12-B).
         xmin, xmax, zmin, zmax = hueco
-        ymin, ymax = bb.YMin, bb.YMax
     else:
-        bb = obj.Shape.BoundBox
-        if bb is None:
-            xmin = xmax = ymin = ymax = zmin = zmax = 0.0
-        else:
-            xmin, xmax = bb.XMin, bb.XMax
-            ymin, ymax = bb.YMin, bb.YMax
-            zmin, zmax = bb.ZMin, bb.ZMax
+        xmin, xmax = bb.XMin, bb.XMax
+        zmin, zmax = bb.ZMin, bb.ZMax
+    ymin, ymax = bb.YMin, bb.YMax
 
     izquierda = str(anclaje).startswith(("inferior_izquierda", "superior_izquierda"))
     derecha = str(anclaje).startswith(("inferior_derecha", "superior_derecha"))
