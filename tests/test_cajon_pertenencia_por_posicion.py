@@ -18,6 +18,11 @@ import FreeCAD as App
 from tests.soporte.requisitos import requiere_freecad
 
 
+def _largo_frente(caj):
+    """Largo en X del frente: la pieza más ancha del cajón (la caja siempre es más estrecha)."""
+    return max(s.BoundBox.XLength for s in caj.Shape.Solids)
+
+
 def _dentro(bb_interno, bb_externo, tol=1e-6):
     return (bb_interno.XMin >= bb_externo.XMin - tol and bb_interno.XMax <= bb_externo.XMax + tol
             and bb_interno.YMin >= bb_externo.YMin - tol and bb_interno.YMax <= bb_externo.YMax + tol
@@ -104,6 +109,20 @@ class PertenenciaPorPosicionTests(unittest.TestCase):
         self._colocar(caj, (5000.0, 0.0, 0.0))
         self.assertEqual(caj.ParentCOCO.Name, coco.Name)
         self.assertEqual([h.Name for h in insertos_propios(coco)], [caj.Name])
+
+    def test_cajon_que_entra_en_un_coco_toma_su_ancho_de_modulo(self):
+        # R23-02: el cajón sin COCO seleccionado toma del COCO que lo contiene el ancho de módulo y el
+        # interior (R15-04). El frente ocupa el módulo menos 2 mm por costado (D-20).
+        for i, ancho in enumerate((955.0, 975.0, 800.0)):
+            with self.subTest(ancho_coco=ancho):
+                coco = self._coco(f"COCO_Ancho_{i}", ancho, x=i * 2000.0)
+                caj = self._cajon_sin_seleccion(f"Cajon_Ancho_{i}")
+                self._colocar(caj, (i * 2000.0, 0.0, 0.0))
+                self.assertEqual(caj.ParentCOCO.Name, coco.Name)
+                self.assertAlmostEqual(float(caj.AnchoModulo), float(coco.Ancho), places=6)
+                self.assertAlmostEqual(float(caj.AnchoLibre),
+                                       float(coco.Ancho) - 2.0 * float(coco.Espesor), places=6)
+                self.assertAlmostEqual(_largo_frente(caj), float(coco.Ancho) - 4.0, places=6)
 
     def test_la_pose_relativa_se_escribe_con_el_coco_ya_asociado(self):
         # Al asociarse, LocalPlacement es la pose respecto al COCO; el mundo se recupera con su Placement.

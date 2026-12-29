@@ -195,6 +195,10 @@ def _asignar_pertenencia(obj: Any, mundo: Any) -> None:
     if coco is None or _mismo_padre(coco, getattr(obj, "ParentCOCO", None)):
         return
     asociar_inserto(coco, obj)
+    # Al entrar en un COCO, el cajón toma sus medidas de él (R23-02). El proxy lo implementa.
+    gancho = getattr(getattr(obj, "Proxy", None), "al_entrar_en_coco", None)
+    if gancho is not None:
+        gancho(obj, coco)
 
 
 def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:

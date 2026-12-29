@@ -39,6 +39,7 @@ from freecad.vdo.core.cajon_correderas import (
 )
 from freecad.vdo.core.facade_contract import MONTAJE_EMBEBIDA, MONTAJE_PARCHE, MONTAJE_SEMIPARCHE
 from freecad.vdo.core.helpers import _get_app, _get_part
+from freecad.vdo.core.layout_modelo import medidas_cajon_en_coco
 from freecad.vdo.datos.valores import BLUM_TANDEM, MELAMINA_ESTANDAR
 
 # =====================================================================
@@ -167,6 +168,17 @@ class CajonFeature:
     def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
         """Vuelve a marcar Placement como solo lectura en archivos anteriores (D-10)."""
         marcar_placement_derivado(fp)
+
+    def al_entrar_en_coco(self, fp: Any, coco: Any) -> None:  # Any: objetos de FreeCAD
+        """Toma el interior y el ancho de módulo del COCO que lo contiene (R23-02, R15-04).
+
+        Lo llama la colocación cuando el cajón queda dentro del volumen de ``coco``. Es la misma
+        función que usa el comando al crear con COCO seleccionado (medidas_cajon_en_coco), así que
+        la medida depende solo del COCO, no de si estaba seleccionado al crear el cajón.
+        """
+        medidas = medidas_cajon_en_coco(float(coco.Alto), float(coco.Ancho), float(coco.Espesor))
+        fp.AnchoLibre = medidas["ancho_libre"]
+        fp.AnchoModulo = medidas["ancho_modulo"]
 
     # -----------------------------------------------------------------
     def _config(self, fp: Any) -> dict[str, Any]:
