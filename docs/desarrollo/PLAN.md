@@ -66,3 +66,50 @@ Estado de referencia: 2026-12-29. Rama de trabajo `qa/er01-2026-12-27` (limpia, 
 - Los cambios del director nocturno no están revisados. Solo se incorporan por partes, con causa raíz y prueba.
 - Las medidas S6, S7 y D-49 son supuestos, no datos de la imagen.
 - La validación de la GUI se hizo con un dock de 515 px. El ancho real es desconocido.
+
+---
+
+## Deuda y defectos abiertos (fusión de DEUDA_TECNICA, PLAN_CORRECCION_PUNTUACION y PENDIENTES_HUMANO)
+
+Solo lo que sigue abierto. Lo resuelto está en `DECISIONES.md` con su ID.
+
+### Defectos
+
+| ID | Estado | Qué falta | Decisión |
+|---|---|---|---|
+| B5 / QA-D08 | Abierto | SIGSEGV intermitente al cerrar la suite de nivel 2. No reproducido en 25 ejecuciones. | PC-10: bloqueante hasta tener log real. Pendiente aceptar el motivo o pedir campaña más larga. |
+| QA-D05 | Cerrado con reserva | `"abc"` no muestra aviso en el espesor de la cabecera (`spin_e`); el rango -100/0 sigue igual. | Pendiente de prueba. |
+| QA-D10 | Parcial | Escrituras fuera de la sandbox: queda una duda en `tests/test_smoke_l3_desk_assembly.py` (línea 199). `user.cfg` no se toca sin ver el diff. | PC-06. |
+| QA-D13 | Cerrado en código; oráculos sin aprobación explícita | Fachada de cajón en z=0. Los oráculos cambian solo z (0.0 a 2.0). | Confirmar la aprobación de los oráculos. |
+| QA-D22 | Deuda aceptada | 11 excepciones de lógica de dominio en `ui/` congeladas. | Aceptada como recomendación R; no se mueve a `core/` en este ciclo. |
+| Baseline | Sin resultado | La suite GUI en offscreen sale con código 0 y sin `RESUMEN`. Causa sin diagnosticar. | Diagnóstico pendiente. |
+| P-06 / B7a | Abierto | `rotacion_z` duplicado en `core/helpers.py` y `cad/propiedades.py`. Se elimina en M5. | DECISIONES P-06. |
+| B7b | Por verificar | Cargador de `ANCLAJES` duplicado en `core/module_props.py` y `cad/propiedades.py` (D-10). | Verificar y resolver. |
+| P-10 | Abierto | Golden nuevo de `nesting_presets` (el módulo carga desde D-99; falta el golden). | DECISIONES P-10. |
+
+### Calidad y estilo
+
+| ID | Estado | Qué falta |
+|---|---|---|
+| D1 | Abierto (MN-07) | Colores hex fuera de `ui/tema_*.py` en SVG, HTML y `QColor`: la medición de 2026-11-06 da 0 en `ui/`, pero la regla completa de MN-07 no se ha verificado. |
+| C3 | Decisión del usuario | `tools/auditoria/verificar.py` congelado y con 9 errores de Ruff; el usuario decide si se levanta el veto. |
+| A4 | Informativo | El plan cita 518 líneas de `app/`; la base medida tiene 941. La diferencia no está explicada. |
+
+### Verificación visual y entrega
+
+| ID | Estado | Qué falta |
+|---|---|---|
+| I1 | Pendiente del usuario | Revisión visual en FreeCAD de los paneles cambiados (D-40, D-70 a D-75, icono de D-76). Ver `PRUEBAS_UI.md`. |
+| PH-02 | Pendiente | `dist/VDO-1.1.0.zip` no existe en `dist/`. Regenerar con `tools/build_zip.py` al preparar la instalación. |
+| PH-06 | Pendiente | Merge de `minimalismo/noche-20261102`; decidir después de la revisión visual. |
+| Nivel 3 | Pendiente | Revisión visual de paneles (PRUEBAS_UI §4). |
+
+### Decisiones que espera el usuario
+
+1. Aceptar o rechazar la reserva de QA-D05 y el motivo documentado del SIGSEGV (PC-10).
+2. Confirmar los oráculos de QA-D13.
+3. Decidir si se levanta el veto sobre `verificar.py` (C3).
+4. Decidir si se migran los documentos de la ronda 1 con "Oculta Blum Tandem" (DG-10).
+5. Fijar el supuesto sobre el CSV antiguo del optimizador (DG-18).
+6. Decidir la mitigación de DG-14 (valor por defecto del alto de caja).
+7. Aprobar la lista de eliminaciones y fusiones de la limpieza documental.
