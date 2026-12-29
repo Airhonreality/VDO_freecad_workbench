@@ -8,7 +8,7 @@ import FreeCAD as App
 from freecad.vdo.cad.documento import recalcular
 from freecad.vdo.cad.panel import leer_fresado
 from freecad.vdo.cad.propiedades import anadir_propiedad_texto, asignar_propiedades
-from freecad.vdo.core.panel_core import rotulo_largo
+from freecad.vdo.core.panel_core import ROTULO_ANCHO, rotulo_largo
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.inspector_paginas import (
@@ -69,7 +69,7 @@ class PaginaPieza(_PaginaBase):
         # Rótulo de Largo según la orientación (en vertical es la altura): lo fija cargar_panel.
         # Una fila por etiqueta (R28-02): dos etiquetas en la misma fila se superponen.
         self.clave_largo = _fila(0, "Largo", self.lbl_largo, "Largo (mm):")
-        _fila(1, "Ancho", self.lbl_ancho, "Ancho (mm):")
+        _fila(1, "Ancho", self.lbl_ancho, f"{ROTULO_ANCHO} (mm):")
         _fila(2, "Espesor", self.lbl_espesor, "Espesor (mm):")
         _fila(3, "CantoNorte", self.lbl_canto_norte, "Canto N:")
         _fila(4, "CantoSur", self.lbl_canto_sur, "Canto S:")

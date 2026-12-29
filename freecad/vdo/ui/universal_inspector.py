@@ -225,7 +225,8 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         self.micro_header.cargar_panel(
             _float_seguro(getattr(obj, "Ancho", None)),
             _float_seguro(getattr(obj, "Largo", None)),
-            _float_seguro(getattr(obj, "Espesor", None)))
+            _float_seguro(getattr(obj, "Espesor", None)),
+            getattr(obj, "VDO_Orientacion", "horizontal"))
 
     def mostrar_objeto(self, obj):
         """Muestra `obj` como objeto de trabajo, con la misma regla que una selección.

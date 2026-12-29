@@ -52,6 +52,9 @@ _EJES_MUNDO: tuple[str, str, str] = ("X", "Y", "Z")
 
 # Rótulo de la medida Largo en la cabecera: en vertical es la altura.
 _ROTULO_LARGO: dict[str, str] = {"horizontal": "Largo", "vertical": "Alto"}
+# Rótulo de la medida Ancho (igual en las dos orientaciones). Única fuente de este nombre para
+# la barra superior y el bloque "Pieza / Tablero" del inspector (R30-02, D-35).
+ROTULO_ANCHO = "Ancho"
 
 
 def ejes_panel(orientacion: str) -> dict[str, str]:
