@@ -2,7 +2,8 @@
 
 Contrato de Draft (draftguitools/gui_snapper.py, getPoint y getcoords): en modo relativo el
 punto tecleado se suma a `last`; si `last` es None, se suma al origen (0, 0, 0). La
-herramienta de colocación debe pasar como `last` el último punto colocado en el documento.
+herramienta de colocación debe pasar como `last` el ancla del último COCO vigente del documento
+(D-47, ronda 38: solo los COCO son referencia).
 
 El Snapper falso reproduce ese contrato. La prueba en GUI real queda para U.
 """
@@ -47,7 +48,7 @@ class _GuiFalsa:
         return None
 
 
-def _colocar_en_fila(nombres, delta, clave="panel_estandar", config=None):
+def _colocar_en_fila(nombres, delta, clave="coco_4c", config=None):
     """Crea y coloca cada módulo con el Snapper relativo; devuelve (snapper, objetos)."""
     snapper = _SnapperRelativo(delta)
     gui_anterior = placement.Gui
@@ -105,7 +106,8 @@ class ColocacionRelativaTests(unittest.TestCase):
 
     def _sonda(self, nombre, delta):
         """Coloca un módulo de sonda con ΔX ``delta``, lo borra y devuelve (snapper, X de anclaje)."""
-        snap, (s,) = _colocar_en_fila([nombre], delta)
+        # La sonda es un panel: un módulo que no es COCO no debe ser referencia (D-47).
+        snap, (s,) = _colocar_en_fila([nombre], delta, "panel_estandar")
         x = self._ancla_x(s)
         self.doc.removeObject(s.Name)
         self.doc.recompute()
@@ -192,6 +194,65 @@ class ColocacionRelativaTests(unittest.TestCase):
         App.setActiveDocument(otro.Name)
         snapper, _objetos = _colocar_en_fila(["Panel_Doc_B1"], 450.0)
         self.assertIsNone(snapper.last_recibidos[0])
+
+
+@requiere_freecad
+class ReferenciaSoloCocoTests(unittest.TestCase):
+    """B35-04 (D-47, ronda 38): la referencia de Relativo es SIEMPRE el último COCO vigente.
+
+    Un panel suelto (fuera de cualquier COCO) colocado después no es referencia. Antes su punto
+    entraba en el registro y el COCO siguiente quedaba a ΔX desde el panel (3800 en vez de 800).
+    Los valores son datos de la prueba; el código de producción no los conoce.
+    """
+
+    def setUp(self):
+        self.doc = App.newDocument("TestReferenciaSoloCoco")
+        App.setActiveDocument(self.doc.Name)
+
+    def tearDown(self):
+        App.closeDocument(self.doc.Name)
+
+    def _ancla_x(self, obj):
+        return obj.Shape.BoundBox.XMin
+
+    def _coco_a_panel_suelto_coco_b(self, delta):
+        # COCO A en el origen; un panel suelto a ΔX 3000 (fuera de A); COCO B a ΔX delta.
+        _snap_a, (a,) = _colocar_en_fila(["Coco_A"], 0.0)
+        _snap_p, (p,) = _colocar_en_fila(["Panel_Suelto"], 3000.0, "panel_estandar")
+        self.assertIsNone(getattr(p, "ParentCOCO", None), "precondición: el panel queda suelto")
+        self.doc.recompute()
+        snap_b, (b,) = _colocar_en_fila(["Coco_B"], delta)
+        return a, snap_b, b
+
+    def test_panel_suelto_no_es_referencia_con_delta_800(self):
+        _a, snap_b, b = self._coco_a_panel_suelto_coco_b(800.0)
+        self.assertAlmostEqual(snap_b.last_recibidos[0].x, 0.0, places=6)
+        self.assertAlmostEqual(self._ancla_x(b), 800.0, places=6)
+
+    def test_panel_suelto_no_es_referencia_con_delta_1035(self):
+        _a, snap_b, b = self._coco_a_panel_suelto_coco_b(1035.0)
+        self.assertAlmostEqual(snap_b.last_recibidos[0].x, 0.0, places=6)
+        self.assertAlmostEqual(self._ancla_x(b), 1035.0, places=6)
+
+    def test_sin_coco_la_referencia_es_el_origen(self):
+        # Solo hay un panel suelto: no hay COCO vigente, así que la siguiente parte del origen.
+        _snap_p, (p,) = _colocar_en_fila(["Panel_Solo"], 3000.0, "panel_estandar")
+        self.assertIsNone(getattr(p, "ParentCOCO", None), "precondición: el panel queda suelto")
+        self.doc.recompute()
+        snap_b, (b,) = _colocar_en_fila(["Coco_Solo"], 800.0)
+        self.assertIsNone(snap_b.last_recibidos[0])
+        self.assertAlmostEqual(self._ancla_x(b), 800.0, places=6)
+
+    def test_coco_corregido_a_mano_es_la_referencia_actual(self):
+        # Un COCO movido a mano (Datos > Placement, como en r35) es la referencia en su nueva
+        # posición. El registro no guarda el punto de colocación: no queda un punto de sesión.
+        _snap_a, (a,) = _colocar_en_fila(["Coco_A_Mano"], 0.0)
+        a.Placement = App.Placement(App.Vector(500.0, 0.0, 0.0), App.Rotation())
+        self.doc.recompute()
+        self.assertAlmostEqual(self._ancla_x(a), 500.0, places=6)
+        snap_b, (b,) = _colocar_en_fila(["Coco_B_Mano"], 800.0)
+        self.assertAlmostEqual(snap_b.last_recibidos[0].x, 500.0, places=6)
+        self.assertAlmostEqual(self._ancla_x(b), 1300.0, places=6)
 
 
 @requiere_freecad

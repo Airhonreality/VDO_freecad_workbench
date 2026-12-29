@@ -18,7 +18,7 @@ from freecad.vdo.cad.colocacion import (
     aplicar_colocacion,
     preparar_colocacion,
     punto_de_referencia,
-    registrar_punto_colocado,
+    registrar_coco_colocado,
 )
 
 _LOG = logging.getLogger(__name__)
@@ -123,7 +123,7 @@ class ColocadorModulo:
         if snapper is not None:
             try:
                 self._medio = "draft"
-                # `last` es la base del modo relativo (ΔX tecleado): el último módulo colocado.
+                # `last` es la base del modo relativo (ΔX tecleado): el último COCO vigente (D-47).
                 snapper.getPoint(
                     last=punto_de_referencia(self.obj.Document),
                     callback=self._on_point,
@@ -297,7 +297,7 @@ class ColocadorModulo:
         # Un módulo colocado queda visible aunque no se haya movido el ratón antes del clic.
         self._mostrar()
         if self._punto is not None:
-            registrar_punto_colocado(self.obj, self._punto)
+            registrar_coco_colocado(self.obj)
         if self.on_done:
             self.on_done()
 

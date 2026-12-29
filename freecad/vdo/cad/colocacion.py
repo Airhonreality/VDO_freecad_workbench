@@ -17,7 +17,7 @@ from freecad.vdo.cad.cascada_borrado import asociar_inserto
 from freecad.vdo.cad.propiedades import rotacion_z
 from freecad.vdo.core.dto import ColocarModuloDTO, ColocarModuloResultado
 from freecad.vdo.core.module_props import ANCLAJE_DEFAULT
-from freecad.vdo.core.view_base import _es_cajon, _es_coco, _es_puerta
+from freecad.vdo.core.view_base import _es_coco
 
 
 def leer_rotacion(obj: Any) -> float:
@@ -218,41 +218,31 @@ def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
     escribir_pose(obj, mundo)
 
 
-# Puntos de anclaje colocados, por documento (clave: doc.Uid), en orden de colocación, cada uno
-# con la identidad del módulo que se colocó. Es la referencia del modo relativo de la colocación:
-# el mismo papel que `last` en Draft. Vive aquí, no en la herramienta, para que cualquier entrada
-# relativa (ΔX, ΔY, ΔZ) use una única fuente. La referencia es el último módulo que todavía existe
-# (R16-01): si se borra, pasa al anterior vigente; si no queda ninguno, vuelve al origen. Los
-# insertos no entran en la lista (R19-01).
-_PUNTOS_COLOCADOS: dict[str, list[tuple[str, int, Any]]] = {}
+# COCO colocados, por documento (clave: doc.Uid), en orden de colocación, cada uno con su identidad
+# (nombre e ID). Es la referencia del modo relativo: el último COCO que todavía existe (D-47). Solo
+# los COCO entran aquí; un panel, zócalo o inserto no es referencia, esté donde esté. No se guarda
+# ningún punto: el punto de referencia es el ancla actual del COCO, así una corrección a mano de su
+# posición se sigue y no queda un punto de sesión. Si no queda ningún COCO, vuelve al origen.
+_COCOS_COLOCADOS: dict[str, list[tuple[str, int]]] = {}
 
 
 def punto_de_referencia(doc: Any) -> Any | None:
-    """Punto del último módulo colocado en ``doc`` que sigue existiendo; None si no queda ninguno."""
+    """Ancla actual del último COCO de ``doc`` que sigue existiendo; None si no queda ninguno."""
     if doc is None:
         return None
-    for nombre, id_objeto, punto in reversed(_PUNTOS_COLOCADOS.get(doc.Uid, [])):
+    for nombre, id_objeto in reversed(_COCOS_COLOCADOS.get(doc.Uid, [])):
         # Nombre e ID: FreeCAD reutiliza el Name tras borrar, pero no el ID.
         obj = doc.getObject(nombre)
-        if obj is not None and obj.ID == id_objeto:
-            return App.Vector(punto)
+        if obj is not None and obj.ID == id_objeto and _es_coco(obj):
+            return obj.Placement.multVec(ancla_local(obj))
     return None
 
 
-def es_inserto(obj: Any) -> bool:
-    """Puerta, cajón o división colgada de un COCO. Sus posiciones no son referencia (D-14)."""
-    return _es_puerta(obj) or _es_cajon(obj) or getattr(obj, "ParentCOCO", None) is not None
-
-
-def registrar_punto_colocado(obj: Any, punto: Any) -> None:
-    """Añade ``punto`` como último colocado de su documento, ligado al módulo ``obj``.
-
-    Un inserto no se registra (R19-01): la referencia de Relativo es el último módulo vigente.
-    """
-    if es_inserto(obj):
+def registrar_coco_colocado(obj: Any) -> None:
+    """Añade ``obj`` como último COCO de su documento. Cualquier otro módulo se ignora (D-47)."""
+    if not _es_coco(obj):
         return
-    _PUNTOS_COLOCADOS.setdefault(obj.Document.Uid, []).append(
-        (obj.Name, obj.ID, App.Vector(punto)))
+    _COCOS_COLOCADOS.setdefault(obj.Document.Uid, []).append((obj.Name, obj.ID))
 
 
 def colocar_modulo(doc: Any,  # documento FreeCAD sin tipo
