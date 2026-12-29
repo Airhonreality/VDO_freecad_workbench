@@ -74,7 +74,7 @@
       "objectName": "",
       "toolTip": "",
       "visible": true,
-      "text": "Posiciones:",
+      "text": "Posiciones (mm, separadas por ;):",
       "hijos": []
     },
     {

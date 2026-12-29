@@ -466,7 +466,8 @@ PANEL_SUBDIVISION = (
     ("Modo:", {"tipo": "combo", "clave": "modo",
                "items": [("Equitativo (1/N)", None), ("Medida fija", None),
                          ("Posiciones (mm desde abajo)", None)]}),
-    ("Posiciones:", {"tipo": "texto", "clave": "posiciones", "valor_defecto": "",
+    ("Posiciones (mm, separadas por ;):",
+     {"tipo": "texto", "clave": "posiciones", "valor_defecto": "",
                      "tooltip": ("Altura de cada balda en mm, medida desde la cara inferior del "
                                  "vano hasta la cara inferior de la balda, separadas por ';'. "
                                  "Solo se usa con Modo = Posiciones (repisas, eje Y).")}),

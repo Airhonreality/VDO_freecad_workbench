@@ -46,6 +46,13 @@ class FormularioPosicionesEspecificacionTests(unittest.TestCase):
         self.assertTrue(any("Equitativo" in texto for texto in textos_modo))
         self.assertEqual(textos_modo[0], "Equitativo (1/N)")
 
+    def test_la_etiqueta_del_campo_dice_el_separador(self):
+        # B35-02 (ronda 38): el separador debe verse en la etiqueta, no solo en el tooltip.
+        from freecad.vdo.datos.formularios import PANEL_SUBDIVISION
+
+        etiquetas = {espec["clave"]: etiqueta for etiqueta, espec in PANEL_SUBDIVISION}
+        self.assertIn(";", etiquetas["posiciones"])
+
 
 @requiere_qt
 class FormularioPosicionesPaginaTests(unittest.TestCase):
