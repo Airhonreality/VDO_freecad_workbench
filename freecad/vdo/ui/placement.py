@@ -36,13 +36,34 @@ except ImportError as exc:
     coin = None
 
 
-def _fijar_modo_relativo(barra):
+def _es_casilla(casilla):
+    """Contrato de casilla que usa VDO: leer, marcar y la señal `toggled` con connect/disconnect."""
+    senal = getattr(casilla, "toggled", None)
+    return (callable(getattr(casilla, "isChecked", None))
+            and callable(getattr(casilla, "setChecked", None))
+            and callable(getattr(senal, "connect", None))
+            and callable(getattr(senal, "disconnect", None)))
+
+
+def _casillas_de_modo(barra):
+    """Devuelve (relativo, global) si la barra de Draft ofrece sus dos casillas, o None.
+
+    Draft crea las casillas al montar su panel dentro de Snapper.getPoint; antes no existen
+    (R17-02). Es el único punto que nombra esas casillas. VDO no finge el modo si no están.
+    """
+    casillas = (getattr(barra, "isRelative", None), getattr(barra, "isGlobal", None))
+    if not all(_es_casilla(casilla) for casilla in casillas):
+        return None
+    return casillas
+
+
+def _fijar_modo_relativo(relativo, global_):
     """Deja la colocación en Relativo: la referencia es el último módulo (R16-02)."""
-    barra.isRelative.setChecked(True)
-    barra.isGlobal.setChecked(False)
+    relativo.setChecked(True)
+    global_.setChecked(False)
 
 
-def _vincular_modo_unico(barra):
+def _vincular_modo_unico(relativo, global_):
     """Hace que Relativo y Global se excluyan mientras dura la colocación (R16-02).
 
     Las dos casillas de Draft son independientes; con las dos marcadas, Draft muestra "Global ΔX".
@@ -54,8 +75,8 @@ def _vincular_modo_unico(barra):
                 otra.setChecked(False)
         return al_marcar
 
-    pares = [(barra.isRelative, excluir(barra.isGlobal)),
-             (barra.isGlobal, excluir(barra.isRelative))]
+    pares = [(relativo, excluir(global_)),
+             (global_, excluir(relativo))]
     for casilla, manejador in pares:
         casilla.toggled.connect(manejador)
 
@@ -102,10 +123,6 @@ class ColocadorModulo:
         if snapper is not None:
             try:
                 self._medio = "draft"
-                barra = getattr(Gui, "draftToolBar", None)
-                if barra is not None:
-                    _fijar_modo_relativo(barra)
-                    self._desvincular_modo = _vincular_modo_unico(barra)
                 # `last` es la base del modo relativo (ΔX tecleado): el último módulo colocado.
                 snapper.getPoint(
                     last=punto_de_referencia(self.obj.Document),
@@ -113,6 +130,8 @@ class ColocadorModulo:
                     movecallback=self._on_move,
                     title="Colocar módulo",
                 )
+                # Draft monta sus casillas dentro de getPoint (R17-02): solo ahora se pueden fijar.
+                self._fijar_modo_colocacion(getattr(Gui, "draftToolBar", None))
                 self._status(
                     "Mueve el mouse y haz clic para colocar. Esc cancela.")
                 return True
@@ -128,6 +147,15 @@ class ColocadorModulo:
     # -----------------------------------------------------------------
     # Draft Snapper
     # -----------------------------------------------------------------
+    def _fijar_modo_colocacion(self, barra):
+        """Relativo y Global como un solo modo (R16-02), si Draft ofrece sus casillas (R17-02)."""
+        casillas = _casillas_de_modo(barra) if barra is not None else None
+        if casillas is None:
+            return
+        relativo, global_ = casillas
+        _fijar_modo_relativo(relativo, global_)
+        self._desvincular_modo = _vincular_modo_unico(relativo, global_)
+
     def _on_move(self, point, snap_info=None):
         if self._finalizado or point is None:
             return
