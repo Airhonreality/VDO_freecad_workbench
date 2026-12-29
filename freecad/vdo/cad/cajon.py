@@ -180,6 +180,28 @@ class CajonFeature:
         fp.AnchoLibre = medidas["ancho_libre"]
         fp.AnchoModulo = medidas["ancho_modulo"]
 
+    def hueco_local(self, fp: Any) -> tuple[float, float, float, float] | None:  # Any: FeaturePython
+        """Caja de módulo del cajón en su marco local: el ancla de colocación es su borde (R23-01).
+
+        El frente va centrado sobre la caja y ocupa el módulo menos la holgura lateral por costado.
+        La caja de módulo empieza una holgura antes del borde izquierdo del frente, así que al colocar
+        el cajón en un punto, el frente queda a esa holgura de él. Usa la posición del frente del
+        cálculo y la holgura de la regla del frente (CAJON_HOLGURA_LAT_FACHADA). Sin cálculo válido
+        devuelve None y el ancla se mide sobre la forma.
+        """
+        try:
+            d = calcular_despiece(self._config(fp))
+        except (ValueError, KeyError, TypeError):
+            return None
+        holgura = float(VDO_D.CAJON_HOLGURA_LAT_FACHADA)
+        x_frente = float(d["posiciones"]["fachada"]["x"])
+        forma = fp.Shape.copy()
+        forma.Placement = _get_app().Placement()
+        if not forma.BoundBox.isValid():
+            return None
+        x0 = x_frente - holgura
+        return (x0, x0 + float(fp.AnchoModulo), forma.BoundBox.ZMin, forma.BoundBox.ZMax)
+
     # -----------------------------------------------------------------
     def _config(self, fp: Any) -> dict[str, Any]:
         """Construye el dict de entrada para calcular_despiece()."""

@@ -124,6 +124,21 @@ class PertenenciaPorPosicionTests(unittest.TestCase):
                                        float(coco.Ancho) - 2.0 * float(coco.Espesor), places=6)
                 self.assertAlmostEqual(_largo_frente(caj), float(coco.Ancho) - 4.0, places=6)
 
+    def test_frente_con_dx_0_queda_a_la_holgura_del_coco(self):
+        # R23-01: el frente va a 2 mm por costado del borde del COCO. El ancla es el borde del módulo,
+        # no el de la forma (que es el frente, la pieza más ancha).
+        from freecad.vdo.core.defaults import CAJON_HOLGURA_LAT_FACHADA
+        for i, (ancho, x) in enumerate(((955.0, 0.0), (975.0, 2025.0), (800.0, 4000.0))):
+            with self.subTest(ancho_coco=ancho, x=x):
+                coco = self._coco(f"COCO_Holgura_{i}", ancho, x=x)
+                caj = self._cajon_sin_seleccion(f"Cajon_Holgura_{i}")
+                self._colocar(caj, (x, 0.0, 0.0))
+                frente = max(caj.Shape.Solids, key=lambda s: s.BoundBox.XLength).BoundBox
+                self.assertAlmostEqual(frente.XMin, coco.Shape.BoundBox.XMin + CAJON_HOLGURA_LAT_FACHADA,
+                                       places=6)
+                self.assertAlmostEqual(frente.XMax, coco.Shape.BoundBox.XMin + ancho
+                                       - CAJON_HOLGURA_LAT_FACHADA, places=6)
+
     def test_la_pose_relativa_se_escribe_con_el_coco_ya_asociado(self):
         # Al asociarse, LocalPlacement es la pose respecto al COCO; el mundo se recupera con su Placement.
         coco = self._coco("COCO_Pose", 955.0, x=2025.0)

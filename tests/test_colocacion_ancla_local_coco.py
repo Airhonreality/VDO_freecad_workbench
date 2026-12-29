@@ -7,6 +7,10 @@ La pose escrita sí era correcta: `LocalPlacement` = mundo − COCO.Placement.
 El flujo es el de la GUI: `preparar_colocacion` al empezar y `aplicar_colocacion` con el punto
 del clic. No se usa `escribir_pose` directamente, porque eso salta el ancla. Se usan dos COCO en
 posiciones distintas. Ningún número de la referencia aparece en la lógica.
+
+R23-01 (ronda 24): el ancla de un cajón es el borde de su caja de módulo, no el de su forma. El
+frente, que es la pieza más ancha, queda a la holgura lateral de ese borde. Las comprobaciones de X
+miden el frente y no el BoundBox del cajón. El resto de la relación de pose no cambia.
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ import unittest
 
 import FreeCAD as App
 
+from freecad.vdo.core.defaults import CAJON_HOLGURA_LAT_FACHADA
 from tests.soporte.requisitos import requiere_freecad
 
 _DOC = "TestColocacionAnclaLocal"
@@ -27,6 +32,11 @@ def _pose(x, y, z=0.0):
 def _relativa(coco, inserto):
     """Pose del inserto respecto al COCO, calculada desde los Placement del modelo."""
     return coco.Placement.inverse().multiply(inserto.Placement)
+
+
+def _xmin_frente(cajon):
+    """Borde izquierdo del frente: la pieza más ancha del cajón (la caja es siempre más estrecha)."""
+    return max(cajon.Shape.Solids, key=lambda s: s.BoundBox.XLength).BoundBox.XMin
 
 
 @requiere_freecad
@@ -72,8 +82,9 @@ class ColocacionAnclaLocalTests(unittest.TestCase):
         return cajon
 
     def _comprobar_punto_de_anclaje(self, cajon, punto):
+        # El ancla es el borde del módulo: el frente queda a la holgura lateral de ese punto (R23-01).
         mundo = cajon.Shape.BoundBox
-        self.assertAlmostEqual(mundo.XMin, punto[0], places=6)
+        self.assertAlmostEqual(_xmin_frente(cajon), punto[0] + CAJON_HOLGURA_LAT_FACHADA, places=6)
         self.assertAlmostEqual(mundo.YMin, punto[1], places=6)
         self.assertAlmostEqual(mundo.ZMin, punto[2], places=6)
 
@@ -125,7 +136,8 @@ class ColocacionAnclaLocalTests(unittest.TestCase):
                 # El anclaje sigue al COCO: el mismo desplazamiento que el del COCO.
                 desplazamiento = App.Vector(nuevo_origen) - App.Vector(origen)
                 self.assertAlmostEqual(
-                    cajon.Shape.BoundBox.XMin - punto[0], desplazamiento.x, places=6)
+                    _xmin_frente(cajon) - punto[0], desplazamiento.x + CAJON_HOLGURA_LAT_FACHADA,
+                    places=6)
                 self.assertAlmostEqual(
                     cajon.Shape.BoundBox.ZMin - punto[2], desplazamiento.z, places=6)
 
