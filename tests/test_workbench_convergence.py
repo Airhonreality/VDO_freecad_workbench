@@ -11,7 +11,7 @@ Verifica:
   2. Comportamiento interactivo sin excepciones:
      - Cambio de esquinas en VDOChassisControllerWidget emite diccionarios canónicos.
      - Cambio de bordes en VDOBoxControllerWidget emite configuración válida.
-     - Dock táctil de vano conmuta entre Subdividir, Cajón, Puerta y Vacío emitiendo sigHabitanteCambiado.
+     - Dock táctil de vano conmuta entre Subdividir, Cajón, Puerta y Vacío; sigHabitanteCambiado lo emite el Aplicar del panel (D-45, D-46).
   3. Desconexión y ciclo de vida de observadores FreeCAD limpios e idempotentes.
 """
 
