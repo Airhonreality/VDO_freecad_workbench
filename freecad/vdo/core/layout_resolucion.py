@@ -7,7 +7,11 @@ from freecad.vdo.core import reengrose_geometria as VDO_RE_GEOMETRIA
 from freecad.vdo.core import reengrose_interferencias as VDO_RE_INTERFERENCIAS
 from freecad.vdo.core.layout_matriz import Layout
 from freecad.vdo.core.layout_modelo import AXIS_X, AXIS_Y, EPS, Cell, LayoutError, Track
-from freecad.vdo.core.layout_posiciones import tamanos_tramos, validar_posiciones
+from freecad.vdo.core.layout_posiciones import (
+    parsear_posiciones,
+    tamanos_tramos,
+    validar_posiciones,
+)
 from freecad.vdo.core.layout_resuelto import (
     PanelPiece,
     ResolvedCell,
@@ -332,6 +336,42 @@ def _celdas_resueltas(layout: Layout, columns: Sequence[ResolvedTrack],
                 nominal_w=col.size, nominal_h=row.size,
                 reengroses=reengroses))
     return cells
+
+
+def alto_nominal_celda(layout: object, etiqueta: str, inner_w: float, inner_h: float,
+                      thickness: float) -> float | None:
+    """Altura nominal de la celda con esa etiqueta en la matriz resuelta, o None.
+
+    Es la altura del vano que mide la subdivisión por posiciones (D-23): las baldas se
+    cuentan desde su cara inferior.
+    """
+    resuelto = resolve_layout(layout, inner_w, inner_h, thickness)
+    pendientes = list(resuelto.cells)
+    while pendientes:
+        celda = pendientes.pop()
+        if celda.cell.label == etiqueta:
+            return celda.nominal_h
+        pendientes.extend(celda.children)
+    return None
+
+
+def subdividir_por_posiciones(layout: Layout, etiqueta: str, texto: str, eje: str,
+                              inner_w: float, inner_h: float, thickness: float) -> None:
+    """Aplica a un vano una subdivisión con las posiciones que escribió el usuario (D-23).
+
+    Solo eje Y (repisas). Si el texto o las posiciones no son válidas, lanza LayoutError y la
+    matriz no cambia. Las medidas son las del hueco interior del COCO.
+    """
+    if eje != AXIS_Y:
+        raise LayoutError("Las posiciones solo sirven para repisas (eje Y).")
+    cell = layout.find_label(etiqueta)
+    if cell is None:
+        raise LayoutError(f"No se encuentra el vano {etiqueta}.")
+    posiciones = parsear_posiciones(texto)
+    alto_vano = alto_nominal_celda(layout, etiqueta, inner_w, inner_h, thickness)
+    if alto_vano is None:
+        raise LayoutError(f"No se puede medir el vano {etiqueta}.")
+    layout.set_split_posiciones(cell, posiciones, alto_vano, thickness)
 
 
 def resolve_layout(layout: object, inner_w: float, inner_h: float, thickness: float,

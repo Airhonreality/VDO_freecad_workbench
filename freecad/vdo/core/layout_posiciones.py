@@ -50,6 +50,27 @@ def validar_posiciones(posiciones: Sequence[object], alto_vano: float,
     return ordenadas
 
 
+def parsear_posiciones(texto: str) -> list[float]:
+    """Lee lo que escribe el usuario: números en mm separados por ';' (p. ej. "300; 1200").
+
+    Solo convierte el texto. Los valores se validan después con validar_posiciones. La coma
+    decimal no se acepta, para no confundirla con el separador.
+    """
+    trozos = [t.strip() for t in str(texto or "").split(";")]
+    trozos = [t for t in trozos if t]
+    if not trozos:
+        raise LayoutError("Escribe al menos una posición de balda, en mm, separadas por ';'.")
+    valores: list[float] = []
+    for trozo in trozos:
+        try:
+            valores.append(float(trozo))
+        except ValueError as exc:
+            raise LayoutError(
+                f"'{trozo}' no es una posición válida. Usa números en mm separados por ';'."
+            ) from exc
+    return valores
+
+
 def tamanos_tramos(posiciones: Sequence[float], alto_vano: float,
                    espesor: float) -> list[float]:
     """Altura de cada tramo entre baldas, de abajo arriba (n baldas dan n + 1 tramos).

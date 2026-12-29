@@ -19,6 +19,13 @@ from freecad.vdo.ui.inspector_cabecera import (
 _LOG = logging.getLogger(__name__)
 
 
+def _medidas_hueco(obj):
+    """Hueco interior del COCO (ancho, alto) y espesor: las medidas que usan sus vanos."""
+    espesor = float(obj.Espesor)
+    cavidad = cavidad_interior(float(obj.Alto), float(obj.Ancho), espesor)
+    return cavidad["ancho"], cavidad["alto"], espesor
+
+
 def _objeto_vivo(obj):
     """False si el objeto ya no existe (su documento se cerró y FreeCAD lo borró).
 
@@ -33,13 +40,15 @@ def _objeto_vivo(obj):
 
 try:
     from freecad.vdo.core.layout_matriz import Layout
-    from freecad.vdo.core.layout_modelo import cavidad_interior
-    from freecad.vdo.core.layout_resolucion import resolve_layout
+    from freecad.vdo.core.layout_modelo import LayoutError, cavidad_interior
+    from freecad.vdo.core.layout_resolucion import resolve_layout, subdividir_por_posiciones
 except ImportError as exc:  # pragma: no cover
     _LOG.debug("inspector_acciones: Layout no disponible: %s", exc)
     Layout = None
     resolve_layout = None
     cavidad_interior = None
+    subdividir_por_posiciones = None
+    LayoutError = ValueError
 
 
 class AccionesInspectorMixin:
@@ -138,6 +147,7 @@ class AccionesInspectorMixin:
         texto_div = getattr(obj, "VDO_Divisiones", "") or ""
         layout = Layout.loads(texto_div)
         contenido = self._leer_contenido_vano(obj)
+        medidas_vano = _medidas_hueco(obj)
 
         # QA-D16: una transacción por cambio de vano, para que deshacer lo revierta.
         doc = getattr(obj, "Document", None)
@@ -146,11 +156,17 @@ class AccionesInspectorMixin:
             if doc is not None:
                 doc.openTransaction("Editar vano COCO")
                 tx = True
-            self._aplicar_habitante_celda(tipo_hab, cfg, celda_lbl, layout, contenido, _guardar_prop)
+            self._aplicar_habitante_celda(tipo_hab, cfg, celda_lbl, layout, contenido,
+                                          _guardar_prop, medidas_vano)
             if doc is not None:
                 recalcular(doc)
             if tx:
                 doc.commitTransaction()
+        except LayoutError as exc:
+            # Posiciones de baldas no válidas (D-23): se avisa y el COCO no cambia.
+            if tx:
+                doc.abortTransaction()
+            avisar_medida_invalida(self, str(exc))
         except Exception as exc:
             if tx:
                 doc.abortTransaction()
@@ -167,11 +183,18 @@ class AccionesInspectorMixin:
             App.Console.PrintWarning(f"[VDO] inspector_acciones: contenido no leido, usa vacio: {exc}\n")
             return {}
 
-    def _aplicar_habitante_celda(self, tipo_hab, cfg, celda_lbl, layout, contenido, guardar_prop):
+    def _aplicar_habitante_celda(self, tipo_hab, cfg, celda_lbl, layout, contenido, guardar_prop,
+                                 medidas_vano=None):
         if tipo_hab == "subdividir":
             cell = layout.find_label(celda_lbl)
             if cell is not None:
-                layout.set_split(cell, cfg.get("eje", "Y"), int(cfg.get("n_partes", 2)))
+                if cfg.get("modo") == "posiciones":
+                    ancho_int, alto_int, espesor = medidas_vano
+                    subdividir_por_posiciones(
+                        layout, celda_lbl, cfg.get("posiciones_texto", ""), cfg.get("eje", "Y"),
+                        ancho_int, alto_int, espesor)
+                else:
+                    layout.set_split(cell, cfg.get("eje", "Y"), int(cfg.get("n_partes", 2)))
                 guardar_prop("VDO_Divisiones", layout.dumps())
         elif tipo_hab == "cajon" or tipo_hab == "puerta":
             contenido[celda_lbl] = cfg
