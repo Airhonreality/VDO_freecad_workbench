@@ -11,6 +11,7 @@ from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.form_builder import FormBuilder
 from freecad.vdo.ui.inspector_paginas import _float_seguro, _PaginaBase
+from freecad.vdo.ui.task_base import ajustar_al_ancho_del_dock
 
 
 # Valores por defecto del panel Subdiv, del formulario (un único origen).
@@ -42,6 +43,8 @@ class PaginaVano(_PaginaBase):
         self._crear_banner_luz()
         self._crear_dock_habitantes()
         self._crear_stack_dock()
+        # Ancho del dock: la misma regla que los paneles de tarea (B35-05, D-53).
+        ajustar_al_ancho_del_dock(self.contenido)
 
     def _crear_banner_luz(self):
         # -------------------------------------------------------------

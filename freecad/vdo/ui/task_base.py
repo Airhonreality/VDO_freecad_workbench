@@ -89,6 +89,31 @@ def marcar_formulario_vdo(formulario):
         QtWidgets.QApplication.instance().installEventFilter(_REGLA_RUEDA)
 
 
+# Máximo de un widget sin límite de ancho (QWIDGETSIZE_MAX de Qt; PySide no lo exporta).
+_ANCHO_SIN_LIMITE = 16777215
+# Ancho mínimo de combos y spins de un formulario, en caracteres de la fuente del control.
+_CARACTERES_MINIMOS_CONTROL = 4
+
+
+def ajustar_al_ancho_del_dock(raiz):
+    """Hace que el contenido de un formulario VDO quepa en el ancho del dock (B35-05, D-53).
+
+    Regla única para todos los formularios VDO, no por campo. Etiquetas: texto con salto de línea,
+    así su mínimo es la palabra más larga. Combos y spins: un mínimo de unos caracteres de la
+    fuente, para que se estrechen cuando falta sitio. Los controles con ancho fijo (p. ej. la
+    cabecera de medidas) no se tocan. Debe llamarse antes de mostrar el formulario, para que el
+    layout no conserve mínimos anteriores.
+    """
+    for control in raiz.findChildren(QtWidgets.QWidget):
+        if isinstance(control, QtWidgets.QLabel):
+            control.setWordWrap(True)
+        elif isinstance(control, (QtWidgets.QComboBox, QtWidgets.QAbstractSpinBox)):
+            if control.maximumWidth() < _ANCHO_SIN_LIMITE:
+                continue
+            ancho_letra = control.fontMetrics().horizontalAdvance("0")
+            control.setMinimumWidth(ancho_letra * _CARACTERES_MINIMOS_CONTROL)
+
+
 # Acción de cierre -> (método de Document, verbo del aviso de error).
 _CIERRE_TRANSACCION = {
     "commit": ("commitTransaction", "confirmar"),
@@ -134,10 +159,11 @@ class VDOTransactionMixin:
             self._cargar_valores(obj)
 
     def _reglas_de_campos(self, formulario):
-        """Reglas comunes de los campos de un panel: Enter (ver _ConfirmacionEnterCampo) y rueda."""
+        """Reglas comunes de los campos de un panel: Enter, rueda y ancho del dock (B35-05)."""
         self._filtro_enter = _ConfirmacionEnterCampo(formulario)
         formulario.installEventFilter(self._filtro_enter)
         marcar_formulario_vdo(formulario)
+        ajustar_al_ancho_del_dock(formulario)
 
     def _crear_botonera_vdo(self, main_layout, tip_aceptar=None, tip_cancelar=None):
         """Botonera Aceptar/Cancelar de los task panels; tooltips opcionales."""
