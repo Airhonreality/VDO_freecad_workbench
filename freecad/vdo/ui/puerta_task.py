@@ -129,7 +129,9 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
         es_basculante = sistema == "Basculante Horizontal"
         es_corrediza = sistema == "Corrediza"
 
-        self.grp_montaje.setVisible(es_batiente)
+        # Ronda 35 (D-44): el montaje es del batiente y del basculante; el sentido, solo del batiente.
+        self.grp_montaje.setVisible(es_batiente or es_basculante)
+        self.grp_sentido.setVisible(es_batiente)
         self.grp_herraje.setVisible(es_batiente or es_corrediza)
         self.grp_piston.setVisible(es_basculante)
 

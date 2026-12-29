@@ -50,6 +50,7 @@ class PuertaTaskConstruccionMixin:
         """Nombres cortos de los widgets del formulario, usados por la carga, la escritura y la visibilidad."""
         fb = self._form_builder
         self.grp_montaje = grupos["montaje"]
+        self.grp_sentido = grupos["sentido"]
         self.grp_herraje = grupos["herraje"]
         self.grp_piston = grupos["piston"]
         self.combo_sistema = fb.widget("sistema")

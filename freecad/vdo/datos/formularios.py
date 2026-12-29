@@ -187,9 +187,13 @@ PUERTA_BLOQUES = (
          "items": [(f, None) for f in FAMILIAS],
          "tooltip": "Batiente Vertical, Basculante Horizontal o Corrediza."},
     )),
-    ("montaje", "Montaje (batiente)", (
+    # Ronda 35 (D-44): el montaje lo usan el batiente y el basculante; el sentido, solo el
+    # batiente. Por eso van en bloques separados.
+    ("montaje", "Montaje", (
         {"tipo": "combo", "clave": "montaje", "etiqueta": "Tipo de montaje:",
          "items": [(m, None) for m in ("Parche", "Semiparche", "Embebida")]},
+    )),
+    ("sentido", "Sentido de apertura", (
         {"tipo": "combo", "clave": "sentido", "etiqueta": "Sentido de apertura:",
          "items": [(s, None) for s in SENTIDOS_BATIENTE]},
     )),
