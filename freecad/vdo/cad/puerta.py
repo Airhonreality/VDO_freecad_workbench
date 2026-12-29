@@ -25,6 +25,18 @@ from freecad.vdo.core.facade_contract import (
     cantos_por_sistema_apertura,
 )
 from freecad.vdo.core.helpers import _get_app, _get_part
+from freecad.vdo.core.layout_modelo import LayoutError
+from freecad.vdo.core.manifest import listar_materiales
+from freecad.vdo.core.puerta_marco import (
+    RELLENO_PANEL,
+    RELLENO_VIDRIO,
+    RELLENOS,
+    despiece_puerta,
+    dimensiones_cuerpo,
+    posiciones_baldas,
+    validar_espesor_balda,
+    validar_marco,
+)
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 from freecad.vdo.core.puerta_despiece import (
     CAZALETA_DIAMETRO,
@@ -91,6 +103,86 @@ def _fachada_parche(dims: tuple[float, float, float],
     return w_fach, h_fach, desplazamiento
 
 
+def _particionar_cuerpo(cuerpo: Any, marco: float, posiciones: list[float],
+                        espesor_balda: float) -> tuple[Any, Any, list[Any]]:
+    """Reparte el cuerpo de la puerta en (marco, relleno, [baldas]). Ronda 33, D-37.
+
+    Envolvente E = caja del cuerpo. Marco = E menos el hueco interior (un único sólido, aunque
+    haya varias hojas). Relleno = cuerpo dentro del hueco menos las franjas de baldas. Cada
+    balda es la franja completa del hueco a la profundidad de E. Las posiciones son desde la
+    cara inferior del cuerpo, ya validadas. Las piezas suman el volumen de la envolvente menos
+    las cazoletas que caen en el hueco fuera de las baldas (el relleno no las recupera).
+    """
+    bb = cuerpo.BoundBox
+    x0, y0, z0 = bb.XMin, bb.YMin, bb.ZMin
+    lx, ly, lz = bb.XLength, bb.YLength, bb.ZLength
+    m = float(marco)
+    hx, hz = lx - 2.0 * m, lz - 2.0 * m
+    prof = ly + 2.0  # el hueco atraviesa toda la profundidad del cuerpo
+    envolvente = _get_part().makeBox(lx, ly, lz).translated(_get_app().Vector(x0, y0, z0))
+    hueco = _get_part().makeBox(hx, prof, hz).translated(
+        _get_app().Vector(x0 + m, y0 - 1.0, z0 + m))
+    marco_solido = envolvente.cut(hueco)
+    relleno = cuerpo.common(hueco)
+    baldas = []
+    for p in posiciones:
+        franja = _get_part().makeBox(hx, prof, float(espesor_balda)).translated(
+            _get_app().Vector(x0 + m, y0 - 1.0, z0 + float(p)))
+        baldas.append(envolvente.common(franja))
+        relleno = relleno.cut(franja)
+    return marco_solido, relleno, baldas
+
+
+def _marco_y_baldas(fp: Any, sistema: str, W: float, H: float, montaje: str, sentido: str,
+                    apertura: str) -> tuple[float, list[float], float]:
+    """Marco, posiciones de baldas y espesor de balda, validados contra el cuerpo.
+
+    Un valor no válido se registra con PrintError y se construye sin él: no se finge una
+    geometría con datos rechazados. El formulario los rechaza antes de aplicarlos (D-23).
+    """
+    espesor = float(fp.EspesorBalda)
+    ancho_c, alto_c = dimensiones_cuerpo(sistema, W, H, montaje, sentido, apertura,
+                                         fp.HardwareSKU)
+    try:
+        marco = validar_marco(fp.AnchoMarco, ancho_c, alto_c)
+    except LayoutError as exc:
+        _get_app().Console.PrintError(f"[VDO Puerta] Marco no válido, no se aplica: {exc}\n")
+        marco = 0.0
+    try:
+        espesor = validar_espesor_balda(espesor)
+        posiciones = posiciones_baldas(str(fp.PosicionesBaldas), alto_c, marco, espesor)
+    except LayoutError as exc:
+        _get_app().Console.PrintError(f"[VDO Puerta] Baldas no válidas, no se aplican: {exc}\n")
+        posiciones = []
+    return marco, posiciones, espesor
+
+
+def _props_marco_baldas(obj: Any) -> None:
+    """Propiedades de marco, baldas y relleno (D-37). Idempotente: documentos anteriores."""
+    materiales = listar_materiales()
+    if not hasattr(obj, "AnchoMarco"):
+        obj.addProperty("App::PropertyLength", "AnchoMarco", "Marco",
+                        "Ancho del marco común a todas las hojas (mm). 0 = sin marco."
+                        ).AnchoMarco = 0.0
+    if not hasattr(obj, "MaterialMarco"):
+        obj.addProperty("App::PropertyEnumeration", "MaterialMarco", "Marco",
+                        "Material del marco (catálogo del manifiesto)").MaterialMarco = materiales
+        obj.MaterialMarco = MELAMINA_ESTANDAR
+    if not hasattr(obj, "PosicionesBaldas"):
+        obj.addProperty("App::PropertyString", "PosicionesBaldas", "Baldas",
+                        "Alturas de las baldas, en mm desde la cara inferior de la puerta, "
+                        "separadas por ';'. Vacío = sin baldas."
+                        ).PosicionesBaldas = ""
+    if not hasattr(obj, "EspesorBalda"):
+        obj.addProperty("App::PropertyLength", "EspesorBalda", "Baldas",
+                        "Espesor de cada balda (mm)").EspesorBalda = 18.0
+    if not hasattr(obj, "Relleno"):
+        obj.addProperty("App::PropertyEnumeration", "Relleno", "Marco",
+                        "Relleno de los huecos del marco: panel o vidrio"
+                        ).Relleno = list(RELLENOS)
+        obj.Relleno = RELLENO_PANEL
+
+
 # Posiciones X de las cazoletas según el sentido de apertura
 _CUP_XS_POR_SENTIDO = {
     "Derecha": lambda cota, w: [w - cota],
@@ -117,11 +209,14 @@ def _taladrar_cazoletas(shape: Any, sentido: str, dims_fach: tuple[float, float,
 
 
 def _construir_batiente(fp: Any, dims: tuple[float, float, float], sistema: str, montaje: str,
-                        sentido: str, apertura: str) -> tuple[float, float, float]:
+                        sentido: str, apertura: str, marco: float = 0.0,
+                        posiciones: list[float] | None = None,
+                        espesor_balda: float = 18.0) -> tuple[float, float, float]:
     """Panel de batiente (vertical o basculante) con chaflán y cazoletas.
 
     La caja se construye en origen local y el desplazamiento de la fachada se aplica al final,
-    dentro de la forma. Devuelve (largo, ancho, espesor) de la hoja tal como se construye la caja
+    dentro de la forma. Con marco o baldas, el cuerpo se reparte en marco, relleno y baldas.
+    Devuelve (largo, ancho, espesor) de la hoja tal como se construye la caja
     (largo = X, ancho = Z, espesor = Y), para la lista de corte.
     """
     t = dims[2]
@@ -140,20 +235,25 @@ def _construir_batiente(fp: Any, dims: tuple[float, float, float], sistema: str,
         shape = _taladrar_cazoletas(
             shape, sentido, (w_fach, h_fach, t), montaje, fp.HardwareSKU)
     shape = shape.translated(_get_app().Vector(*desplazamiento))
-    _asignar_forma(fp, [shape] if shape is not None else [])
+    if marco > 0 or posiciones:
+        m, relleno, baldas = _particionar_cuerpo(shape, marco, posiciones or [], espesor_balda)
+        _asignar_forma(fp, [m, relleno, *baldas])
+    else:
+        _asignar_forma(fp, [shape] if shape is not None else [])
     return float(w_fach), float(H_efectiva), float(t)
 
 
 def _pieza_hoja(label: str, largo: float, ancho: float, espesor: float,
-                cantos: dict[str, str]) -> dict[str, Any]:
+                cantos: dict[str, str], tipo: str = "panel") -> dict[str, Any]:
     """Pieza de la hoja en el formato de VDO_Paneles_JSON.
 
     Material: el mismo que el cuerpo del COCO (QA-D14, decisión del usuario).
     Cantos: los de la puerta según su sistema de apertura, en los cuatro lados.
+    Tipo: "panel" o "vidrio", según el relleno (D-37).
     """
     return {
         "nombre": f"{label}_Hoja",
-        "tipo": "panel",
+        "tipo": tipo,
         "rol": "hoja",
         "largo": largo,
         "ancho": ancho,
@@ -178,6 +278,16 @@ def _props_vdo_puerta(obj: Any) -> None:
                         "Descripción JSON de las piezas del despiece").VDO_Paneles_JSON = "[]"
 
 
+def _escribir_despiece(fp: Any, marco: float, posiciones: list[float],
+                       espesor_balda: float) -> None:
+    """Lista de corte del marco, el relleno y las baldas, con las medidas del cuerpo."""
+    bb = fp.Shape.BoundBox
+    piezas = despiece_puerta(bb.XLength, bb.ZLength, marco, bb.YLength, posiciones,
+                             espesor_balda, str(fp.Relleno), str(fp.MaterialMarco),
+                             str(fp.VDO_Material_Ref))
+    fp.VDO_Paneles_JSON = json.dumps(piezas, ensure_ascii=False)
+
+
 def _avisar_intersecciones(hojas: list[Any]) -> None:
     """Avisa si dos hojas de corredera comparten volumen."""
     for a in range(len(hojas)):
@@ -189,8 +299,14 @@ def _avisar_intersecciones(hojas: list[Any]) -> None:
 
 
 def _construir_corrediza(fp: Any, dims: tuple[float, float, float], sentido: str,
-                         apertura: str) -> None:
-    """Hojas de puerta corredera con traslape y paso de riel."""
+                         apertura: str, marco: float = 0.0,
+                         posiciones: list[float] | None = None,
+                         espesor_balda: float = 18.0) -> None:
+    """Hojas de puerta corredera con traslape y paso de riel.
+
+    Con marco o baldas, las hojas se funden en un cuerpo y se reparten igual que el batiente.
+    Así el marco aparece una vez para todo el conjunto de hojas.
+    """
     W, H, t = dims
     n_hojas = 3 if sentido == "Doble" else 2
     res = calcular_corrediza(W, H, tipo_mueble="closet", n_hojas=n_hojas,
@@ -223,7 +339,12 @@ def _construir_corrediza(fp: Any, dims: tuple[float, float, float], sentido: str
 
     # Validar que no haya intersección de volúmenes (common == 0)
     _avisar_intersecciones(hojas)
-    _asignar_forma(fp, hojas)
+    if marco > 0 or posiciones:
+        cuerpo = hojas[0].fuse(hojas[1:]).removeSplitter() if len(hojas) > 1 else hojas[0]
+        m, relleno, baldas = _particionar_cuerpo(cuerpo, marco, posiciones or [], espesor_balda)
+        _asignar_forma(fp, [m, relleno, *baldas])
+    else:
+        _asignar_forma(fp, hojas)
     fp.FuerzaPistonRecomendada = ""
 
 
@@ -279,6 +400,7 @@ class PuertaFeature:
         # VDO comunes
         add_common_props(obj)
         _props_vdo_puerta(obj)
+        _props_marco_baldas(obj)
 
         # Vínculo padre-hijo (kinematics de Placement)
         obj.addProperty("App::PropertyLink", "ParentCOCO", "VDO",
@@ -299,6 +421,8 @@ class PuertaFeature:
 
         # Documentos guardados antes de QA-D14 no tienen las propiedades VDO_*.
         _props_vdo_puerta(fp)
+        # Documentos guardados antes de la ronda 33 no tienen marco ni baldas.
+        _props_marco_baldas(fp)
         fp.VDO_Paneles_JSON = "[]"
         fp.VDO_Material_Ref = MELAMINA_ESTANDAR
 
@@ -323,15 +447,25 @@ class PuertaFeature:
             fp.FuerzaPistonRecomendada = ""
 
         dims = (W, H, t)
+        marco, posiciones, espesor_balda = _marco_y_baldas(
+            fp, sistema, W, H, montaje, sentido, apertura)
+        reparto = marco > 0 or bool(posiciones)
+        relleno = str(fp.Relleno)
+        tipo = "vidrio" if relleno == RELLENO_VIDRIO else "panel"
         if sistema in ("Batiente Vertical", "Basculante Horizontal"):
             largo, ancho, espesor = _construir_batiente(
-                fp, dims, sistema, montaje, sentido, apertura)
-            if largo > 0 and ancho > 0:
+                fp, dims, sistema, montaje, sentido, apertura, marco, posiciones, espesor_balda)
+            if reparto:
+                _escribir_despiece(fp, marco, posiciones, espesor_balda)
+            elif largo > 0 and ancho > 0:
                 cantos = cantos_por_sistema_apertura(apertura)
                 fp.VDO_Paneles_JSON = json.dumps(
-                    [_pieza_hoja(fp.Label, largo, ancho, espesor, cantos)], ensure_ascii=False)
+                    [_pieza_hoja(fp.Label, largo, ancho, espesor, cantos, tipo)],
+                    ensure_ascii=False)
         elif sistema == "Corrediza":
-            _construir_corrediza(fp, dims, sentido, apertura)
+            _construir_corrediza(fp, dims, sentido, apertura, marco, posiciones, espesor_balda)
+            if reparto:
+                _escribir_despiece(fp, marco, posiciones, espesor_balda)
         else:
             fp.Shape = _get_part().Shape()
 

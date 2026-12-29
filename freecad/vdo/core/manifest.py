@@ -32,6 +32,11 @@ def get_material(material_id: str) -> Any:
     return _obtener_json().get("materiales", {}).get(material_id)
 
 
+def listar_materiales() -> list[str]:
+    """Claves de los materiales del manifiesto, en el orden del archivo."""
+    return list(_obtener_json().get("materiales", {}).keys())
+
+
 def get_hardware(hardware_id: str) -> Any:
     """Obtiene especificación de herraje."""
     return _obtener_json().get("herrajes", {}).get(hardware_id)
