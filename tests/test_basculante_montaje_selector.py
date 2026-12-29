@@ -15,7 +15,7 @@ from tests.soporte.qt import qapplication
 from tests.soporte.requisitos import requiere_freecad, requiere_qt
 
 ESPESOR = 18.0
-SOBRESALIDO_PARCHE = 15.0  # por lado, D-19 (fachada de Parche)
+SOBRESALIDO_PARCHE = 15.0  # por lado, fachada de Parche (R19-03; D-18 fija Embebida en la referencia)
 MEDIDAS = ((1036.0, 580.0), (1055.0, 580.0))
 
 
