@@ -28,6 +28,7 @@ from freecad.vdo.ui.inspector_pagina_pieza import PaginaPieza
 from freecad.vdo.ui.inspector_pagina_vano import PaginaVano
 from freecad.vdo.ui.inspector_paginas import PAGE_CHASIS, PaginaChasis, PaginaCierre, _float_seguro
 from freecad.vdo.ui.selection_bridge import VDOSelectionBridge
+from freecad.vdo.ui.task_base import marcar_formulario_vdo
 
 _LOG = logging.getLogger(__name__)
 
@@ -112,6 +113,8 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         self._piezas_calculadas = []
 
         self._construir_ui()
+        # Regla de rueda de los controles del inspector (R21-02): la misma que la de los paneles.
+        marcar_formulario_vdo(self)
         self._inicializar_puente()
         self._inicializar_vigia_modelo()
         self._inicializar_suscripcion_creacion()

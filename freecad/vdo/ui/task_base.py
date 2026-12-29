@@ -41,6 +41,54 @@ class _ConfirmacionEnterCampo(QtCore.QObject):
                 and formulario.isAncestorOf(foco))
 
 
+# Propiedad que marca la raíz de un formulario VDO (panel o inspector) para la regla de rueda.
+_PROPIEDAD_FORMULARIO_VDO = "vdo_formulario"
+
+
+def _dentro_de_formulario_vdo(widget):
+    actual = widget
+    while actual is not None:
+        if actual.property(_PROPIEDAD_FORMULARIO_VDO):
+            return True
+        actual = actual.parentWidget()
+    return False
+
+
+class _RuedaSinFoco(QtCore.QObject):
+    """La rueda no cambia un desplegable ni un campo numérico de VDO que no tiene foco (R21-02).
+
+    Qt da WheelFocus por defecto a QComboBox y QAbstractSpinBox: la rueda sobre el control lo
+    cambia aunque el usuario no lo haya tocado (en una Puerta, PARCHE pasó a EMBEBIDA durante
+    un scroll). Un único filtro de aplicación cubre todos los controles dentro de un formulario
+    VDO, también los creados después. Los controles ajenos a VDO no se tocan. Al consumir la
+    rueda, el control pasa a StrongFocus: solo cambia con foco dado por clic o Tab.
+    """
+
+    _CONTROLES = (QtWidgets.QComboBox, QtWidgets.QAbstractSpinBox)
+
+    def eventFilter(self, destino, evento):
+        if evento.type() != QtCore.QEvent.Wheel:
+            return False
+        if not isinstance(destino, self._CONTROLES) or destino.hasFocus():
+            return False
+        if not _dentro_de_formulario_vdo(destino):
+            return False
+        destino.setFocusPolicy(QtCore.Qt.StrongFocus)
+        return True
+
+
+_REGLA_RUEDA = None
+
+
+def marcar_formulario_vdo(formulario):
+    """Marca `formulario` como formulario VDO y activa (una vez) la regla de rueda (R21-02)."""
+    global _REGLA_RUEDA
+    formulario.setProperty(_PROPIEDAD_FORMULARIO_VDO, True)
+    if _REGLA_RUEDA is None:
+        _REGLA_RUEDA = _RuedaSinFoco()
+        QtWidgets.QApplication.instance().installEventFilter(_REGLA_RUEDA)
+
+
 # Acción de cierre -> (método de Document, verbo del aviso de error).
 _CIERRE_TRANSACCION = {
     "commit": ("commitTransaction", "confirmar"),
@@ -79,16 +127,17 @@ class VDOTransactionMixin:
             transaction_name=transaction_name,
         )
         self.form = self._crear_widget()
-        self._confirmar_enter_en_campos(self.form)
+        self._reglas_de_campos(self.form)
         if obj:
             for anadir_propiedades in propiedades:
                 anadir_propiedades(obj)
             self._cargar_valores(obj)
 
-    def _confirmar_enter_en_campos(self, formulario):
-        """Instala el filtro de Enter en el formulario de un panel (ver _ConfirmacionEnterCampo)."""
+    def _reglas_de_campos(self, formulario):
+        """Reglas comunes de los campos de un panel: Enter (ver _ConfirmacionEnterCampo) y rueda."""
         self._filtro_enter = _ConfirmacionEnterCampo(formulario)
         formulario.installEventFilter(self._filtro_enter)
+        marcar_formulario_vdo(formulario)
 
     def _crear_botonera_vdo(self, main_layout, tip_aceptar=None, tip_cancelar=None):
         """Botonera Aceptar/Cancelar de los task panels; tooltips opcionales."""
