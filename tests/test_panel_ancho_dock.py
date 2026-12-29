@@ -4,8 +4,8 @@ Dos formularios (Subdiv del vano en el inspector; Panel Estándar en un panel de
 dock (360 y 380 px). Una sola regla común en ui/task_base.py, no por formulario. Las piezas y vanos de
 prueba son genéricos: no se usan medidas de la referencia.
 
-El criterio del Panel Estándar queda como fallo esperado hasta la decisión del director sobre la fila
-de botones de borde del reengrose (límite 3 de DIAGNOSTICO, ronda 40). No se cambia la prueba para que pase.
+El Panel Estándar cabe desde la ronda 41 (D-54): las filas de botones y medidas del reengrose saltan
+de línea dentro del ancho del dock, y los spins de medidas no se recortan.
 """
 
 from __future__ import annotations
@@ -25,8 +25,7 @@ ALTO_DOCK = 700
 PULSACIONES_TAB = 8
 
 MOTIVO_PANEL = (
-    "Pendiente de decisión del director (DIAGNOSTICO ronda 40, límite 3): la fila de botones de "
-    "borde del reengrose fija el mínimo del Panel Estándar por encima del ancho del dock.")
+    "El contenido del Panel Estándar supera el ancho del dock (D-53, D-54: filas del reengrose).")
 
 
 def _qtest():
@@ -164,7 +163,6 @@ class PanelEstandarAnchoDockTests(unittest.TestCase):
         self._qapp.processEvents()
         return panel, area
 
-    @unittest.expectedFailure
     def test_contenido_de_panel_estandar_cabe_en_el_dock(self):
         for indice, ancho in enumerate(ANCHOS_DOCK):
             with self.subTest(ancho=ancho):
@@ -175,6 +173,18 @@ class PanelEstandarAnchoDockTests(unittest.TestCase):
                     minimo, disponible,
                     f"Panel Estándar a {ancho} px: el contenido pide {minimo} px y hay {disponible}. "
                     f"{MOTIVO_PANEL}")
+
+    def test_spins_de_medidas_del_reengrose_no_se_recortan(self):
+        """D-54: los spins de la fila de medidas del reengrose se ven con su tamaño, no comprimidos."""
+        for indice, ancho in enumerate(ANCHOS_DOCK):
+            with self.subTest(ancho=ancho):
+                panel, _area = self._panel_en_area(ancho, 20 + indice)
+                for nombre in ("spin_ancho", "spin_offset", "spin_espesor"):
+                    spin = getattr(panel.re_editor, nombre)
+                    self.assertGreaterEqual(
+                        spin.width(), spin.sizeHint().width(),
+                        f"Panel Estándar a {ancho} px: {nombre} mide {spin.width()} px y pide "
+                        f"{spin.sizeHint().width()} px (D-54: el spin no debe recortarse).")
 
     def test_tab_no_desplaza_el_area_del_panel_estandar(self):
         from freecad.vdo.qt_compat import QtCore, QtWidgets
