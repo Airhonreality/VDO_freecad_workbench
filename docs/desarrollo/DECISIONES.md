@@ -247,3 +247,21 @@ Fuente: sección 5 de `PLAN_CORRECCION_PUNTUACION.md`. Todas aprobadas por el us
 | PC-12 | Suite GUI en offscreen con home aislado para el baseline. | Aprobada |
 
 ---
+
+## 11. Decisiones de cierre (2026-12-29)
+
+- **DC-01** Resolución de referencia: 1920×1080 y dock de 515 px por defecto. Validar también en 360 px y 560 px. Motivo: es la resolución del entorno de trabajo del usuario y el informe ya lo usa. Revisable: sí.
+- **DC-02** Reglas de carpintería (valores de partida, revisables):
+  - a) Interferencia entre piezas: tolerancia 1 mm.
+  - b) Holgura de puerta batiente frente a divisiones y laterales: 2 mm.
+  - c) Cajón escuadrado: diagonales que difieren menos de 1 mm.
+  - d) Dimensión mínima de panel: 50 mm.
+  - e) Luz máxima de balda sin carga: 800 mm para melamina de 18 mm. Revisable: sí.
+- **DC-03** Listones: ancho por defecto 40 mm y separación por defecto 20 mm, ambos configurables. Motivo: valor de partida sin datos del usuario. Revisable: sí.
+- **DC-04** S6 (fresado 4 surcos 6×8 mm): NO es requisito. No aparece en la imagen de referencia. Se descarta como dato de diseño. Revisable: sí.
+- **DC-05** S7 (baldas a 800 y 400 mm desde abajo): supuesto de la referencia, no dato medido. Se mantiene solo como valor de referencia. Revisable: sí.
+- **DC-06** D-49 (volumen de 2,6 M mm³ por COCO): descartado. Es un valor interno del director, no un requisito. Revisable: no.
+- **DC-07** Referencia relativa al reabrir (2 pruebas que fallan en HEAD): es el primer bug a corregir en la rama de carpintería. La corrección existe en `wip/noche-2026-12-28` (commit `0b3023f`); se trae con su prueba, no el código completo. Revisable: sí.
+- **DC-08** Capturas (263 en `~/.local/share/vdo-ui/capturas`): se conservan hasta que el siguiente ciclo genere capturas nuevas. Revisable: sí.
+- **DC-09** Tests de HEAD (75 creados desde el 28 de diciembre): se conservan; 73 de 75 pasan. Revisable: sí.
+- **DC-10** Los 9 archivos de tests portables de WIP NO se portan: dependen de código que no está en HEAD. Quedan en la rama WIP. Revisable: sí.
