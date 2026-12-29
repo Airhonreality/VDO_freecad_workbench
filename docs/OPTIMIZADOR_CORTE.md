@@ -23,8 +23,8 @@ Reiniciar FreeCAD
 ### 2. Archivos VDO (automáticos)
 
 Ya están en tu `/Macro`:
-- `vdo_nesting_presets.py` - Gestor de presets
-- `vdo_nesting_workflow.py` - Lógica automatizada
+- `freecad/vdo/core/nesting_presets.py` - Gestor de presets
+- `freecad/vdo/ui/nesting_workflow.py` - Lógica automatizada
 - `vdo_nesting.FCMacro` - Entry point
 
 ## Flujo de Uso
@@ -87,7 +87,7 @@ Genera DXF / SVG listo para máquina de corte
 ```python
 import sys
 sys.path.insert(0, "/home/javi/.local/share/FreeCAD/Macro")
-import vdo_nesting_presets as pm
+import nesting_presets as pm
 
 # Guardar nuevo preset
 pm.NestingPresetManager.save_preset(
@@ -258,8 +258,8 @@ Luego puedes exportar:
 | Archivo | Propósito |
 |---------|-----------|
 | `vdo_nesting.FCMacro` | Macro ejecutable (entry point) |
-| `vdo_nesting_workflow.py` | Lógica automatizada + UI |
-| `vdo_nesting_presets.py` | Gestor de presets |
+| `freecad/vdo/ui/nesting_workflow.py` | Lógica automatizada + UI |
+| `freecad/vdo/core/nesting_presets.py` | Gestor de presets |
 
 ## API Avanzada (Python)
 
@@ -269,7 +269,7 @@ Luego puedes exportar:
 import sys
 sys.path.insert(0, "/home/javi/.local/share/FreeCAD/Macro")
 
-from vdo_nesting_workflow import NestingDialog
+from nesting_workflow import NestingDialog
 
 # Crear diálogo y ejecutar
 dialog = NestingDialog()
@@ -280,7 +280,7 @@ dialog.exec_()
 
 ```python
 import FreeCAD
-from vdo_nesting_presets import NestingPresetManager
+from nesting_presets import NestingPresetManager
 from freecad.nestingworkbench.Tools.Nesting.nesting_logic import nest
 from freecad.nestingworkbench.Tools.Nesting.shape_preparer import ShapePreparer
 
