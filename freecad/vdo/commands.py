@@ -176,7 +176,9 @@ class CmdZocalo(_ComandoCreacion):
     TOOLTIP = "Zócalo paramétrico de base"
     ICONO = "vdo_zocalo.svg"
     MODULE_KEY = "zocalo"
-    CONFIG: ClassVar[dict] = {"nombre": "Zocalo"}
+    # Retranqueos por defecto = los del formulario (R19-02). datos/modulos.json conserva el origen.
+    CONFIG: ClassVar[dict] = {"nombre": "Zocalo", "distancia_frente": 0.0,
+                              "distancia_trasera": 0.0}
 
 
 class CmdPuerta(_ComandoCreacion):

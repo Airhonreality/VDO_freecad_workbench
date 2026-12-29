@@ -64,9 +64,9 @@ class ZocaloDTO:
     fondo: float
     alto_zocalo: float
     espesor_tablero: float = 18.0
-    distancia_frente: float = 50.0
+    distancia_frente: float = 0.0
     distancia_costados: float = 0.0
-    distancia_trasera: float = 20.0
+    distancia_trasera: float = 0.0
     tiene_trasera: bool = True
     amarres_intermedios: int = 0
     material_ref: str = MELAMINA_ESTANDAR
