@@ -77,7 +77,7 @@ CAJON_A = [
     (483.0, 72.5, 16.0),                           # contrafrente
     (483.0, 72.5, 16.0),                           # frente interior
     (550.0, 503.0, 6.0),                           # piso
-    (545.0, 146.0, 18.0),                          # fachada
+    (596.0, 146.0, 18.0),                          # fachada: módulo 600 − 2 holguras (D-20, R20-01)
 ]
 COCO_FONDO_320 = [
     (320.0, 702.0, 18.0), (320.0, 702.0, 18.0),
@@ -189,7 +189,7 @@ class MueblesReferenciaTests(unittest.TestCase):
         self.assertAlmostEqual(cajon.LocalPlacement.Base.z, 18.0, delta=EPS)
         # Holgura inferior de la fachada: 2 mm sobre el fondo de la caja.
         solidos = list(cajon.Shape.Solids)
-        fachada = next(s for s in solidos if abs(s.BoundBox.XLength - 545.0) < EPS)
+        fachada = next(s for s in solidos if abs(s.BoundBox.XLength - 596.0) < EPS)
         lateral = next(s for s in solidos if abs(s.BoundBox.ZLength - 90.0) < EPS
                        and abs(s.BoundBox.YLength - 550.0) < EPS)
         self.assertAlmostEqual(fachada.BoundBox.ZMin - lateral.BoundBox.ZMin, 2.0,

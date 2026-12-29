@@ -11,8 +11,8 @@ from freecad.vdo.core.cajon_correderas import (
     seleccionar_guia,
 )
 from freecad.vdo.core.facade_contract import (
+    MONTAJE_EMBEBIDA,
     MONTAJE_PARCHE,
-    SOLAPE_PARCHE_NOMINAL,
     aplicar_sistema_apertura,
     calcular_fachada_base,
     cantos_por_sistema_apertura,
@@ -36,7 +36,7 @@ def delta_efectivo(marca_id: Any, tipo_corredera: str) -> float:
 
 
 def _leer_entradas(config: dict[str, Any]) -> tuple[
-    float, float, float, Any, Any, float, dict[str, Any], str,
+    float, float, float, Any, Any, float, dict[str, Any], str, float,
 ]:
     """Lee las entradas obligatorias, la marca y el tipo de corredera.
 
@@ -54,7 +54,7 @@ def _leer_entradas(config: dict[str, Any]) -> tuple[
     """
     li = float(config["ancho_libre"])
     prof_int = float(config["prof_libre"])
-    float(config["ancho_modulo"])
+    ancho_modulo = float(config["ancho_modulo"])
     alto_frente = float(config["alto_frente"])
     marca_id = config.get("marca", BLUM_TANDEM)
 
@@ -68,7 +68,7 @@ def _leer_entradas(config: dict[str, Any]) -> tuple[
     # Añadir tipo_corredera al resultado para el generador 3D
     _tipo_corredera_result = tipo_corredera
     return (li, prof_int, alto_frente, marca_id, marca, delta, mecanizado,
-            _tipo_corredera_result)
+            _tipo_corredera_result, ancho_modulo)
 
 
 def _leer_defectos(config: dict[str, Any]) -> tuple[
@@ -175,15 +175,19 @@ def _geometria_caja(
 
 
 def _fachada_base(
-    alto_frente: float, holg_sup: float, holg_inf: float, ancho_ext: float,
-    tipo_montaje_fachada: str, holg_lat: float,
-) -> tuple[Any, float]:
-    """Medidas base de la fachada; lanza ValueError si no son positivas."""
+    alto_frente: float, holg_sup: float, holg_inf: float, ancho_modulo: float,
+    holg_lat: float,
+) -> tuple[float, float]:
+    """Medidas base del frente; lanza ValueError si no son positivas.
+
+    El frente ocupa el ancho del módulo menos una holgura por costado (D-20, R20-01): es el
+    montaje embebido del contrato universal, sobre el módulo. No sale de la caja: LI, la corredera
+    (delta) y el costado del COCO no son del frente.
+    """
     # --- 6. Fachada ---
     alto_fachada_nominal = alto_frente - holg_sup - holg_inf
     ancho_fachada, _alto_fachada_contract = calcular_fachada_base(
-        ancho_ext, alto_fachada_nominal, tipo_montaje_fachada,
-        holgura=holg_lat, solape=SOLAPE_PARCHE_NOMINAL)
+        ancho_modulo, alto_fachada_nominal, MONTAJE_EMBEBIDA, holgura=holg_lat)
     if ancho_fachada <= 0 or alto_fachada_nominal <= 0:
         raise ValueError(
             f"Fachada inválida: {ancho_fachada} x {alto_fachada_nominal} mm "

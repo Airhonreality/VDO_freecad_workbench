@@ -16,7 +16,7 @@
   "fachada": {
     "alto": 221.0,
     "alto_nominal": 221.0,
-    "ancho": 585.0,
+    "ancho": 636.0,
     "cantos": {
       "este": "FX",
       "norte": "FX",
@@ -155,7 +155,7 @@
         "sur": "FX"
       },
       "espesor": 18.0,
-      "largo": 585.0,
+      "largo": 636.0,
       "material_ref": "melamina_standar",
       "mecanizados": [
         {
@@ -185,10 +185,10 @@
       "z": 17.5
     },
     "fachada": {
-      "largo_x": 585.0,
+      "largo_x": 636.0,
       "largo_y": 18.0,
       "largo_z": 221.0,
-      "x": -15.0,
+      "x": -40.5,
       "y": -18.0,
       "z": 2.0
     },
