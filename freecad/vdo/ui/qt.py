@@ -37,6 +37,17 @@ def crear_botonera_cancelar_aceptar(layout, texto_cancelar, al_cancelar,
     layout.addLayout(btn_layout)
 
 
+def confirmar_al_terminar(spin):
+    """Regla única de las medidas: el valor se aplica al confirmar, no en cada tecla (D-41).
+
+    Con keyboardTracking desactivado, valueChanged solo se emite al confirmar el campo (Return,
+    Tab o salir del campo). Un texto intermedio (2, 20 al teclear 200) no llega a la aplicación.
+    La usan los constructores VDO y los del builder de formularios: un solo sitio para la regla.
+    """
+    spin.setKeyboardTracking(False)
+    return spin
+
+
 class _MarcaNoNumericaMixin:
     """Medidas (QA-D05): el texto no numérico queda marcado en vez de filtrarse.
 
@@ -96,6 +107,7 @@ class VDO_DoubleSpinBox(_MarcaNoNumericaMixin, QDOUBLESPINBOX_BASE):
         super().__init__(parent)
         self.setLocale(QtCore.QLocale.c())
         self._iniciar_marca()
+        confirmar_al_terminar(self)
 
     def validate(self, texto, posicion):
         limpio = self._numero(texto)
@@ -127,6 +139,7 @@ class VDO_SpinBox(_MarcaNoNumericaMixin, QtWidgets.QSpinBox):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._iniciar_marca()
+        confirmar_al_terminar(self)
 
     def validate(self, texto, posicion):
         if self.marcar_no_numerico and _no_numerico(self._numero(texto)):
