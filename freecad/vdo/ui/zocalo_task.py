@@ -11,7 +11,7 @@ from freecad.vdo.cad.propiedades import add_common_props, asignar_propiedades
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
 from freecad.vdo.core import module_props
 from freecad.vdo.core.module_props import ANCLAJE_DEFAULT
-from freecad.vdo.core.zocalo_core import ZocaloError, calcular_geometria_zocalo
+from freecad.vdo.core.zocalo_core import ZocaloError, calcular_geometria_zocalo, mensaje_zocalo
 from freecad.vdo.datos.formularios import PROPIEDAD_ZOCALO, ZOCALO_GRUPOS
 from freecad.vdo.qt_compat import QtGui, QtWidgets
 from freecad.vdo.ui.coco_inspector_widgets import PanelHeaderWidget
@@ -161,4 +161,7 @@ class ZocaloTaskPanel(VDOTransactionMixin):
             valores["VDO_Anclaje"] = v["anclaje"]
         asignar_propiedades(self.obj, valores)
         aplicar_rotacion(self.obj, v["rotacion"])
+        App.Console.PrintMessage(mensaje_zocalo(
+            self.obj.Label, float(self.obj.Ancho), float(self.obj.Fondo),
+            float(self.obj.AltoZocalo)))
         recalcular_activo()

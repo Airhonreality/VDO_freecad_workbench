@@ -24,6 +24,15 @@ class ZocaloError(ValueError):
     """Error de validación del zócalo."""
 
 
+def mensaje_zocalo(nombre: str, ancho: float, fondo: float, alto: float) -> str:
+    """Texto que informa de las medidas de un zócalo al aceptar su panel (R19-04).
+
+    Se llama con las medidas que el objeto tiene al aceptar, no con las de la factoría.
+    """
+    return (f"[VDO] Zócalo '{nombre}' aceptado ({ancho:.0f} {SIMBOLO_MULTIPLICAR} "
+            f"{fondo:.0f} {SIMBOLO_MULTIPLICAR} {alto:.0f} mm).\n")
+
+
 NOMBRES_BORDE = {
     "frente": "Zocalo_Frente",
     "izquierda": "Zocalo_Lat_Izq",
