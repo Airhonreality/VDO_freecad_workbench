@@ -93,6 +93,25 @@ class PosicionesBaldasTests(unittest.TestCase):
         with self.assertRaises(LayoutError):
             posiciones_baldas("alta", 590.0, 40.0, 18.0)
 
+    def test_aviso_de_balda_en_el_marco_nombra_el_marco(self):
+        # Ronda 34 (R33-02 de la validación): marco 40 y balda 40 caen en el marco (0 a 40).
+        # El aviso no debe decir que coincide con el borde del vano.
+        from freecad.vdo.core.puerta_marco import posiciones_baldas
+        with self.assertRaises(LayoutError) as ctx:
+            posiciones_baldas("40", 590.0, 40.0, 18.0)
+        mensaje = str(ctx.exception)
+        self.assertIn("cae en el marco", mensaje)
+        self.assertIn("0–40.0 mm", mensaje)
+        self.assertNotIn("coincide con el borde", mensaje)
+
+    def test_aviso_de_balda_en_el_marco_configuracion_b(self):
+        # Configuración B: marco 40 y balda 20 caen en el marco, también con otra medida.
+        from freecad.vdo.core.puerta_marco import posiciones_baldas
+        with self.assertRaises(LayoutError) as ctx:
+            posiciones_baldas("20", 800.0, 40.0, 18.0)
+        self.assertIn("cae en el marco", str(ctx.exception))
+        self.assertIn("0–40.0 mm", str(ctx.exception))
+
     def test_espesor_de_balda_no_positivo_no_vale(self):
         from freecad.vdo.core.puerta_marco import validar_espesor_balda
         self.assertEqual(validar_espesor_balda(18.0), 18.0)
