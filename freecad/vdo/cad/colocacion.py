@@ -218,31 +218,22 @@ def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
     escribir_pose(obj, mundo)
 
 
-# COCO colocados, por documento (clave: doc.Uid), en orden de colocación, cada uno con su identidad
-# (nombre e ID). Es la referencia del modo relativo: el último COCO que todavía existe (D-47). Solo
-# los COCO entran aquí; un panel, zócalo o inserto no es referencia, esté donde esté. No se guarda
-# ningún punto: el punto de referencia es el ancla actual del COCO, así una corrección a mano de su
-# posición se sigue y no queda un punto de sesión. Si no queda ningún COCO, vuelve al origen.
-_COCOS_COLOCADOS: dict[str, list[tuple[str, int]]] = {}
+def punto_de_referencia(doc: Any, excluir: Any | None = None) -> Any | None:
+    """Ancla actual del último COCO de ``doc``; None si no hay ninguno (el origen).
 
-
-def punto_de_referencia(doc: Any) -> Any | None:
-    """Ancla actual del último COCO de ``doc`` que sigue existiendo; None si no queda ninguno."""
+    La referencia sale del documento, no de la sesión (D-52): el último COCO según el orden de
+    creación (``doc.Objects`` lo conserva al guardar y al reabrir). ``excluir`` es el módulo que se
+    está colocando, que ya está en el documento y no puede ser su propia referencia. Solo los COCO
+    cuentan (D-47); el punto es el ancla actual, así que una corrección a mano de su posición se sigue.
+    """
     if doc is None:
         return None
-    for nombre, id_objeto in reversed(_COCOS_COLOCADOS.get(doc.Uid, [])):
-        # Nombre e ID: FreeCAD reutiliza el Name tras borrar, pero no el ID.
-        obj = doc.getObject(nombre)
-        if obj is not None and obj.ID == id_objeto and _es_coco(obj):
+    for obj in reversed(doc.Objects):
+        if excluir is not None and obj.Name == excluir.Name:
+            continue
+        if _es_coco(obj):
             return obj.Placement.multVec(ancla_local(obj))
     return None
-
-
-def registrar_coco_colocado(obj: Any) -> None:
-    """Añade ``obj`` como último COCO de su documento. Cualquier otro módulo se ignora (D-47)."""
-    if not _es_coco(obj):
-        return
-    _COCOS_COLOCADOS.setdefault(obj.Document.Uid, []).append((obj.Name, obj.ID))
 
 
 def colocar_modulo(doc: Any,  # documento FreeCAD sin tipo

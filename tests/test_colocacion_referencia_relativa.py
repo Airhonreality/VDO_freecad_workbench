@@ -10,6 +10,12 @@ El Snapper falso reproduce ese contrato. La prueba en GUI real queda para U.
 
 from __future__ import annotations
 
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import types
 import unittest
 
@@ -19,6 +25,8 @@ from freecad.vdo.core.aperturas import APERTURA_TIRADOR
 from freecad.vdo.creacion import crear_modulo_interactivo
 from freecad.vdo.ui import placement
 from tests.soporte.requisitos import requiere_freecad
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 class _SnapperRelativo:
@@ -253,6 +261,79 @@ class ReferenciaSoloCocoTests(unittest.TestCase):
         snap_b, (b,) = _colocar_en_fila(["Coco_B_Mano"], 800.0)
         self.assertAlmostEqual(snap_b.last_recibidos[0].x, 500.0, places=6)
         self.assertAlmostEqual(self._ancla_x(b), 1300.0, places=6)
+
+
+# Hijo que abre el documento guardado y coloca un COCO con el mismo camino que la GUI.
+# Va en un proceso nuevo: una sesión nueva de FreeCAD no conserva ningún registro en memoria.
+_SCRIPT_REABRIR = r"""
+import sys
+raiz, ruta, delta, ancho = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4])
+sys.path.insert(0, raiz)
+import FreeCAD as App
+# Importado después de FreeCAD: con `python -c`, su arranque quita json de los globales (ronda 17).
+import json
+from tests.soporte.freecad_repo import fijar_paquete_freecad
+fijar_paquete_freecad(raiz)
+from tests.test_colocacion_referencia_relativa import _colocar_en_fila
+doc = App.openDocument(ruta)
+App.setActiveDocument(doc.Name)
+snap, (c,) = _colocar_en_fila(["Coco_C"], delta, "coco_4c", {"ancho": ancho})
+ref = snap.last_recibidos[0]
+print("REFERENCIA " + json.dumps({"last": None if ref is None else ref.x,
+                                  "x": c.Shape.BoundBox.XMin}))
+"""
+
+
+@requiere_freecad
+class ReferenciaTrasReabrirTests(unittest.TestCase):
+    """R36-01 (D-52, ronda 39): la referencia de Relativo se deriva del documento, no de la sesión.
+
+    Se guarda el documento con dos COCO, se cierra y se reabre en un proceso hijo. Antes, el
+    registro de la referencia vivía solo en memoria: tras reabrir, la referencia era el origen.
+    Los valores son datos de la prueba; el código de producción no los conoce.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="vdo_ref_reabrir_")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def _caso(self, prefijo, ancho, delta_b, delta_c):
+        # A en el origen; B a ΔX delta_b de A. Se guarda, se cierra y C se coloca en un hijo nuevo.
+        doc = App.newDocument(prefijo + "Doc")
+        App.setActiveDocument(doc.Name)
+        _colocar_en_fila([prefijo + "A"], 0.0, "coco_4c", {"ancho": ancho})
+        _colocar_en_fila([prefijo + "B"], delta_b, "coco_4c", {"ancho": ancho})
+        doc.recompute()
+        ruta = os.path.join(self.tmp, prefijo + ".FCStd")
+        doc.saveAs(ruta)
+        App.closeDocument(doc.Name)
+        return _colocar_en_hijo(ruta, delta_c, ancho)
+
+    def test_tras_reabrir_la_referencia_es_el_ultimo_coco(self):
+        # A (X 0, ancho 800), B (ΔX 800 → X 800). Reabierto, C con ΔX 1035 cae en 800 + 1035.
+        ref, x_c = self._caso("Reabrir800_", 800.0, 800.0, 1035.0)
+        self.assertIsNotNone(ref, "tras reabrir, el modo relativo no recibió referencia")
+        self.assertAlmostEqual(ref, 800.0, places=6)
+        self.assertAlmostEqual(x_c, 1835.0, places=6)
+
+    def test_tras_reabrir_con_otros_valores(self):
+        # Mismo contrato con otro ancho, otro ΔX de B y otro ΔX de C.
+        ref, x_c = self._caso("Reabrir600_", 600.0, 600.0, 900.0)
+        self.assertIsNotNone(ref, "tras reabrir, el modo relativo no recibió referencia")
+        self.assertAlmostEqual(ref, 600.0, places=6)
+        self.assertAlmostEqual(x_c, 1500.0, places=6)
+
+
+def _colocar_en_hijo(ruta, delta, ancho):
+    """Ejecuta _SCRIPT_REABRIR en un proceso nuevo. Devuelve (referencia x o None, X de C)."""
+    r = subprocess.run(
+        [sys.executable, "-c", _SCRIPT_REABRIR, RAIZ, ruta, repr(delta), repr(ancho)],
+        capture_output=True, text=True, timeout=300)
+    for linea in r.stdout.splitlines():
+        if linea.startswith("REFERENCIA "):
+            datos = json.loads(linea[len("REFERENCIA "):])
+            return datos["last"], datos["x"]
+    raise AssertionError(f"el proceso hijo no dio resultado:\n{r.stdout}\n{r.stderr}")
 
 
 @requiere_freecad
