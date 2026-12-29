@@ -75,6 +75,14 @@ class CocoPreview2D(QtWidgets.QGraphicsView):
         self._label_to_colrow = dict(label_to_colrow or {})
         self._construir()
 
+    def limpiar(self):
+        """Quita el layout: el visor queda vacío (sin objeto que mostrar, R15-05)."""
+        self._resolved = None
+        self._entities = []
+        self._selected = None
+        self._selected_entity = None
+        self._construir()
+
     def set_selected(self, label):
         self._selected = label
         self._selected_entity = None

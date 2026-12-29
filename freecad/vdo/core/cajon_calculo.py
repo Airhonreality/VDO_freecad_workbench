@@ -252,7 +252,7 @@ def calcular_despiece(config: dict[str, Any]) -> dict[str, Any]:
     """
     # --- Entradas obligatorias, marca y tipo de corredera ---
     (li, prof_int, alto_frente, marca_id, marca, delta, mecanizado,
-     _tipo_corredera_result) = _leer_entradas(config)
+     _tipo_corredera_result, ancho_modulo) = _leer_entradas(config)
     (alto_caja, g_caja, g_fondo, g_fachada, pen_ranura, eje_ranura,
      holg_lat, holg_sup, holg_inf, montaje, material_ref,
      tipo_montaje_fachada) = _leer_defectos(config)
@@ -266,7 +266,7 @@ def calcular_despiece(config: dict[str, Any]) -> dict[str, Any]:
      ancho_piso, largo_piso) = _geometria_caja(montaje, ancho_ext, g_caja,
      lg, alto_caja, alto_lateral, eje_ranura, g_fondo, pen_ranura)
     ancho_fachada, alto_fachada_nominal = _fachada_base(
-        alto_frente, holg_sup, holg_inf, ancho_ext, tipo_montaje_fachada, holg_lat)
+        alto_frente, holg_sup, holg_inf, ancho_modulo, holg_lat)
     (sistema_apertura, alto_fachada, operacion_canto,
      cantos_fachada) = _sistema_apertura(config, alto_fachada_nominal)
     posiciones = _posiciones(

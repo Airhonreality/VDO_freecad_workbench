@@ -16,7 +16,7 @@ sólidos y las propiedades VDO que el flujo escribe. No se usa la forma exacta d
 Shape: solo cifras que deben ser iguales entre versiones.
 
 El flujo crear_panel (app/casos_uso) no existe en b78de04: se omite aquí y se
-documenta en docs/metricas/goldens_origen.md.
+documenta en tools/auditoria/README.md.
 """
 
 import json
@@ -87,7 +87,7 @@ def _invocar(fabrica, doc, entrada):
 
     b78de04: f(configuracion), usa App.ActiveDocument.
     Código actual: f(doc, configuracion). Se detecta por la firma; el resultado es el
-    mismo objeto en ambos casos. El cambio de interfaz se registra en goldens_origen.md.
+    mismo objeto en ambos casos. El cambio de interfaz se registra en tools/auditoria/README.md.
     """
     import inspect
     if len(inspect.signature(fabrica).parameters) >= 2:

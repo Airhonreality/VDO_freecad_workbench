@@ -5,7 +5,7 @@ de FreeCAD, sin mostrar el panel. Las cifras son las de tests/test_coco_colocaci
 
 - COCO 600 x 720 x 18: cavidad x0 = 18, ancho 564, alto 684. Una celda, nominal (0, 0).
 - Cajón oculta (blum_tandem, delta 49): LocalPlacement.x = 18 + 49/2 = 42.5; z = 18.
-- Puerta (formulario: ancho = 0, pos_x = 0): PosX = 18 y ancho = 564 (ancho de la celda).
+- Puerta (formulario: ancho = 0, pos_x = 0): LocalPlacement.x = 18 y ancho = 564 (ancho de la celda).
   La hoja parche sobresale 15 mm por lado (ver tests/test_coco_colocacion_vano.py).
 """
 
@@ -86,14 +86,16 @@ class ColocacionInsertosEnDocumentoTests(unittest.TestCase):
                                           "tipo_sistema": "Batiente Vertical"})
         self.assertEqual(len(hijos), 1)
         puerta = hijos[0]
-        self.assertAlmostEqual(float(puerta.PosX), 18.0, places=6)
         self.assertAlmostEqual(float(puerta.Ancho), 564.0, places=6)
         self.assertAlmostEqual(float(puerta.Alto), 684.0, places=6)
         # Geometría real de la hoja: 594 de ancho (564 + 2*16 - 2), sobra 15 por lado.
-        # Origen 18 - 15 = 3 en X; alto 684 + 30 = 714, origen Z 18 - 15 = 3.
+        # LocalPlacement es la posición del objeto (el vano, 18); el sobrante de 15 mm es
+        # geometría. La cara queda en el mundo en X = 18 - 15 = 3 y en Z = 18 - 15 = 3.
         self.assertAlmostEqual(puerta.Shape.BoundBox.XLength, 594.0, places=6)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 3.0, places=6)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 3.0, places=6)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 18.0, places=6)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 18.0, places=6)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.XMin, 3.0, places=6)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.ZMin, 3.0, places=6)
 
 
 if __name__ == "__main__":

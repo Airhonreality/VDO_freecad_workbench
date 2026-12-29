@@ -1,14 +1,21 @@
 """Pagina de vano del inspector: luz neta y dock de habitantes."""
 
 from freecad.vdo.core import hardware_hub as HH
+from freecad.vdo.core.layout_modelo import AXIS_X, LayoutError
+from freecad.vdo.core.layout_posiciones import validar_texto_posiciones
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
 from freecad.vdo.datos.formularios import BOTON_APLICAR_SUBDIVISION, PANEL_SUBDIVISION
 from freecad.vdo.datos.valores import BLUM_TANDEM, OCULTA
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
+from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.form_builder import FormBuilder
 from freecad.vdo.ui.inspector_paginas import _float_seguro, _PaginaBase
+from freecad.vdo.ui.task_base import ajustar_al_ancho_del_dock, marcar_formulario_vdo
 
+
+# Valores por defecto del panel Subdiv, del formulario (un único origen).
+_DEFECTO_SUBDIVISION = {espec["clave"]: espec.get("valor_defecto") for _etq, espec in PANEL_SUBDIVISION}
 
 # ----------------------------------------------------------------------
 # PÁGINA 1: VANO L0 (Luz Neta y Dock Táctil de Habitantes)
@@ -23,6 +30,9 @@ class PaginaVano(_PaginaBase):
         self._obj_actual = None
         self._luz = {"w": 564.0, "h": 280.0, "d": 550.0}
         self._celda_actual = "(x1, y1)"
+        # Medidas del vano cargado (alto nominal y espesor de balda), para validar Posiciones (D-47b).
+        self._alto_nominal = None
+        self._espesor = None
 
         # Etiquetas retrocompatibles de datos
         self.lbl_luz_w = self._add_dato("Luz neta W", "—")
@@ -33,6 +43,9 @@ class PaginaVano(_PaginaBase):
         self._crear_banner_luz()
         self._crear_dock_habitantes()
         self._crear_stack_dock()
+        # Ancho del dock y desplazamiento: las mismas reglas que los paneles de tarea (B35-05, D-53).
+        ajustar_al_ancho_del_dock(self.contenido)
+        marcar_formulario_vdo(self.contenido)
 
     def _crear_banner_luz(self):
         # -------------------------------------------------------------
@@ -106,6 +119,7 @@ class PaginaVano(_PaginaBase):
         self.combo_eje = builder.widget("eje")
         self.spin_n_partes = builder.widget("n_partes")
         self.combo_dist = builder.widget("modo")
+        self.edit_posiciones = builder.widget("posiciones")
         btn_ap_sub = builder.construir_suelto(lay_sub, BOTON_APLICAR_SUBDIVISION)
         btn_ap_sub.clicked.connect(self._aplicar_subdivision)
         self.stack_dock.addWidget(panel_subdiv)
@@ -193,6 +207,9 @@ class PaginaVano(_PaginaBase):
         self.stack_dock.setCurrentIndex(idx)
 
     def _on_dock_clicked(self, habitante):
+        # D-45 y D-46: cualquier botón del dock solo muestra su panel. La acción sobre el vano
+        # la emite el botón Aplicar del panel (_aplicar_subdivision, _aplicar_cajon,
+        # _aplicar_puerta, _aplicar_vacio). Aquí no se emite nada.
         self._seleccionar_dock(habitante)
 
         if habitante == "puerta":
@@ -204,29 +221,39 @@ class PaginaVano(_PaginaBase):
             if s:
                 self.lbl_cajon_hub.setText(f"{s.get('nombre')} · ${s.get('precio_unitario', 0.0):.2f} {s.get('moneda', 'USD')}")
 
-        self.sigHabitanteCambiado.emit(habitante, self.get_habitante_config())
-
     def _aplicar_subdivision(self):
         # Aplicar subdivisión es una intención de subdividir: el dock pasa a ese modo
         # antes de leer la configuración (si estaba en "Vacío", `eje` no existía: QA-D17).
         self._seleccionar_dock("subdividir")
         cfg = self.get_habitante_config()
-        self.lbl_subdiv.setText(f"{cfg['eje']} {SIMBOLO_MULTIPLICAR} {cfg['n_partes']}")
+        n_tramos = cfg["n_partes"]
+        if cfg["modo"] == "posiciones" and self._alto_nominal is not None and self._espesor is not None:
+            # D-47b: un texto inválido no aplica nada. Se valida con la regla única de
+            # core/layout_posiciones antes de emitir, y la fila solo cambia si se aplica.
+            try:
+                n_tramos = len(validar_texto_posiciones(
+                    cfg["posiciones_texto"], self._alto_nominal, self._espesor)) + 1
+            except LayoutError as exc:
+                avisar_medida_invalida(self, str(exc))
+                return
+        self.lbl_subdiv.setText(f"{cfg['eje']} {SIMBOLO_MULTIPLICAR} {n_tramos}")
         self.sigHabitanteCambiado.emit("subdividir", cfg)
 
     def _aplicar_cajon(self):
+        self._seleccionar_dock("cajon")  # D-46: el tipo lo fija el panel, no el botón marcado
         cfg = self.get_habitante_config()
         self.lbl_subdiv.setText(f"Cajón ({cfg['n_cajones']}x)")
         self.sigHabitanteCambiado.emit("cajon", cfg)
 
     def _aplicar_puerta(self):
+        self._seleccionar_dock("puerta")  # D-46: igual que el cajón
         cfg = self.get_habitante_config()
         self.lbl_subdiv.setText(f"Puerta ({cfg['sistema']})")
         self.sigHabitanteCambiado.emit("puerta", cfg)
 
     def _aplicar_vacio(self):
         self.lbl_subdiv.setText("Libre")
-        self.sigHabitanteCambiado.emit("vacio", {"tipo": "vacio"})
+        self.sigHabitanteCambiado.emit("vacio", {"tipo": "vacio", "celda": self._celda_actual})
 
     def get_habitante_config(self):
         act = "vacio"
@@ -235,12 +262,18 @@ class PaginaVano(_PaginaBase):
                 act = k
                 break
         if act == "subdividir":
+            texto_modo = self.combo_dist.currentText()
+            if "Posiciones" in texto_modo:
+                modo = "posiciones"
+            else:
+                modo = "equitativo" if "Equitativo" in texto_modo else "fijo"
             return {
                 "tipo": "subdividir",
                 "celda": self._celda_actual,
                 "eje": "X" if "Vertical" in self.combo_eje.currentText() else "Y",
                 "n_partes": self.spin_n_partes.value(),
-                "modo": "equitativo" if "Equitativo" in self.combo_dist.currentText() else "fijo"
+                "modo": modo,
+                "posiciones_texto": self.edit_posiciones.text(),
             }
         elif act == "cajon":
             return {
@@ -273,10 +306,16 @@ class PaginaVano(_PaginaBase):
         self.lbl_luz_d.setText(f"{d:.1f} mm")
         self.lbl_luz_banner.setText(f"📐 <b>LUZ LIBRE NETA:</b> {w:.1f} {SIMBOLO_MULTIPLICAR} {h:.1f} {SIMBOLO_MULTIPLICAR} {d:.1f} mm")
 
-    def cargar_vano_cell(self, cell, fondo=550.0):
-        """Carga medidas desde una ResolvedCell de vdo_layout."""
+    def cargar_vano_cell(self, cell, fondo=550.0, espesor=None):
+        """Carga medidas desde una ResolvedCell de vdo_layout.
+
+        ``espesor`` es el de las baldas del COCO. Con él, Aplicar valida Posiciones antes de emitir.
+        """
         if hasattr(cell, "label"):
             self._celda_actual = cell.label
+        alto_nominal = getattr(cell, "nominal_h", None)
+        self._alto_nominal = None if alto_nominal is None else float(alto_nominal)
+        self._espesor = None if espesor is None else float(espesor)
         w = float(getattr(cell, "w", 564.0))
         h = float(getattr(cell, "h", 280.0))
         d = float(fondo)
@@ -286,3 +325,35 @@ class PaginaVano(_PaginaBase):
         self.lbl_luz_h.setText(f"{h:.1f} mm")
         self.lbl_luz_d.setText(f"{d:.1f} mm")
         self.lbl_luz_banner.setText(f"📐 <b>LUZ {self._celda_actual}:</b> {w:.1f} {SIMBOLO_MULTIPLICAR} {h:.1f} {SIMBOLO_MULTIPLICAR} {d:.1f} mm")
+        self._cargar_estado_subdivision(cell)
+
+    def _indice_modo(self, texto):
+        return next(i for i in range(self.combo_dist.count())
+                    if texto in self.combo_dist.itemText(i))
+
+    def _cargar_estado_subdivision(self, celda):
+        """Pone el panel Subdiv con el estado del vano seleccionado (B35-03, D-47b).
+
+        La fuente es la celda de la matriz, la misma que lee Aplicar. Un vano sin subdividir muestra
+        el modo por defecto del formulario y la fila "—": no conserva lo del vano anterior.
+        """
+        matriz = getattr(celda, "cell", None)
+        eje = getattr(matriz, "axis", None)
+        hijos = list(getattr(celda, "children", None) or [])
+        if eje is None or not hijos:
+            self.combo_eje.setCurrentIndex(0)
+            self.spin_n_partes.setValue(_DEFECTO_SUBDIVISION["n_partes"])
+            self.combo_dist.setCurrentIndex(self._indice_modo("Equitativo"))
+            self.edit_posiciones.setText(_DEFECTO_SUBDIVISION["posiciones"])
+            self.lbl_subdiv.setText("—")
+            return
+        posiciones = getattr(matriz, "posiciones", None)
+        self.combo_eje.setCurrentIndex(1 if eje == AXIS_X else 0)
+        self.spin_n_partes.setValue(len(hijos))
+        if posiciones:
+            self.combo_dist.setCurrentIndex(self._indice_modo("Posiciones"))
+            self.edit_posiciones.setText("; ".join(f"{p:g}" for p in posiciones))
+        else:
+            self.combo_dist.setCurrentIndex(self._indice_modo("Equitativo"))
+            self.edit_posiciones.setText("")
+        self.lbl_subdiv.setText(f"{eje} {SIMBOLO_MULTIPLICAR} {len(hijos)}")

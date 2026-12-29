@@ -8,6 +8,7 @@
 # =====================================================================
 
 import operator
+import sys
 from collections.abc import Callable
 from typing import Any
 
@@ -21,6 +22,15 @@ from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 
 class ZocaloError(ValueError):
     """Error de validación del zócalo."""
+
+
+def mensaje_zocalo(nombre: str, ancho: float, fondo: float, alto: float) -> str:
+    """Texto que informa de las medidas de un zócalo al aceptar su panel (R19-04).
+
+    Se llama con las medidas que el objeto tiene al aceptar, no con las de la factoría.
+    """
+    return (f"[VDO] Zócalo '{nombre}' aceptado ({ancho:.0f} {SIMBOLO_MULTIPLICAR} "
+            f"{fondo:.0f} {SIMBOLO_MULTIPLICAR} {alto:.0f} mm).\n")
 
 
 NOMBRES_BORDE = {
@@ -42,6 +52,12 @@ CANTOS_BORDE = {
     "fondo": {"norte": "FX", "sur": "FX", "este": "FX", "oeste": "FX"},
     "amarre": {"norte": "FX", "sur": "FX", "este": "FX", "oeste": "FX"},
 }
+
+
+# Rango de una medida positiva: lo que acepta la propiedad (PropertyLength, double finito, sin
+# tope). Única fuente de ese rango para la UI: el formulario no escribe su propio máximo
+# (R15-03). El mínimo de 1 mm es el de la UI y se conserva; el núcleo solo exige > 0.
+RANGO_MEDIDA_POSITIVA: tuple[float, float] = (1.0, sys.float_info.max)
 
 
 # Regla de medida -> (comparación que rechaza el número frente a 0, mensaje).

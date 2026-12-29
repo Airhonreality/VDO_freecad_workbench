@@ -157,9 +157,20 @@ class PaginaChasis(_PaginaBase):
             self.box_chassis.sigChassisChanged.connect(self._on_chassis_changed)
             self.contenedor_datos.addWidget(self.box_chassis)
 
+    def vaciar(self):
+        """Sin objeto: medidas en "—" y la caja de corte oculta (no muestra el COCO anterior)."""
+        self._obj_actual = None
+        for etiqueta in (self.lbl_alto, self.lbl_ancho, self.lbl_fondo,
+                         self.lbl_anclaje, self.lbl_subtipo):
+            etiqueta.setText("—")
+        if self.box_chassis is not None:
+            self.box_chassis.setVisible(False)
+
     def cargar_coco(self, obj):
         """Carga los parámetros del chasis desde un objeto FreeCAD."""
         self._obj_actual = obj
+        if self.box_chassis is not None:
+            self.box_chassis.setVisible(True)
         alto = _float_seguro(getattr(obj, "Alto", None))
         ancho = _float_seguro(getattr(obj, "Ancho", None))
         fondo = _float_seguro(getattr(obj, "FondoModulo", None))

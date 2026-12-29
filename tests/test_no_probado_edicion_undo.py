@@ -216,6 +216,15 @@ class DeshacerEdicionTests(unittest.TestCase):
         self.assertEqual(float(self.obj.Alto), 700.0)
 
 
+def _anchos_caja_y_frente(obj):
+    """Anchura X de la caja y del frente por separado. El frente es la pieza más ancha en X."""
+    solidos = list(obj.Shape.Solids)
+    indice_frente = max(range(len(solidos)), key=lambda i: solidos[i].BoundBox.XLength)
+    cajas = [s.BoundBox for i, s in enumerate(solidos) if i != indice_frente]
+    caja = max(b.XMax for b in cajas) - min(b.XMin for b in cajas)
+    return caja, solidos[indice_frente].BoundBox.XLength
+
+
 @requiere_freecad
 @requiere_qt
 class CambioMarcaYCantosTests(unittest.TestCase):
@@ -251,19 +260,21 @@ class CambioMarcaYCantosTests(unittest.TestCase):
     def test_cambiar_marca_aplica_el_delta_de_la_marca_nueva(self):
         from freecad.vdo.core.cajon_correderas import obtener_marca
         obj = self._cajon()
-        ancho = {}
+        caja, frente = {}, {}
         for marca in ("blum_tandem", "ducasse"):
             panel = self._panel_cajon(obj)
             self._elegir_marca(panel, marca)
             self.assertTrue(panel.accept())
             self.doc.recompute()
             self.assertEqual(obj.MarcaCorredera, marca)
-            ancho[marca] = obj.Shape.BoundBox.XLength
-        # La caja se calcula con el delta de la marca: la diferencia de anchura es la diferencia de delta.
+            caja[marca], frente[marca] = _anchos_caja_y_frente(obj)
+        # El delta de la marca mueve la caja: la diferencia de anchura es la diferencia de delta.
+        # El frente no depende de la marca (D-20, R20-01): cambiar la corredera no lo mueve.
         delta_blum = float(obtener_marca("blum_tandem")["delta_ancho"])
         delta_ducasse = float(obtener_marca("ducasse")["delta_ancho"])
-        self.assertAlmostEqual(ancho["ducasse"] - ancho["blum_tandem"],
+        self.assertAlmostEqual(caja["ducasse"] - caja["blum_tandem"],
                                delta_blum - delta_ducasse, places=3)
+        self.assertAlmostEqual(frente["ducasse"], frente["blum_tandem"], places=3)
 
     def test_cambio_de_marca_deshace_marca_y_geometria(self):
         obj = self._cajon()

@@ -18,15 +18,17 @@ import logging
 
 import FreeCAD as App
 
+from freecad.vdo.core.view_base import _es_coco, _es_panel
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
-from freecad.vdo.ui.inspector_acciones import AccionesInspectorMixin
+from freecad.vdo.ui.inspector_acciones import AccionesInspectorMixin, _objeto_vivo
 from freecad.vdo.ui.inspector_arbol import ArbolInspectorMixin
 from freecad.vdo.ui.inspector_cabecera import _BreadcrumbBar, _MicroHeaderWidget
 from freecad.vdo.ui.inspector_pagina_pieza import PaginaPieza
 from freecad.vdo.ui.inspector_pagina_vano import PaginaVano
 from freecad.vdo.ui.inspector_paginas import PAGE_CHASIS, PaginaChasis, PaginaCierre, _float_seguro
 from freecad.vdo.ui.selection_bridge import VDOSelectionBridge
+from freecad.vdo.ui.task_base import marcar_formulario_vdo
 
 _LOG = logging.getLogger(__name__)
 
@@ -52,6 +54,41 @@ except ImportError as exc:  # pragma: no cover
     resolve_layout = None
     cavidad_interior = None
 
+# Propiedades del COCO que la cabecera y la vista derivan del modelo.
+_DIMENSIONES_COCO = ("Ancho", "Alto", "FondoModulo", "Espesor")
+
+
+class _VigiaDimensiones:
+    """Observador de documento de FreeCAD: avisa de cambios de propiedad y de borrados.
+
+    Sin el aviso de propiedad el inspector guardaba una copia de las medidas tomada al
+    seleccionar el COCO, y no se enteraba de los cambios de otro escritor (BUG-03). Sin el aviso
+    de borrado seguía mostrando un objeto que ya no existe (R15-05). El aviso llega para cualquier
+    propiedad; el inspector decide si afecta a lo que muestra (R28-03).
+    """
+
+    def __init__(self, al_cambiar, al_borrar=None):
+        self._al_cambiar = al_cambiar
+        self._al_borrar = al_borrar
+        self._registrado = False
+
+    def attach(self):
+        if not self._registrado:
+            App.addDocumentObserver(self)
+            self._registrado = True
+
+    def detach(self):
+        if self._registrado:
+            App.removeDocumentObserver(self)
+            self._registrado = False
+
+    def slotChangedObject(self, obj, prop):
+        self._al_cambiar(obj, prop)
+
+    def slotDeletedObject(self, obj):
+        if self._al_borrar is not None:
+            self._al_borrar(obj)
+
 
 class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, QtWidgets.QWidget):
     """
@@ -76,7 +113,11 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         self._piezas_calculadas = []
 
         self._construir_ui()
+        # Regla de rueda de los controles del inspector (R21-02): la misma que la de los paneles.
+        marcar_formulario_vdo(self)
         self._inicializar_puente()
+        self._inicializar_vigia_modelo()
+        self._inicializar_suscripcion_creacion()
     # ------------------------------------------------------------------
     # UI
     # ------------------------------------------------------------------
@@ -178,6 +219,24 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
 
         # 3. Resolver Layout y calcular piezas
         self._actualizar_vista_completa()
+
+    def _cargar_cabecera_panel(self, obj):
+        """Cabecera de un PANEL: sus medidas propias y de solo lectura (no son del COCO)."""
+        self.micro_header.cargar_panel(
+            _float_seguro(getattr(obj, "Ancho", None)),
+            _float_seguro(getattr(obj, "Largo", None)),
+            _float_seguro(getattr(obj, "Espesor", None)),
+            getattr(obj, "VDO_Orientacion", "horizontal"))
+
+    def mostrar_objeto(self, obj):
+        """Muestra `obj` como objeto de trabajo, con la misma regla que una selección.
+
+        Lo llama la tarea que abre su panel sobre `obj` (creación de módulo). El objeto
+        nuevo no está seleccionado: sin este aviso la cabecera seguiría en el anterior.
+        """
+        tipo = self._puente.classify_object(obj)
+        self._on_selection_changed(obj, tipo)
+
     def _actualizar_vista_completa(self):
         """Recalcula layout, actualiza CocoPreview2D y regenera el QTreeWidget Maestro."""
         obj = self._obj_actual
@@ -316,8 +375,80 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         return self._tipo_actual
     def puente(self):
         return self._puente
+    def _inicializar_vigia_modelo(self):
+        """La vista sigue las medidas del COCO aunque las cambie otro escritor (BUG-03)."""
+        self._vigia = _VigiaDimensiones(self._on_dimension_cambiada, self._on_objeto_borrado)
+        self._vigia.attach()
+        # Si el widget se destruye sin pasar por closeEvent, también se desregistra.
+        self.destroyed.connect(lambda *_: self._vigia.detach())
+
+    def _inicializar_suscripcion_creacion(self):
+        """El objeto de trabajo que publica el flujo de creación (creacion.py) pasa a mostrarse."""
+        from freecad.vdo.creacion import suscribir_objeto_trabajo
+        suscribir_objeto_trabajo(self._on_objeto_trabajo)
+        self.destroyed.connect(lambda *_: self._cancelar_suscripcion_creacion())
+
+    def _cancelar_suscripcion_creacion(self):
+        from freecad.vdo.creacion import cancelar_suscripcion_objeto_trabajo
+        cancelar_suscripcion_objeto_trabajo(self._on_objeto_trabajo)
+
+    def _on_objeto_trabajo(self, obj):
+        # Un fallo al mostrar no debe interrumpir la creación del módulo.
+        try:
+            self.mostrar_objeto(obj)
+        except Exception as exc:
+            App.Console.PrintWarning(f"[VDO] Inspector: no se pudo mostrar el objeto de trabajo: {exc}\n")
+
+    def _on_objeto_borrado(self, obj):
+        """Si se borra el objeto que el inspector muestra, el inspector se vacía (R15-05)."""
+        actual = self._obj_actual
+        if actual is None:
+            return
+        if not _objeto_vivo(actual) or _es_el_mismo_objeto(obj, actual):
+            self.vaciar()
+
+    def vaciar(self):
+        """Deja el inspector sin objeto: cabecera, visor, árbol y chasis quedan en blanco."""
+        self._obj_actual = None
+        self._resolved_layout = None
+        self._piezas_calculadas = []
+        self.micro_header.vaciar()
+        if self.preview is not None:
+            self.preview.limpiar()
+        self.master_tree.blockSignals(True)
+        self.master_tree.clear()
+        self.master_tree.blockSignals(False)
+        self.pagina_chasis.vaciar()
+        self._ir_a_nivel(PAGE_CHASIS, VDOSelectionBridge.TARGET_UNKNOWN)
+
+    def _on_dimension_cambiada(self, obj, prop=None):
+        """Cambio de propiedad de un objeto (una sola regla de refresco, R28-03).
+
+        Un PANEL recarga su cabecera ante cualquier propiedad: sus medidas y su orientación son de
+        solo lectura en la cabecera. Un COCO recarga sus medidas y su vista ante una dimensión de
+        `_DIMENSIONES_COCO`. `prop` None es una llamada directa sin propiedad concreta.
+        """
+        actual = self._obj_actual
+        if actual is None or not _objeto_vivo(actual) or not _objeto_vivo(obj):
+            return
+        if obj.Name != actual.Name or obj.Document.Name != actual.Document.Name:
+            return
+        if _es_panel(actual):
+            self._cargar_cabecera_panel(actual)
+            self.pagina_pieza.cargar_panel(actual)
+            return
+        # Las medidas de cabecera y vista son las del COCO (D-05).
+        if not _es_coco(actual):
+            return
+        if prop is not None and prop not in _DIMENSIONES_COCO:
+            return
+        self._restaurar_cabecera(actual)
+        self._actualizar_vista_completa()
+
     def cerrar_inspector(self):
         """Limpieza: desregistra el observer de FreeCAD sin fugas."""
+        self._vigia.detach()
+        self._cancelar_suscripcion_creacion()
         try:
             if self._puente is not None:
                 self._puente.detach()
@@ -332,6 +463,14 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
     def closeEvent(self, event):
         self.cerrar_inspector()
         super().closeEvent(event)
+
+
+def _es_el_mismo_objeto(obj, actual):
+    """True si ``obj`` es el mismo objeto de documento que ``actual`` (por documento y nombre)."""
+    try:
+        return obj.Document.Name == actual.Document.Name and obj.Name == actual.Name
+    except ReferenceError:
+        return False
 
 
 __all__ = [

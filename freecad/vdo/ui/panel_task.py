@@ -8,13 +8,20 @@ import FreeCAD as App
 
 from freecad.vdo.cad.colocacion import aplicar_rotacion
 from freecad.vdo.cad.documento import recalcular_activo
-from freecad.vdo.cad.panel import add_reengrose_props
+from freecad.vdo.cad.panel import (
+    add_fresado_props,
+    add_reengrose_props,
+    leer_fresado,
+    medidas_resueltas,
+)
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
 from freecad.vdo.core import reengrose_geometria as VDO_RE_GEOMETRIA
 from freecad.vdo.core import reengrose_modelo as VDO_RE_MODELO
 from freecad.vdo.core import reengrose_modificador as VDO_RE_MODIFICADOR
+from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.module_props import ANCLAJE_DEFAULT
+from freecad.vdo.core.panel_core import validar_fresado
 from freecad.vdo.datos.formularios import PANEL_GRUPOS_ANTES, PANEL_GRUPOS_DESPUES
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 from freecad.vdo.qt_compat import QtWidgets
@@ -31,7 +38,7 @@ class PanelTaskPanel(VDOTransactionMixin):
                  auto_transaction=True):
         self._init_panel_vdo(obj, on_accept, on_cancel, auto_transaction,
                              "Editar panel VDO",
-                             (add_reengrose_props, add_common_props))
+                             (add_reengrose_props, add_fresado_props, add_common_props))
 
     def _crear_widget(self):
         widget = QtWidgets.QWidget()
@@ -65,6 +72,9 @@ class PanelTaskPanel(VDOTransactionMixin):
         self.spin_largo = fb.widget("largo")
         self.spin_ancho = fb.widget("ancho")
         self.spin_espesor = fb.widget("espesor")
+        self.spin_surcos = fb.widget("surcos")
+        self.spin_surco_ancho = fb.widget("surco_ancho")
+        self.spin_surco_profundidad = fb.widget("surco_profundidad")
         self.combo_cantos = {
             d: fb.widget(f"canto_{d.lower()}") for d in DIRECCIONES_CANTO}
         self.spin_rotacion = fb.widget("rotacion")
@@ -121,7 +131,7 @@ class PanelTaskPanel(VDOTransactionMixin):
         self.edit_etiqueta.setText(getattr(obj, "VDO_Etiqueta", ""))
         self.edit_material.setText(
             getattr(obj, "VDO_Material_Ref", MELAMINA_ESTANDAR))
-        idx = self.combo_orientacion.findText(
+        idx = self.combo_orientacion.findData(
             getattr(obj, "VDO_Orientacion", "horizontal"))
         if idx >= 0:
             self.combo_orientacion.setCurrentIndex(idx)
@@ -152,7 +162,22 @@ class PanelTaskPanel(VDOTransactionMixin):
             self.spin_ancho.setValue(float(getattr(obj, "Ancho", 0.0)))
             self.spin_espesor.setValue(float(getattr(obj, "Espesor", 0.0)))
 
+        # Estado de partida de las medidas: _aplicar_medidas no escribe un campo que el
+        # usuario no ha tocado (así una fórmula no tocada no se borra al aceptar).
+        self._modo_inicial = self.combo_modo.currentIndex()
+        self._textos_iniciales = {prop: campo.text() for prop, campo in self._campos_medidas()}
+
+        surcos, ancho_surco, profundidad = leer_fresado(obj)
+        self.spin_surcos.setValue(surcos)
+        self.spin_surco_ancho.setValue(ancho_surco)
+        self.spin_surco_profundidad.setValue(profundidad)
+
         self._cargar_reengrose(obj)
+
+    def _campos_medidas(self):
+        return (("Largo", self.spin_largo),
+                ("Ancho", self.spin_ancho),
+                ("Espesor", self.spin_espesor))
 
     def _leer_reengrose(self):
         return self.re_editor.leer_modificador()
@@ -171,7 +196,7 @@ class PanelTaskPanel(VDOTransactionMixin):
             spin.interpretText()
 
         self.obj.VDO_Etiqueta = self.edit_etiqueta.text().strip()
-        self.obj.VDO_Orientacion = self.combo_orientacion.currentText()
+        self.obj.VDO_Orientacion = self.combo_orientacion.currentData()
         self.obj.VDO_Material_Ref = self.edit_material.text().strip()
 
         for direccion in DIRECCIONES_CANTO:
@@ -180,21 +205,20 @@ class PanelTaskPanel(VDOTransactionMixin):
                 self.combo_cantos[direccion].currentText())
 
     def _aplicar_medidas(self):
-        if self.combo_modo.currentIndex() == 1:
-            for prop, spin in (("Largo", self.spin_largo),
-                               ("Ancho", self.spin_ancho),
-                               ("Espesor", self.spin_espesor)):
-                self.obj.setExpression(prop, spin.value())
-        else:
-            for prop, spin in (("Largo", self.spin_largo),
-                               ("Ancho", self.spin_ancho),
-                               ("Espesor", self.spin_espesor)):
+        modo = self.combo_modo.currentIndex()
+        for prop, campo in self._campos_medidas():
+            # Campo sin tocar y en el mismo modo: su fórmula o su valor quedan como están.
+            if modo == self._modo_inicial and campo.text() == self._textos_iniciales[prop]:
+                continue
+            if modo == 1:
+                self.obj.setExpression(prop, campo.value())
+            else:
                 try:
                     self.obj.clearExpression(prop)
                 except Exception:
                     App.Console.PrintWarning(
                         f"[VDO] No se pudo limpiar expresión de {prop}")
-                setattr(self.obj, prop, spin.value_float())
+                setattr(self.obj, prop, campo.value_float())
 
     def _aplicar_anclaje_rotacion(self):
         anclaje = self.combo_anclaje.currentData()
@@ -202,14 +226,27 @@ class PanelTaskPanel(VDOTransactionMixin):
             self.obj.VDO_Anclaje = anclaje
         aplicar_rotacion(self.obj, self.spin_rotacion.value())
 
+    def _aplicar_fresado(self):
+        """Valida el fresado con las medidas que resuelve el motor y lo escribe. False si no cabe."""
+        medidas = medidas_resueltas(self.obj)
+        try:
+            surcos, ancho_surco, profundidad = validar_fresado(
+                self.spin_surcos.value(), self.spin_surco_ancho.value(),
+                self.spin_surco_profundidad.value(), medidas["ancho"], medidas["espesor"])
+        except ParametroInvalido as exc:
+            QtWidgets.QMessageBox.warning(self.form, "Fresado de surcos", exc.mensaje)
+            return False
+        self.obj.VDO_Fresado_Surcos = surcos
+        self.obj.VDO_Fresado_AnchoSurco = ancho_surco
+        self.obj.VDO_Fresado_Profundidad = profundidad
+        return True
+
     def _calcular_reengrose(self, mod):
-        """Calcula la geometría del reengrose. False si la configuración no es válida."""
+        """Calcula la geometría del reengrose con las medidas que resuelve el modelo."""
         try:
             VDO_RE_GEOMETRIA.calcular_geometria_reengrose({
                 "nombre": self.obj.Label,
-                "largo": self.spin_largo.value_float(),
-                "ancho": self.spin_ancho.value_float(),
-                "espesor": self.spin_espesor.value_float(),
+                **medidas_resueltas(self.obj),
             }, mod)
             return True
         except VDO_RE_MODELO.ReengroseError as exc:
@@ -220,6 +257,8 @@ class PanelTaskPanel(VDOTransactionMixin):
     def _escribir_panel(self):
         self._aplicar_datos_basicos()
         self._aplicar_medidas()
+        if not self._aplicar_fresado():
+            return False
         mod_reengrose = self._leer_reengrose()
         if mod_reengrose.activo and not self._calcular_reengrose(mod_reengrose):
             return False

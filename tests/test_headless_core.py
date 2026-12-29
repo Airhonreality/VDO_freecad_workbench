@@ -25,10 +25,12 @@ def _freecad_real_en_hijo():
 
 # Script que corre en el hijo: importa el motor y lista lo GUI que apareció durante la importación.
 _SCRIPT_HIJO = r"""
-import importlib, json, os, sys
+import os, sys
 raiz = {raiz!r}
 sys.path.insert(0, raiz)
 import FreeCAD  # arranque real del binario: parte de lo que se mide
+# Importado después de FreeCAD: con `python -c`, su arranque quita importlib y json de los globales.
+import importlib, json
 from tests.soporte.freecad_repo import fijar_paquete_freecad
 fijar_paquete_freecad(raiz)
 antes = set(sys.modules)

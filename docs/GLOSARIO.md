@@ -2,7 +2,7 @@
 
 Términos del dominio que aparecen en el código y en la interfaz. Cada definición sale del código o de sus docstrings. Cuando no hay base suficiente, la columna de estado dice **por confirmar**. Las rutas son relativas a `freecad/vdo/`.
 
-Estado de la fuente: `docs/ARQUITECTURA.md` (capas) y `docs/PLAN_MINIMALISMO_VDO.md` (plan).
+Estado de la fuente: `docs/ARQUITECTURA.md` (capas y reglas MN).
 
 ## Objetos del workbench
 
@@ -45,13 +45,21 @@ Estado de la fuente: `docs/ARQUITECTURA.md` (capas) y `docs/PLAN_MINIMALISMO_VDO
 | ViewProvider | Proxy de FreeCAD que muestra un objeto VDO en la vista 3D. | `ui/view_providers.py` | confirmado |
 | Inspector | Árbol y páginas de propiedades del documento. | `ui/universal_inspector.py`, `ui/inspector_*.py` | confirmado |
 | Especificación de formulario | Tabla de campos (etiqueta, tipo, rango, valor por defecto) que `FormBuilder` convierte en widgets. | `datos/formularios.py`, `ui/form_builder.py` | confirmado |
-| Tema | Tabla única de estilos y colores de `ui/` (MN-07). Las excepciones están en `docs/ARQUITECTURA.md` §4. | `ui/tema_*.py` (partido en D-106, `f5639a2`; antes `ui/tema_*.py`) | confirmado |
+| Tema | Tabla única de estilos y colores de `ui/` (MN-07). Las excepciones están en `docs/ARQUITECTURA.md` §5. | `ui/tema_*.py` (partido en D-106, `f5639a2`; antes `ui/tema_*.py`) | confirmado |
 | Accept | Función que lee los valores de un panel y los escribe en el módulo. | `ui/*_task.py` | confirmado |
 
 ## Verificación
 
 | Término | Definición | Dónde | Estado |
 |---|---|---|---|
-| Golden | Captura de salida de `core/` o de un flujo de creación, comparada en cada prueba. Los de origen están en `tests/golden/`. | `tests/golden/*.json`, `docs/metricas/goldens_origen.md` | confirmado |
+| Golden | Captura de salida de `core/` o de un flujo de creación, comparada en cada prueba. Los de origen están en `tests/golden/`. | `tests/golden/*.json`, procedencia en `tools/auditoria/README.md` | confirmado |
 | Nivel 1 / 2 / 3 | Nivel 1: pruebas sin FreeCAD. Nivel 2: pruebas con `freecadcmd`. Nivel 3: verificación visual en la GUI, por una persona. | `tools/run_tests.py` | confirmado |
-| Meta medida | Cifra que una fase debe cumplir para cerrarse, medida con `tools/auditoria/minimalismo.py`. | `docs/PLAN_MINIMALISMO_VDO.md` §5 y §6 | confirmado |
+| Meta medida | Cifra que una fase debe cumplir para cerrarse, medida con `tools/auditoria/minimalismo.py`. | `docs/desarrollo/PLAN.md` | confirmado |
+
+## Piezas de mobiliario (diccionario semántico)
+
+Fuente absorbida: el diccionario semántico anterior, que era un esqueleto con la tabla vacía (v0.1.0).
+
+- Cada pieza semántica (fachada, base, división, lateral...) tendría una fila: qué es y qué propiedades físicas son inamovibles.
+- La semántica de mobiliario no vive en el motor geométrico (`core/panel_core.py`, agnóstico de la semántica). Si el diccionario madura, la semántica se leería como datos desde `datos/`, sin reglas en código.
+- Pendiente: sin filas. Sin llenar, no hay definición de semántica de pieza en el repositorio; los términos de la tabla de arriba son los que existen en el código.

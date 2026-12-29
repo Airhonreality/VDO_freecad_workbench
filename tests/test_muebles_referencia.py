@@ -77,7 +77,7 @@ CAJON_A = [
     (483.0, 72.5, 16.0),                           # contrafrente
     (483.0, 72.5, 16.0),                           # frente interior
     (550.0, 503.0, 6.0),                           # piso
-    (545.0, 146.0, 18.0),                          # fachada
+    (596.0, 146.0, 18.0),                          # fachada: módulo 600 − 2 holguras (D-20, R20-01)
 ]
 COCO_FONDO_320 = [
     (320.0, 702.0, 18.0), (320.0, 702.0, 18.0),
@@ -173,11 +173,12 @@ class MueblesReferenciaTests(unittest.TestCase):
         self.assertAlmostEqual(float(puerta.Espesor), 18.0, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.XLength, 594.0, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.ZLength, 546.0, delta=EPS)
-        # Posición: x = 18 - 15 = 3 ; z = (18 + 150 + 18) - 15 = 171
-        self.assertAlmostEqual(float(puerta.PosX), 18.0, delta=EPS)
-        self.assertAlmostEqual(float(puerta.PosZ), 186.0, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 3.0, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 171.0, delta=EPS)
+        # LocalPlacement es la posición del objeto (el vano). La cara sobresale 15 mm en X y Z:
+        # en el mundo, x = 18 - 15 = 3 ; z = (18 + 150 + 18) - 15 = 171.
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 18.0, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 186.0, delta=EPS)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.XMin, 3.0, delta=EPS)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.ZMin, 171.0, delta=EPS)
 
     def test_a_cajon_posicion_y_fachada(self):
         doc, _, _ = self._construir_a()
@@ -188,10 +189,18 @@ class MueblesReferenciaTests(unittest.TestCase):
         self.assertAlmostEqual(cajon.LocalPlacement.Base.z, 18.0, delta=EPS)
         # Holgura inferior de la fachada: 2 mm sobre el fondo de la caja.
         solidos = list(cajon.Shape.Solids)
-        fachada = next(s for s in solidos if abs(s.BoundBox.XLength - 545.0) < EPS)
+        fachada = next(s for s in solidos if abs(s.BoundBox.XLength - 596.0) < EPS)
         lateral = next(s for s in solidos if abs(s.BoundBox.ZLength - 90.0) < EPS
                        and abs(s.BoundBox.YLength - 550.0) < EPS)
         self.assertAlmostEqual(fachada.BoundBox.ZMin - lateral.BoundBox.ZMin, 2.0,
+                               delta=EPS)
+
+    def test_a_cajon_de_cuadricula_toma_el_ancho_del_modulo(self):
+        # R20-01 (D-20): AnchoModulo es el ancho del COCO; el vano (interior) va en AnchoLibre.
+        doc, coco, _ = self._construir_a()
+        cajon = doc.getObject("Cajon_A_01")
+        self.assertAlmostEqual(float(cajon.AnchoModulo), float(coco.Ancho), delta=EPS)
+        self.assertAlmostEqual(float(cajon.AnchoLibre), float(coco.Ancho) - 2.0 * ESPESOR,
                                delta=EPS)
 
     # ------------------------------------------------------------------ B
@@ -229,8 +238,12 @@ class MueblesReferenciaTests(unittest.TestCase):
         self.assertIsNotNone(puerta)
         self.assertAlmostEqual(puerta.Shape.BoundBox.XLength, 594.0, delta=EPS)
         self.assertAlmostEqual(puerta.Shape.BoundBox.ZLength, 714.0, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 3.0, delta=EPS)
-        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 3.0, delta=EPS)
+        # LocalPlacement es la posición del objeto (el vano, 18). La cara queda en el mundo en
+        # 18 - 15 = 3 en X y en Z.
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.x, 18.0, delta=EPS)
+        self.assertAlmostEqual(puerta.LocalPlacement.Base.z, 18.0, delta=EPS)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.XMin, 3.0, delta=EPS)
+        self.assertAlmostEqual(puerta.Shape.BoundBox.ZMin, 3.0, delta=EPS)
 
     # ------------------------------------------------------------------ C
     def _construir_c(self):

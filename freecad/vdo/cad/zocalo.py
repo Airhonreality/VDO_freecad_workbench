@@ -11,7 +11,6 @@ from freecad.vdo.cad.propiedades import add_common_props, rotacion_z
 from freecad.vdo.core import defaults as VDO_D
 from freecad.vdo.core import module_props as VDO_MOD
 from freecad.vdo.core.helpers import _get_app, _get_part
-from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
 from freecad.vdo.core.zocalo_core import calcular_geometria_zocalo
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 
@@ -32,14 +31,14 @@ class ZocaloFeature:
 
         obj.addProperty("App::PropertyLength", "DistanciaFrente", "Separación",
                         "Distancia desde el frente del mueble (mm)"
-                        ).DistanciaFrente = 50.0
+                        ).DistanciaFrente = 0.0
         obj.addProperty("App::PropertyLength", "DistanciaCostados",
                         "Separación",
                         "Distancia desde los costados (mm)"
                         ).DistanciaCostados = 0.0
         obj.addProperty("App::PropertyLength", "DistanciaTrasera", "Separación",
                         "Distancia desde el fondo del mueble (mm)"
-                        ).DistanciaTrasera = 20.0
+                        ).DistanciaTrasera = 0.0
         obj.addProperty("App::PropertyBool", "TieneTrasera", "Estructura",
                         "Cierra el cajón del zócalo por detrás"
                         ).TieneTrasera = True
@@ -149,9 +148,9 @@ def make_zocalo(doc: Any, configuracion: dict[str, Any]) -> Any | None:
     obj.AltoZocalo = configuracion.get("alto_zocalo", 100.0)
     obj.EspesorTablero = configuracion.get(
         "espesor_tablero", VDO_D.ESPESOR_DEFAULT)
-    obj.DistanciaFrente = configuracion.get("distancia_frente", 50.0)
+    obj.DistanciaFrente = configuracion.get("distancia_frente", 0.0)
     obj.DistanciaCostados = configuracion.get("distancia_costados", 0.0)
-    obj.DistanciaTrasera = configuracion.get("distancia_trasera", 20.0)
+    obj.DistanciaTrasera = configuracion.get("distancia_trasera", 0.0)
     obj.TieneTrasera = configuracion.get("tiene_trasera", True)
     obj.AmarresIntermedios = configuracion.get("amarres_intermedios", 0)
     obj.VDO_Material_Ref = configuracion.get(
@@ -166,9 +165,4 @@ def make_zocalo(doc: Any, configuracion: dict[str, Any]) -> Any | None:
             obj.Placement.Base, rotacion_z(rotacion))
 
     doc.recompute()
-    _get_app().Console.PrintMessage(
-        f"[VDO] Zócalo '{nombre}' creado "
-        f"({float(obj.Ancho):.0f} {SIMBOLO_MULTIPLICAR} {float(obj.Fondo):.0f} "
-        f"{SIMBOLO_MULTIPLICAR} "
-        f"{float(obj.AltoZocalo):.0f} mm).\n")
     return obj

@@ -7,6 +7,8 @@
 import json
 from typing import Any
 
+from freecad.vdo.cad.cascada_borrado import asociar_inserto
+from freecad.vdo.cad.colocacion import derivar_placement, marcar_placement_derivado
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.core.aperturas import (
     APERTURA_45_GRADOS,
@@ -23,6 +25,18 @@ from freecad.vdo.core.facade_contract import (
     cantos_por_sistema_apertura,
 )
 from freecad.vdo.core.helpers import _get_app, _get_part
+from freecad.vdo.core.layout_modelo import LayoutError
+from freecad.vdo.core.manifest import listar_materiales
+from freecad.vdo.core.puerta_marco import (
+    RELLENO_PANEL,
+    RELLENO_VIDRIO,
+    RELLENOS,
+    despiece_puerta,
+    dimensiones_referencia,
+    posiciones_baldas,
+    validar_espesor_balda,
+    validar_marco,
+)
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 from freecad.vdo.core.puerta_despiece import (
     CAZALETA_DIAMETRO,
@@ -59,35 +73,118 @@ def _cilindro_cazoleta(cup_x: float, cup_z: float, espesor: float,
     return _get_part().makeCylinder(radio, profundidad, base, direccion)
 
 
-def _asignar_forma(fp: Any, piezas: list[Any], pos: tuple[float, float, float]) -> None:
-    """Fija Shape con los sólidos válidos y LocalPlacement en la pose recibida."""
+def _asignar_forma(fp: Any, piezas: list[Any]) -> None:
+    """Fija Shape con los sólidos válidos. No escribe la posición del objeto.
+
+    LocalPlacement es la pose del objeto respecto al COCO y la escriben la colocación, el
+    panel o la factoría. El desplazamiento de la cara es geometría y va dentro de la forma.
+    """
     solidos = [s for s in piezas if not s.isNull() and s.Volume > 1e-9]
     fp.Shape = _get_part().makeCompound(solidos) if solidos else _get_part().Shape()
-    # LocalPlacement: geometría ya está en origen local (0,0,0).
-    # La posición relativa al vano del COCO se combina con ParentCOCO
-    # en CocoFeature.execute().
-    fp.LocalPlacement = _get_app().Placement(
-        _get_app().Vector(*pos), _get_app().Rotation())
 
 
-def _fachada_parche(dims: tuple[float, float, float], pos: tuple[float, float, float],
+def _fachada_parche(dims: tuple[float, float, float],
                     montaje: str) -> tuple[float, float, tuple[float, float, float]]:
-    """Devuelve (w_fach, h_fach, pos) con la fachada centrada sobre el hueco."""
+    """Devuelve (w_fach, h_fach, desplazamiento) de la fachada respecto al origen del objeto.
+
+    El desplazamiento es geometría: la fachada se centra sobre el hueco y apoya en el plano
+    exterior (Y = -t). Sin montaje de parche el desplazamiento es nulo.
+    """
     W, H, t = dims
-    px, py, pz = pos
     # El formulario guarda la etiqueta ("Parche"), no el valor del enumerado ("parche").
     if str(montaje).strip().lower() != MONTAJE_PARCHE:
-        return W, H, pos
+        return W, H, (0.0, 0.0, 0.0)
     w_fach, h_fach = calcular_fachada_base(
         W, H, montaje,
         holgura=HOLGURA_PERIMETRAL_DEFAULT,
         solape=SOLAPE_PARCHE_NOMINAL)
-    # Centrar la fachada sobre el hueco del vano
-    px = px - (w_fach - W) / 2.0
-    pz = pz - (h_fach - H) / 2.0
-    # Panel apoyado en el plano exterior de la carcasa (Y=-t)
-    py = py - t
-    return w_fach, h_fach, (px, py, pz)
+    # Centrar la fachada sobre el hueco del vano; apoyar en el plano exterior (Y=-t)
+    desplazamiento = (-(w_fach - W) / 2.0, -t, -(h_fach - H) / 2.0)
+    return w_fach, h_fach, desplazamiento
+
+
+def _particionar_cuerpo(cuerpo: Any, marco: float, posiciones: list[float],
+                        espesor_balda: float,
+                        referencia: tuple[float, float]) -> tuple[Any, Any, list[Any]]:
+    """Reparte el cuerpo de la puerta en (marco, relleno, [baldas]). Ronda 33, D-37.
+
+    Ronda 34, D-39: el origen es la cara interior inferior del vano, (0, 0) local, para
+    cualquier montaje, no el BoundBox del cuerpo (que incluye el sobresalido de Parche). El
+    hueco interior es la referencia reducida M; cada balda es la franja completa del hueco a
+    la profundidad del cuerpo, a p desde ese origen (posiciones ya validadas). El marco es el
+    cuerpo menos el hueco (un único sólido). Las piezas suman el volumen del cuerpo menos las
+    cazoletas que caen en el hueco fuera de las baldas (el relleno no las recupera).
+    """
+    bb = cuerpo.BoundBox
+    y0 = bb.YMin
+    m = float(marco)
+    ancho_ref, alto_ref = float(referencia[0]), float(referencia[1])
+    hx, hz = ancho_ref - 2.0 * m, alto_ref - 2.0 * m
+    prof = bb.YLength + 2.0  # el hueco atraviesa toda la profundidad del cuerpo
+    envolvente = _get_part().makeBox(bb.XLength, bb.YLength, bb.ZLength).translated(
+        _get_app().Vector(bb.XMin, bb.YMin, bb.ZMin))
+    hueco = _get_part().makeBox(hx, prof, hz).translated(
+        _get_app().Vector(m, y0 - 1.0, m))
+    marco_solido = envolvente.cut(hueco)
+    relleno = cuerpo.common(hueco)
+    baldas = []
+    for p in posiciones:
+        franja = _get_part().makeBox(hx, prof, float(espesor_balda)).translated(
+            _get_app().Vector(m, y0 - 1.0, float(p)))
+        baldas.append(envolvente.common(franja))
+        relleno = relleno.cut(franja)
+    return marco_solido, relleno, baldas
+
+
+def _marco_y_baldas(fp: Any, sistema: str, W: float, H: float,
+                    sentido: str) -> tuple[float, list[float], float, tuple[float, float]]:
+    """Marco, baldas, espesor de balda y referencia, validados contra el vano (D-39).
+
+    La referencia es la de dimensiones_referencia: la misma que usa la partición y la lista de
+    corte. Un valor no válido se registra con PrintError y se construye sin él: no se finge una
+    geometría con datos rechazados. El formulario los rechaza antes de aplicarlos (D-23).
+    """
+    espesor = float(fp.EspesorBalda)
+    referencia = dimensiones_referencia(sistema, W, H, sentido, fp.HardwareSKU)
+    ancho_r, alto_r = referencia
+    try:
+        marco = validar_marco(fp.AnchoMarco, ancho_r, alto_r)
+    except LayoutError as exc:
+        _get_app().Console.PrintError(f"[VDO Puerta] Marco no válido, no se aplica: {exc}\n")
+        marco = 0.0
+    try:
+        espesor = validar_espesor_balda(espesor)
+        posiciones = posiciones_baldas(str(fp.PosicionesBaldas), alto_r, marco, espesor)
+    except LayoutError as exc:
+        _get_app().Console.PrintError(f"[VDO Puerta] Baldas no válidas, no se aplican: {exc}\n")
+        posiciones = []
+    return marco, posiciones, espesor, referencia
+
+
+def props_marco_baldas(obj: Any) -> None:
+    """Propiedades de marco, baldas y relleno (D-37). Idempotente: documentos anteriores."""
+    materiales = listar_materiales()
+    if not hasattr(obj, "AnchoMarco"):
+        obj.addProperty("App::PropertyLength", "AnchoMarco", "Marco",
+                        "Ancho del marco común a todas las hojas (mm). 0 = sin marco."
+                        ).AnchoMarco = 0.0
+    if not hasattr(obj, "MaterialMarco"):
+        obj.addProperty("App::PropertyEnumeration", "MaterialMarco", "Marco",
+                        "Material del marco (catálogo del manifiesto)").MaterialMarco = materiales
+        obj.MaterialMarco = MELAMINA_ESTANDAR
+    if not hasattr(obj, "PosicionesBaldas"):
+        obj.addProperty("App::PropertyString", "PosicionesBaldas", "Baldas",
+                        "Alturas de las baldas, en mm desde la cara interior inferior del "
+                        "vano, separadas por ';'. Vacío = sin baldas."
+                        ).PosicionesBaldas = ""
+    if not hasattr(obj, "EspesorBalda"):
+        obj.addProperty("App::PropertyLength", "EspesorBalda", "Baldas",
+                        "Espesor de cada balda (mm)").EspesorBalda = 18.0
+    if not hasattr(obj, "Relleno"):
+        obj.addProperty("App::PropertyEnumeration", "Relleno", "Marco",
+                        "Relleno de los huecos del marco: panel o vidrio"
+                        ).Relleno = list(RELLENOS)
+        obj.Relleno = RELLENO_PANEL
 
 
 # Posiciones X de las cazoletas según el sentido de apertura
@@ -115,16 +212,22 @@ def _taladrar_cazoletas(shape: Any, sentido: str, dims_fach: tuple[float, float,
     return shape
 
 
-def _construir_batiente(fp: Any, dims: tuple[float, float, float],
-                        pos: tuple[float, float, float], sistema: str, montaje: str,
-                        sentido: str, apertura: str) -> tuple[float, float, float]:
+def _construir_batiente(fp: Any, dims: tuple[float, float, float], sistema: str, montaje: str,
+                        sentido: str, apertura: str, marco: float = 0.0,
+                        posiciones: list[float] | None = None,
+                        espesor_balda: float = 18.0,
+                        referencia: tuple[float, float] | None = None
+                        ) -> tuple[float, float, float]:
     """Panel de batiente (vertical o basculante) con chaflán y cazoletas.
 
+    La caja se construye en origen local y el desplazamiento de la fachada se aplica al final,
+    dentro de la forma. Con marco o baldas, el cuerpo se reparte en marco, relleno y baldas
+    respecto a la referencia (por defecto, el vano: W x H de dims).
     Devuelve (largo, ancho, espesor) de la hoja tal como se construye la caja
     (largo = X, ancho = Z, espesor = Y), para la lista de corte.
     """
     t = dims[2]
-    w_fach, h_fach, pos = _fachada_parche(dims, pos, montaje)
+    w_fach, h_fach, desplazamiento = _fachada_parche(dims, montaje)
     # Ajuste de altura por sistema de apertura (gola)
     H_efectiva, _descuento = ajuste_altura_apertura(apertura, h_fach)
     shape = _get_part().makeBox(w_fach, t, H_efectiva)
@@ -138,20 +241,28 @@ def _construir_batiente(fp: Any, dims: tuple[float, float, float],
     if sistema == "Batiente Vertical":
         shape = _taladrar_cazoletas(
             shape, sentido, (w_fach, h_fach, t), montaje, fp.HardwareSKU)
-    _asignar_forma(fp, [shape] if shape is not None else [], pos)
+    shape = shape.translated(_get_app().Vector(*desplazamiento))
+    if marco > 0 or posiciones:
+        ref = referencia or (float(dims[0]), float(dims[1]))
+        m, relleno, baldas = _particionar_cuerpo(shape, marco, posiciones or [], espesor_balda,
+                                                 ref)
+        _asignar_forma(fp, [m, relleno, *baldas])
+    else:
+        _asignar_forma(fp, [shape] if shape is not None else [])
     return float(w_fach), float(H_efectiva), float(t)
 
 
 def _pieza_hoja(label: str, largo: float, ancho: float, espesor: float,
-                cantos: dict[str, str]) -> dict[str, Any]:
+                cantos: dict[str, str], tipo: str = "panel") -> dict[str, Any]:
     """Pieza de la hoja en el formato de VDO_Paneles_JSON.
 
     Material: el mismo que el cuerpo del COCO (QA-D14, decisión del usuario).
     Cantos: los de la puerta según su sistema de apertura, en los cuatro lados.
+    Tipo: "panel" o "vidrio", según el relleno (D-37).
     """
     return {
         "nombre": f"{label}_Hoja",
-        "tipo": "panel",
+        "tipo": tipo,
         "rol": "hoja",
         "largo": largo,
         "ancho": ancho,
@@ -176,6 +287,27 @@ def _props_vdo_puerta(obj: Any) -> None:
                         "Descripción JSON de las piezas del despiece").VDO_Paneles_JSON = "[]"
 
 
+def _escribir_despiece(fp: Any, referencia: tuple[float, float] | None, marco: float,
+                       posiciones: list[float], espesor_balda: float) -> None:
+    """Lista de corte del marco, el relleno y las baldas, respecto a la referencia (D-39).
+
+    Lo que el cuerpo rebasa de la referencia (sobresalido de Parche) va en los listones
+    exteriores del marco. Sin sobresalido (Embebida) es la referencia exacta. Con referencia
+    None (corrediza) la referencia es el conjunto de hojas, sin sobresalido.
+    """
+    bb = fp.Shape.BoundBox
+    if referencia is None:
+        ancho_r, alto_r = bb.XLength, bb.ZLength
+        sobresalido = (0.0, 0.0, 0.0, 0.0)
+    else:
+        ancho_r, alto_r = referencia
+        sobresalido = (-bb.XMin, bb.XMax - ancho_r, -bb.ZMin, bb.ZMax - alto_r)
+    piezas = despiece_puerta(ancho_r, alto_r, marco, bb.YLength, posiciones,
+                             espesor_balda, str(fp.Relleno), str(fp.MaterialMarco),
+                             str(fp.VDO_Material_Ref), sobresalido=sobresalido)
+    fp.VDO_Paneles_JSON = json.dumps(piezas, ensure_ascii=False)
+
+
 def _avisar_intersecciones(hojas: list[Any]) -> None:
     """Avisa si dos hojas de corredera comparten volumen."""
     for a in range(len(hojas)):
@@ -186,10 +318,16 @@ def _avisar_intersecciones(hojas: list[Any]) -> None:
                     f"intersectan (common > 0).\n")
 
 
-def _construir_corrediza(fp: Any, dims: tuple[float, float, float],
-                         pos: tuple[float, float, float], sentido: str,
-                         apertura: str) -> None:
-    """Hojas de puerta corredera con traslape y paso de riel."""
+def _construir_corrediza(fp: Any, dims: tuple[float, float, float], sentido: str,
+                         apertura: str, marco: float = 0.0,
+                         posiciones: list[float] | None = None,
+                         espesor_balda: float = 18.0) -> None:
+    """Hojas de puerta corredera con traslape y paso de riel.
+
+    Con marco o baldas, las hojas se funden en un cuerpo y se reparten igual que el batiente.
+    Así el marco aparece una vez para todo el conjunto de hojas. El conjunto no tiene vano: su
+    referencia es su propia envolvente (ver _particionar_cuerpo).
+    """
     W, H, t = dims
     n_hojas = 3 if sentido == "Doble" else 2
     res = calcular_corrediza(W, H, tipo_mueble="closet", n_hojas=n_hojas,
@@ -222,7 +360,15 @@ def _construir_corrediza(fp: Any, dims: tuple[float, float, float],
 
     # Validar que no haya intersección de volúmenes (common == 0)
     _avisar_intersecciones(hojas)
-    _asignar_forma(fp, hojas, pos)
+    if marco > 0 or posiciones:
+        cuerpo = hojas[0].fuse(hojas[1:]).removeSplitter() if len(hojas) > 1 else hojas[0]
+        bb = cuerpo.BoundBox
+        # Corrediza: la referencia es la envolvente del conjunto (origen (0, 0), sin sobresalido).
+        m, relleno, baldas = _particionar_cuerpo(cuerpo, marco, posiciones or [], espesor_balda,
+                                                 (bb.XLength, bb.ZLength))
+        _asignar_forma(fp, [m, relleno, *baldas])
+    else:
+        _asignar_forma(fp, hojas)
     fp.FuerzaPistonRecomendada = ""
 
 
@@ -232,6 +378,17 @@ def _construir_corrediza(fp: Any, dims: tuple[float, float, float],
 
 class PuertaFeature:
     """Proxy de PuertaFeature para Part::FeaturePython."""
+
+    def hueco_local(self, fp: Any) -> tuple[float, float, float, float] | None:
+        """Hueco del vano en el marco local de la puerta: (X min, X max, Z min, Z max).
+
+        La esquina del vano es el origen local. La forma de parche sobresale de ese hueco, y el
+        ancla se mide sobre el hueco y no sobre la forma (R12-B). La corrediza no la declara: sus
+        hojas se solapan y su ancla sigue siendo la caja de su forma.
+        """
+        if str(fp.TipoSistema) == "Corrediza":
+            return None
+        return (0.0, float(fp.Ancho), 0.0, float(fp.Alto))
 
     def __init__(self, obj: Any) -> None:
         obj.addProperty("App::PropertyEnumeration", "TipoSistema", "Sistema",
@@ -262,30 +419,34 @@ class PuertaFeature:
                         "Alto de la puerta (mm)").Alto = 700.0
         obj.addProperty("App::PropertyInteger", "Espesor", "Dimensiones",
                         "Espesor del panel (mm)").Espesor = 18
-        obj.addProperty("App::PropertyLength", "PosX", "Posición",
-                        "Posición X de la puerta (mm)").PosX = 0.0
-        obj.addProperty("App::PropertyLength", "PosY", "Posición",
-                        "Posición Y de la puerta (mm)").PosY = 0.0
-        obj.addProperty("App::PropertyLength", "PosZ", "Posición",
-                        "Posición Z de la puerta (mm)").PosZ = 0.0
+        # La posición del objeto es LocalPlacement (única fuente): no hay PosX/PosY/PosZ.
 
         # VDO comunes
         add_common_props(obj)
         _props_vdo_puerta(obj)
+        props_marco_baldas(obj)
 
         # Vínculo padre-hijo (kinematics de Placement)
         obj.addProperty("App::PropertyLink", "ParentCOCO", "VDO",
                         "Módulo COCO padre")
         obj.addProperty("App::PropertyPlacement", "LocalPlacement", "VDO",
                         "Pose relativa al vano del COCO").LocalPlacement = _get_app().Placement()
+        marcar_placement_derivado(obj)
 
         obj.Proxy = self
 
+    def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
+        """Vuelve a marcar Placement como solo lectura en archivos anteriores (D-10)."""
+        marcar_placement_derivado(fp)
+
     def execute(self, fp: Any) -> None:
         """Reconstruir la geometría de la puerta."""
+        derivar_placement(fp)
 
         # Documentos guardados antes de QA-D14 no tienen las propiedades VDO_*.
         _props_vdo_puerta(fp)
+        # Documentos guardados antes de la ronda 33 no tienen marco ni baldas.
+        props_marco_baldas(fp)
         fp.VDO_Paneles_JSON = "[]"
         fp.VDO_Material_Ref = MELAMINA_ESTANDAR
 
@@ -297,9 +458,6 @@ class PuertaFeature:
         W = float(fp.Ancho)
         H = float(fp.Alto)
         t = float(fp.Espesor)
-        px = float(fp.PosX)
-        py = float(fp.PosY)
-        pz = float(fp.PosZ)
 
         if W <= 0 or H <= 0 or t <= 0:
             fp.Shape = _get_part().Shape()
@@ -313,23 +471,30 @@ class PuertaFeature:
             fp.FuerzaPistonRecomendada = ""
 
         dims = (W, H, t)
-        pos = (px, py, pz)
+        marco, posiciones, espesor_balda, referencia = _marco_y_baldas(fp, sistema, W, H, sentido)
+        reparto = marco > 0 or bool(posiciones)
+        relleno = str(fp.Relleno)
+        tipo = "vidrio" if relleno == RELLENO_VIDRIO else "panel"
         if sistema in ("Batiente Vertical", "Basculante Horizontal"):
             largo, ancho, espesor = _construir_batiente(
-                fp, dims, pos, sistema, montaje, sentido, apertura)
-            if largo > 0 and ancho > 0:
+                fp, dims, sistema, montaje, sentido, apertura, marco, posiciones, espesor_balda,
+                referencia)
+            if reparto:
+                _escribir_despiece(fp, referencia, marco, posiciones, espesor_balda)
+            elif largo > 0 and ancho > 0:
                 cantos = cantos_por_sistema_apertura(apertura)
                 fp.VDO_Paneles_JSON = json.dumps(
-                    [_pieza_hoja(fp.Label, largo, ancho, espesor, cantos)], ensure_ascii=False)
+                    [_pieza_hoja(fp.Label, largo, ancho, espesor, cantos, tipo)],
+                    ensure_ascii=False)
         elif sistema == "Corrediza":
-            _construir_corrediza(fp, dims, pos, sentido, apertura)
+            _construir_corrediza(fp, dims, sentido, apertura, marco, posiciones, espesor_balda)
+            if reparto:
+                _escribir_despiece(fp, None, marco, posiciones, espesor_balda)
         else:
             fp.Shape = _get_part().Shape()
 
-        # --- Vínculo rígido padre-hijo ---
-        # No escribir fp.Placement aquí: solo CocoFeature.execute() es
-        # la fuente de verdad del placement mundial del hijo.
-        # LocalPlacement almacena la pose relativa al vano del COCO.
+        # Posición: el execute no la escribe. LocalPlacement la escriben la factoría, el panel y
+        # la colocación; el Placement mundial se deriva al principio de execute.
 
 
 # ---------------------------------------------------------------------
@@ -361,21 +526,24 @@ def make_puerta(doc: Any, configuracion: dict[str, Any]) -> Any | None:
     obj.Ancho = configuracion.get("ancho", 400.0)
     obj.Alto = configuracion.get("alto", 700.0)
     obj.Espesor = configuracion.get("espesor", 18)
-    obj.PosX = configuracion.get("pos_x", 0.0)
-    obj.PosY = configuracion.get("pos_y", 0.0)
-    obj.PosZ = configuracion.get("pos_z", 0.0)
     obj.VDO_Anclaje = configuracion.get(
         "anclaje", "inferior_izquierda_frente")
 
-    # Vínculo padre-hijo: LocalPlacement y ParentCOCO se establecen aquí.
-    # La geometría interna se construye en origen local (0,0,0) dentro de
-    # execute(); LocalPlacement lleva la posición relativa al vano del COCO.
+    # Posición inicial del objeto: LocalPlacement es la única fuente de la posición (no del
+    # desplazamiento de la cara, que va en la geometría). Si la colocación o el panel la fijan
+    # después, sustituyen este valor. Las claves pos_* son solo entrada de la factoría.
     local_placement = configuracion.get("local_placement")
-    if local_placement is not None:
-        obj.LocalPlacement = local_placement
+    if local_placement is None:
+        local_placement = _get_app().Placement(
+            _get_app().Vector(float(configuracion.get("pos_x", 0.0)),
+                              float(configuracion.get("pos_y", 0.0)),
+                              float(configuracion.get("pos_z", 0.0))),
+            _get_app().Rotation())
+    obj.LocalPlacement = local_placement
+    # Vínculo padre-hijo (único escritor: asociar_inserto).
     parent_coco = configuracion.get("parent_coco")
     if parent_coco is not None:
-        obj.ParentCOCO = parent_coco
+        asociar_inserto(parent_coco, obj)
 
     doc.recompute()
     _get_app().Console.PrintMessage(

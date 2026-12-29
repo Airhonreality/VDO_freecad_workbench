@@ -19,6 +19,8 @@ import json
 from typing import Any
 
 from freecad.vdo.cad.cajon_geometria import _solidos_cajon
+from freecad.vdo.cad.cascada_borrado import asociar_inserto
+from freecad.vdo.cad.colocacion import derivar_placement, marcar_placement_derivado
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.core import defaults as VDO_D
 from freecad.vdo.core import module_props as VDO_MOD
@@ -37,6 +39,7 @@ from freecad.vdo.core.cajon_correderas import (
 )
 from freecad.vdo.core.facade_contract import MONTAJE_EMBEBIDA, MONTAJE_PARCHE, MONTAJE_SEMIPARCHE
 from freecad.vdo.core.helpers import _get_app, _get_part
+from freecad.vdo.core.layout_modelo import medidas_cajon_en_coco
 from freecad.vdo.datos.valores import BLUM_TANDEM, MELAMINA_ESTANDAR
 
 # =====================================================================
@@ -155,8 +158,49 @@ class CajonFeature:
                         "Módulo COCO padre")
         obj.addProperty("App::PropertyPlacement", "LocalPlacement", "VDO",
                         "Pose relativa al vano del COCO").LocalPlacement = _get_app().Placement()
+        # Vano de la cuadrícula (como en la puerta). Vacío si lo creó el comando.
+        obj.addProperty("App::PropertyString", "VDO_Vano_ID", "Vinculación",
+                        "Identificador del vano vinculado (ej. '(x1,y1)')").VDO_Vano_ID = ""
+        marcar_placement_derivado(obj)
 
         obj.Proxy = self
+
+    def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
+        """Vuelve a marcar Placement como solo lectura en archivos anteriores (D-10)."""
+        marcar_placement_derivado(fp)
+
+    def al_entrar_en_coco(self, fp: Any, coco: Any) -> None:  # Any: objetos de FreeCAD
+        """Toma el interior y el ancho de módulo del COCO que lo contiene (R23-02, R15-04).
+
+        Lo llama la colocación cuando el cajón queda dentro del volumen de ``coco``. Es la misma
+        función que usa el comando al crear con COCO seleccionado (medidas_cajon_en_coco), así que
+        la medida depende solo del COCO, no de si estaba seleccionado al crear el cajón.
+        """
+        medidas = medidas_cajon_en_coco(float(coco.Alto), float(coco.Ancho), float(coco.Espesor))
+        fp.AnchoLibre = medidas["ancho_libre"]
+        fp.AnchoModulo = medidas["ancho_modulo"]
+
+    def hueco_local(self, fp: Any) -> tuple[float, float, float, float] | None:  # Any: FeaturePython
+        """Caja de módulo del cajón en su marco local: el ancla de colocación es su borde (R23-01).
+
+        El frente va centrado sobre la caja y ocupa el módulo menos la holgura lateral por costado.
+        La caja de módulo empieza una holgura antes del borde izquierdo del frente, así que al colocar
+        el cajón en un punto, el frente queda a esa holgura de él. Usa la posición del frente del
+        cálculo y la holgura de la regla del frente (CAJON_HOLGURA_LAT_FACHADA). Sin cálculo válido
+        devuelve None y el ancla se mide sobre la forma.
+        """
+        try:
+            d = calcular_despiece(self._config(fp))
+        except (ValueError, KeyError, TypeError):
+            return None
+        holgura = float(VDO_D.CAJON_HOLGURA_LAT_FACHADA)
+        x_frente = float(d["posiciones"]["fachada"]["x"])
+        forma = fp.Shape.copy()
+        forma.Placement = _get_app().Placement()
+        if not forma.BoundBox.isValid():
+            return None
+        x0 = x_frente - holgura
+        return (x0, x0 + float(fp.AnchoModulo), forma.BoundBox.ZMin, forma.BoundBox.ZMax)
 
     # -----------------------------------------------------------------
     def _config(self, fp: Any) -> dict[str, Any]:
@@ -194,6 +238,7 @@ class CajonFeature:
     # -----------------------------------------------------------------
     def execute(self, fp: Any) -> None:
         """Reconstruir la geometría del cajón con booleanos limpios."""
+        derivar_placement(fp)
         try:
             d = calcular_despiece(self._config(fp))
         except (ValueError, KeyError, TypeError) as e:
@@ -215,10 +260,8 @@ class CajonFeature:
 
         fp.Shape = _get_part().makeCompound(solids)
 
-        # --- Vínculo rígido padre-hijo ---
-        # No escribir fp.Placement aquí: solo CocoFeature.execute() es
-        # la fuente de verdad del placement mundial del hijo.
-        # LocalPlacement almacena la pose relativa al vano del COCO.
+        # LocalPlacement es la pose relativa al vano del COCO (única escritura); el Placement
+        # mundial se deriva al principio de execute (derivar_placement).
         _normalizar_local_placement(fp)
 
     # -----------------------------------------------------------------
@@ -331,7 +374,7 @@ def make_cajon(doc: Any, configuracion: dict[str, Any]) -> Any | None:
         obj.LocalPlacement = local_placement
     parent_coco = configuracion.get("parent_coco")
     if parent_coco is not None:
-        obj.ParentCOCO = parent_coco
+        asociar_inserto(parent_coco, obj)
 
     doc.recompute()
     _get_app().Console.PrintMessage(

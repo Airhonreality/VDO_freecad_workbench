@@ -197,8 +197,8 @@ class VanosTests(unittest.TestCase):
 
     def test_subdividir_deja_entrada_de_deshacer(self):
         # QA-D16 (F3-1): los cambios de vano no abrían transacción (UndoCount no subía).
-        # Pulsar "Subdividir" en el dock ya aplica un cambio (partes por defecto) y
-        # "Aplicar Subdivisión" otro: son dos entradas. Lo que se exige es que deshacer
+        # Pulsar "Subdividir" en el dock solo abre el panel (D-45, ronda 36); la división es
+        # la única entrada de "Aplicar Subdivisión". Lo que se exige es que deshacer
         # devuelva el vano a su estado original.
         undo_antes = self.doc.UndoCount
         div_antes = getattr(self.obj, "VDO_Divisiones", "") or ""

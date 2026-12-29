@@ -6,7 +6,9 @@ import logging
 import FreeCAD as App
 
 from freecad.vdo.cad.documento import recalcular
+from freecad.vdo.cad.panel import leer_fresado
 from freecad.vdo.cad.propiedades import anadir_propiedad_texto, asignar_propiedades
+from freecad.vdo.core.panel_core import ROTULO_ANCHO, rotulo_largo
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.inspector_paginas import (
@@ -50,6 +52,10 @@ class PaginaPieza(_PaginaBase):
         self.lbl_canto_sur = QtWidgets.QLabel("—")
         self.lbl_canto_este = QtWidgets.QLabel("—")
         self.lbl_canto_oeste = QtWidgets.QLabel("—")
+        self.lbl_surcos = QtWidgets.QLabel("—")
+        self.lbl_surco_ancho = QtWidgets.QLabel("—")
+        self.lbl_surco_profundidad = QtWidgets.QLabel("—")
+        self.lbl_orientacion = QtWidgets.QLabel("—")
 
         def _fila(r, clave, lbl_widget, label_txt):
             k = QtWidgets.QLabel(label_txt)
@@ -58,14 +64,21 @@ class PaginaPieza(_PaginaBase):
             tema_estilos.aplicar_estilo(v, tema_estilos.ESTILO_VALOR_10PX_NEGRITA)
             h_layout.addWidget(k, r, 0)
             h_layout.addWidget(v, r, 1)
+            return k
 
-        _fila(0, "Largo", self.lbl_largo, "Largo (mm):")
-        _fila(0, "Ancho", self.lbl_ancho, "Ancho (mm):")
-        _fila(0, "Espesor", self.lbl_espesor, "Espesor (mm):")
-        _fila(1, "CantoNorte", self.lbl_canto_norte, "Canto N:")
-        _fila(1, "CantoSur", self.lbl_canto_sur, "Canto S:")
-        _fila(2, "CantoEste", self.lbl_canto_este, "Canto E:")
-        _fila(2, "CantoOeste", self.lbl_canto_oeste, "Canto O:")
+        # Rótulo de Largo según la orientación (en vertical es la altura): lo fija cargar_panel.
+        # Una fila por etiqueta (R28-02): dos etiquetas en la misma fila se superponen.
+        self.clave_largo = _fila(0, "Largo", self.lbl_largo, "Largo (mm):")
+        _fila(1, "Ancho", self.lbl_ancho, f"{ROTULO_ANCHO} (mm):")
+        _fila(2, "Espesor", self.lbl_espesor, "Espesor (mm):")
+        _fila(3, "CantoNorte", self.lbl_canto_norte, "Canto N:")
+        _fila(4, "CantoSur", self.lbl_canto_sur, "Canto S:")
+        _fila(5, "CantoEste", self.lbl_canto_este, "Canto E:")
+        _fila(6, "CantoOeste", self.lbl_canto_oeste, "Canto O:")
+        _fila(7, "Surcos", self.lbl_surcos, "Surcos (nº):")
+        _fila(8, "SurcoAncho", self.lbl_surco_ancho, "Ancho surco (mm):")
+        _fila(9, "SurcoProfundidad", self.lbl_surco_profundidad, "Prof. surco (mm):")
+        _fila(10, "Orientacion", self.lbl_orientacion, "Orientación:")
 
         self.contenedor_datos.addWidget(self.header)
 
@@ -82,6 +95,9 @@ class PaginaPieza(_PaginaBase):
         ancho = _float_seguro(getattr(obj, "Ancho", None))
         espesor = _float_seguro(getattr(obj, "Espesor", None))
 
+        orientacion = getattr(obj, "VDO_Orientacion", "horizontal")
+        self.clave_largo.setText(f"{rotulo_largo(orientacion)} (mm):")
+        self.lbl_orientacion.setText(orientacion.capitalize())
         self.lbl_largo.setText(f"{largo:.1f}" if largo else "—")
         self.lbl_ancho.setText(f"{ancho:.1f}" if ancho else "—")
         self.lbl_espesor.setText(f"{espesor:.1f}" if espesor else "—")
@@ -94,6 +110,12 @@ class PaginaPieza(_PaginaBase):
         self.lbl_canto_sur.setText(canto_sur)
         self.lbl_canto_este.setText(canto_este)
         self.lbl_canto_oeste.setText(canto_oeste)
+
+        surcos, ancho_surco, profundidad = leer_fresado(obj)
+        self.lbl_surcos.setText(str(surcos))
+        sin_fresado = surcos == 0
+        self.lbl_surco_ancho.setText("—" if sin_fresado else f"{ancho_surco:.1f}")
+        self.lbl_surco_profundidad.setText("—" if sin_fresado else f"{profundidad:.1f}")
 
         if self.box_controller is not None:
             raw_cfg = getattr(obj, "VDO_Reengrose_JSON", None)

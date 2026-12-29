@@ -6,6 +6,8 @@
 
 from typing import Any
 
+from freecad.vdo.cad.cascada_borrado import asociar_inserto
+from freecad.vdo.cad.colocacion import derivar_placement, escribir_pose, marcar_placement_derivado
 from freecad.vdo.cad.geometria import forma_ref
 from freecad.vdo.cad.propiedades import add_common_props, rotacion_z
 from freecad.vdo.core import defaults as VDO_D
@@ -17,7 +19,10 @@ from freecad.vdo.core.finish import CANTOS_VALIDOS
 from freecad.vdo.core.helpers import _get_app, _get_part
 from freecad.vdo.core.panel_core import (
     _validar_orientacion,
+    centros_surcos,
     expresiones_orientacion,
+    matriz_orientacion,
+    validar_fresado,
 )
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 
@@ -69,9 +74,104 @@ def add_reengrose_props(obj: Any) -> None:
         setattr(obj, nombre, defecto)
 
 
+# Fresado de surcos verticales (D-22). N = 0 es sin fresado: el panel no cambia. El ancho y la
+# profundidad por defecto son el mínimo de medida (1 mm): no se usan mientras N sea 0.
+_SURCO_DEFECTO_MM = 1.0
+_PROPS_FRESADO = (
+    ("VDO_Fresado_Surcos", "App::PropertyInteger",
+     "Número de surcos verticales a todo el alto (0 = sin fresado)", 0),
+    ("VDO_Fresado_AnchoSurco", "App::PropertyLength",
+     "Ancho de cada surco en mm", _SURCO_DEFECTO_MM),
+    ("VDO_Fresado_Profundidad", "App::PropertyLength",
+     "Profundidad de cada surco en mm, desde la cara +Z", _SURCO_DEFECTO_MM),
+)
+
+# Margen de la herramienta fuera del sólido: el corte no deja caras coplanares y el volumen que
+# quita es exacto.
+MARGEN_CORTE_MM = 1.0
+
+
+def add_fresado_props(obj: Any) -> None:
+    """Añade las propiedades del fresado de surcos a un panel (sin fresado por defecto)."""
+    for nombre, tipo, descripcion, defecto in _PROPS_FRESADO:
+        if hasattr(obj, nombre):
+            continue
+        obj.addProperty(tipo, nombre, "Fresado", descripcion)
+        setattr(obj, nombre, defecto)
+
+
+def leer_fresado(obj: Any) -> tuple[int, float, float]:
+    """(N, w, d) del panel en números. Un archivo anterior sin propiedades no fresa.
+
+    Las longitudes llegan como Quantity de FreeCAD: se convierten a float aquí, igual que Largo.
+    """
+    return (int(getattr(obj, "VDO_Fresado_Surcos", 0)),
+            float(getattr(obj, "VDO_Fresado_AnchoSurco", _SURCO_DEFECTO_MM)),
+            float(getattr(obj, "VDO_Fresado_Profundidad", _SURCO_DEFECTO_MM)))
+
+
+def fresar_surcos(forma: Any, largo: float, ancho: float, espesor: float,
+                  surcos: int, ancho_surco: float, profundidad: float) -> Any:
+    """Corta N surcos verticales en la cara +Z del tablero y devuelve la forma fresada.
+
+    Cada surco recorre todo el largo (el alto cuando la orientación es vertical), tiene el ancho y
+    la profundidad dados y se reparte a lo ancho del panel (centros_surcos). Es un corte del
+    sólido: no crea piezas aparte ni cambia la posición del panel.
+    """
+    if surcos == 0:
+        return forma
+    Part = _get_part()
+    App = _get_app()
+    for centro in centros_surcos(ancho, surcos):
+        herramienta = Part.makeBox(largo + 2 * MARGEN_CORTE_MM, ancho_surco,
+                                   profundidad + MARGEN_CORTE_MM)
+        herramienta.translate(App.Vector(
+            -MARGEN_CORTE_MM, centro - ancho_surco / 2.0, espesor - profundidad))
+        forma = forma.cut(herramienta)
+    return forma
+
+
+_MATRIZ_IDENTIDAD = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+
+
+def orientar_solido(forma: Any, orientacion: str) -> Any:
+    """Gira el sólido del marco canónico (largo, ancho, espesor) a los ejes de su orientación.
+
+    Horizontal es la identidad: el sólido no cambia. Vertical lo pone de frente (tablero en XZ).
+    El giro lo da core/panel_core.matriz_orientacion; aquí solo se aplica. Se llama una vez, al
+    final, así el fresado y el reengrose (en el marco canónico) giran con el panel.
+    """
+    matriz = matriz_orientacion(orientacion)
+    if matriz == _MATRIZ_IDENTIDAD:
+        return forma
+    App = _get_app()
+    valores: list[float] = []
+    for fila in matriz:
+        valores.extend([float(v) for v in fila] + [0.0])
+    valores.extend([0.0, 0.0, 0.0, 1.0])
+    # transformShape hornea el giro en la geometría (Placement identidad). Con transformed() el giro
+    # queda en el Placement de la forma y FreeCAD lo descarta al recalcular.
+    return forma.transformShape(App.Matrix(*valores), True)
+
+
 def _limpiar_expresion(obj: Any, prop: str) -> None:
     """Limpia la expresión de una propiedad si existe."""
     obj.clearExpression(prop)
+
+
+def medidas_resueltas(obj: Any) -> dict[str, float]:
+    """Largo, ancho y espesor que el motor resuelve para el panel (fórmulas incluidas).
+
+    Recalcula el documento antes de leer: una fórmula solo tiene valor tras el recompute.
+    Es la única fuente de medidas para validar un panel. La interfaz no interpreta los
+    textos de los campos: en modo fórmula un campo guarda la expresión, no un número.
+    """
+    obj.Document.recompute()
+    return {
+        "largo": float(obj.Largo),
+        "ancho": float(obj.Ancho),
+        "espesor": float(obj.Espesor),
+    }
 
 
 def aplicar_mapeo_orientacion(obj: Any, orientacion: str) -> None:
@@ -134,11 +234,26 @@ class PanelFeature:
             setattr(obj, prop_name, "FX")
 
         add_reengrose_props(obj)
+        add_fresado_props(obj)
         add_common_props(obj)
+
+        # Vínculo con el COCO que lo contiene (lo escribe asociar_inserto).
+        obj.addProperty(
+            "App::PropertyLink", "ParentCOCO", "VDO", "Módulo COCO padre")
+        # Pose relativa al COCO: la escribe la colocación al terminar; la propagación la lee.
+        obj.addProperty(
+            "App::PropertyPlacement", "LocalPlacement", "VDO",
+            "Pose relativa al COCO").LocalPlacement = _get_app().Placement()
+        marcar_placement_derivado(obj)
 
         obj.Proxy = self
 
+    def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
+        """Vuelve a marcar Placement como solo lectura en archivos anteriores (D-10)."""
+        marcar_placement_derivado(fp)
+
     def execute(self, fp: Any) -> None:
+        derivar_placement(fp)
         largo = float(fp.Largo)
         ancho = float(fp.Ancho)
         espesor = float(fp.Espesor)
@@ -147,22 +262,27 @@ class PanelFeature:
             return
 
         base = _get_part().makeBox(largo, ancho, espesor)
+        surcos, ancho_surco, profundidad = validar_fresado(
+            *leer_fresado(fp), ancho, espesor)
+        base = fresar_surcos(base, largo, ancho, espesor,
+                             surcos, ancho_surco, profundidad)
         mod = VDO_RE_MODIFICADOR.desde_objeto(fp)
         if hasattr(fp, "VDO_Reengrose_JSON"):
             fp.VDO_Reengrose_JSON = mod.to_json()
-        if not mod.activo:
-            fp.Shape = base
-            return
-        geo = VDO_RE_GEOMETRIA.calcular_geometria_reengrose(
-            {"nombre": fp.Label or fp.Name,
-             "largo": largo, "ancho": ancho, "espesor": espesor},
-            mod)
-        shapes = [base]
-        for pieza in geo["refuerzos"]:
-            forma = forma_ref(pieza)
-            if forma is not None:
-                shapes.append(forma)
-        fp.Shape = _get_part().makeCompound(shapes)
+        forma = base
+        if mod.activo:
+            geo = VDO_RE_GEOMETRIA.calcular_geometria_reengrose(
+                {"nombre": fp.Label or fp.Name,
+                 "largo": largo, "ancho": ancho, "espesor": espesor},
+                mod)
+            shapes = [base]
+            for pieza in geo["refuerzos"]:
+                forma_pieza = forma_ref(pieza)
+                if forma_pieza is not None:
+                    shapes.append(forma_pieza)
+            forma = _get_part().makeCompound(shapes)
+        fp.Shape = orientar_solido(
+            forma, getattr(fp, "VDO_Orientacion", VDO_D.ORIENTACION_DEFAULT))
 
     def dumps(self) -> None:
         return None
@@ -187,6 +307,7 @@ def _obtener_o_crear_panel(doc: Any, nombre: str) -> tuple[Any, bool]:
     if panel:
         _get_app().Console.PrintMessage(f"⚠️ '{nombre}' ya existe. Actualizando...")
         add_reengrose_props(panel)
+        add_fresado_props(panel)
         return panel, False
     panel = doc.addObject("Part::FeaturePython", nombre)
     PanelFeature(panel)
@@ -231,10 +352,10 @@ def _aplicar_rotacion_anclaje(panel: Any, configuracion: dict[str, Any], es_nuev
         "anclaje", VDO_MOD.ANCLAJE_DEFAULT)
 
     if rotacion:
-        panel.Placement = _get_app().Placement(
-            panel.Placement.Base, rotacion_z(rotacion))
+        escribir_pose(panel, _get_app().Placement(
+            panel.Placement.Base, rotacion_z(rotacion)))
     elif es_nuevo:
-        panel.Placement = _get_app().Placement()
+        escribir_pose(panel, _get_app().Placement())
 
 
 def crear_pieza(doc: Any, configuracion: dict[str, Any]) -> Any | None:
@@ -285,6 +406,10 @@ def crear_pieza(doc: Any, configuracion: dict[str, Any]) -> Any | None:
         VDO_RE_MODIFICADOR.aplicar_a_objeto(panel, configuracion.get("reengrose"))
 
     _aplicar_rotacion_anclaje(panel, configuracion, es_nuevo)
+
+    parent_coco = configuracion.get("parent_coco")
+    if parent_coco is not None:
+        asociar_inserto(parent_coco, panel)
 
     doc.recompute()
     _get_app().Console.PrintMessage(f"✅ Panel '{nombre}' configurado: orientacion='{orientacion}'")

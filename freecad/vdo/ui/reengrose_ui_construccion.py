@@ -4,6 +4,7 @@ from freecad.vdo.core import reengrose_modelo as VDO_RE_MODELO
 from freecad.vdo.core.simbolos import SIMBOLO_MENOS
 from freecad.vdo.qt_compat import QtCore, QtWidgets
 from freecad.vdo.ui import tema_colores, tema_estilos
+from freecad.vdo.ui.fila_envolvente import FilaEnvolvente
 from freecad.vdo.ui.qt import VDO_DoubleSpinBox
 from freecad.vdo.ui.reengrose_ui_constantes import LABEL_BORDE, LABEL_ESQUINA, OPCIONES_ESQUINA
 from freecad.vdo.ui.reengrose_ui_preview import VDOBoardPreview
@@ -52,7 +53,7 @@ class ReengroseConstruccionMixin:
             "Activa el modificador universal de bordes del tablero.")
         grid.addWidget(self.chk_activo, 0, 0, 1, 4)
 
-        fila = QtWidgets.QHBoxLayout()
+        fila = FilaEnvolvente()
         self.btn_all = QtWidgets.QPushButton("All")
         self.btn_all.setCheckable(True)
         self.btn_all.setToolTip(
@@ -68,11 +69,10 @@ class ReengroseConstruccionMixin:
                 f"Activa una tira de refuerzo en el borde {borde}.")
             self.btn_borde[borde] = btn
             fila.addWidget(btn)
-        fila.addStretch()
         grid.addLayout(fila, 1, 0, 1, 4)
 
     def _construir_medidas(self, grid):
-        fila_medidas = QtWidgets.QHBoxLayout()
+        fila_medidas = FilaEnvolvente()
         self.chk_uniforme = QtWidgets.QCheckBox("🔗 Uniforme")
         self.chk_uniforme.setChecked(True)
         self.chk_uniforme.setToolTip(
@@ -80,7 +80,6 @@ class ReengroseConstruccionMixin:
             "para todos los bordes. Desmarcalo para dar medidas "
             "independientes.")
         fila_medidas.addWidget(self.chk_uniforme)
-        fila_medidas.addSpacing(10)
         fila_medidas.addWidget(QtWidgets.QLabel("Ancho:"))
         self.spin_ancho = self._spin(70.0)
         self.spin_ancho.setToolTip(
@@ -98,7 +97,6 @@ class ReengroseConstruccionMixin:
         self.spin_espesor.setToolTip(
             "Espesor de la tira. Auto usa el espesor del tablero madre.")
         fila_medidas.addWidget(self.spin_espesor)
-        fila_medidas.addStretch()
         grid.addLayout(fila_medidas, 2, 0, 1, 4)
 
     def _construir_largo(self, grid):

@@ -17,6 +17,7 @@ import FreeCAD as App
 from freecad.vdo.cad.colocacion import (
     aplicar_colocacion,
     preparar_colocacion,
+    punto_de_referencia,
 )
 
 _LOG = logging.getLogger(__name__)
@@ -34,6 +35,56 @@ except ImportError as exc:
     coin = None
 
 
+def _es_casilla(casilla):
+    """Contrato de casilla que usa VDO: leer, marcar y la señal `toggled` con connect/disconnect."""
+    senal = getattr(casilla, "toggled", None)
+    return (callable(getattr(casilla, "isChecked", None))
+            and callable(getattr(casilla, "setChecked", None))
+            and callable(getattr(senal, "connect", None))
+            and callable(getattr(senal, "disconnect", None)))
+
+
+def _casillas_de_modo(barra):
+    """Devuelve (relativo, global) si la barra de Draft ofrece sus dos casillas, o None.
+
+    Draft crea las casillas al montar su panel dentro de Snapper.getPoint; antes no existen
+    (R17-02). Es el único punto que nombra esas casillas. VDO no finge el modo si no están.
+    """
+    casillas = (getattr(barra, "isRelative", None), getattr(barra, "isGlobal", None))
+    if not all(_es_casilla(casilla) for casilla in casillas):
+        return None
+    return casillas
+
+
+def _fijar_modo_relativo(relativo, global_):
+    """Deja la colocación en Relativo: la referencia es el último módulo (R16-02)."""
+    relativo.setChecked(True)
+    global_.setChecked(False)
+
+
+def _vincular_modo_unico(relativo, global_):
+    """Hace que Relativo y Global se excluyan mientras dura la colocación (R16-02).
+
+    Las dos casillas de Draft son independientes; con las dos marcadas, Draft muestra "Global ΔX".
+    Devuelve la función que retira la vinculación.
+    """
+    def excluir(otra):
+        def al_marcar(marcada):
+            if marcada and otra.isChecked():
+                otra.setChecked(False)
+        return al_marcar
+
+    pares = [(relativo, excluir(global_)),
+             (global_, excluir(relativo))]
+    for casilla, manejador in pares:
+        casilla.toggled.connect(manejador)
+
+    def desvincular():
+        for casilla, manejador in pares:
+            casilla.toggled.disconnect(manejador)
+    return desvincular
+
+
 class ColocadorModulo:
     """Herramienta de colocación de un módulo con el mouse."""
 
@@ -48,6 +99,7 @@ class ColocadorModulo:
         self._view = None
         self._callbacks = []
         self._ultimo_punto = None
+        self._desvincular_modo = None  # retira la exclusión Relativo/Global (R16-02)
 
     # -----------------------------------------------------------------
     # API pública
@@ -69,11 +121,15 @@ class ColocadorModulo:
         if snapper is not None:
             try:
                 self._medio = "draft"
+                # `last` es la base del modo relativo (ΔX tecleado): el último COCO vigente (D-47).
                 snapper.getPoint(
+                    last=punto_de_referencia(self.obj.Document, excluir=self.obj),
                     callback=self._on_point,
                     movecallback=self._on_move,
                     title="Colocar módulo",
                 )
+                # Draft monta sus casillas dentro de getPoint (R17-02): solo ahora se pueden fijar.
+                self._fijar_modo_colocacion(getattr(Gui, "draftToolBar", None))
                 self._status(
                     "Mueve el mouse y haz clic para colocar. Esc cancela.")
                 return True
@@ -89,6 +145,15 @@ class ColocadorModulo:
     # -----------------------------------------------------------------
     # Draft Snapper
     # -----------------------------------------------------------------
+    def _fijar_modo_colocacion(self, barra):
+        """Relativo y Global como un solo modo (R16-02), si Draft ofrece sus casillas (R17-02)."""
+        casillas = _casillas_de_modo(barra) if barra is not None else None
+        if casillas is None:
+            return
+        relativo, global_ = casillas
+        _fijar_modo_relativo(relativo, global_)
+        self._desvincular_modo = _vincular_modo_unico(relativo, global_)
+
     def _on_move(self, point, snap_info=None):
         if self._finalizado or point is None:
             return
@@ -226,6 +291,8 @@ class ColocadorModulo:
         self._finalizado = True
         self._quitar_callbacks()
         self._status("")
+        # Un módulo colocado queda visible aunque no se haya movido el ratón antes del clic.
+        self._mostrar()
         if self.on_done:
             self.on_done()
 
@@ -245,6 +312,10 @@ class ColocadorModulo:
             self.on_cancel()
 
     def _quitar_callbacks(self):
+        # Al terminar o cancelar, la exclusión Relativo/Global deja de aplicarse (R16-02).
+        if self._desvincular_modo is not None:
+            self._desvincular_modo()
+            self._desvincular_modo = None
         if self._view is None:
             self._callbacks = []
             return

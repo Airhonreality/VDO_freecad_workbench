@@ -9,6 +9,7 @@ import logging
 
 import FreeCAD as App
 
+from freecad.vdo.cad.cascada_borrado import asociar_inserto, insertos_propios
 from freecad.vdo.cad.documento import (
     crear_objeto,
     eliminar_objeto,
@@ -76,6 +77,7 @@ class CocoUnifiedTaskPanel(
             transaction_name="Editar COCO Completo",
         )
         self.form = self._crear_widget()
+        self._reglas_de_campos(self.form)
         if obj:
             add_common_props(obj)
             if not hasattr(obj, "VDO_Reengrose_JSON"):
@@ -96,7 +98,8 @@ class CocoUnifiedTaskPanel(
         """Crea o actualiza los objetos hijos (puertas, cajones) del COCO.
 
         Se llama solo al presionar "Aceptar". No muta el documento antes.
-        Gestiona huérfanos: elimina hijos cuyo vano ya no tenga contenido.
+        Gestiona huérfanos: elimina los insertos de la cuadrícula (con VDO_Vano_ID) cuyo vano ya
+        no tenga contenido. Los insertos del comando no se tocan.
         """
         doc = App.ActiveDocument
         if doc is None:
@@ -115,8 +118,7 @@ class CocoUnifiedTaskPanel(
                                    resolved_map, celdas_procesadas, hijos_nuevos)
 
         self._eliminar_huerfanos(doc, coco_obj, hijos_nuevos)
-
-        asignar_propiedades(coco_obj, {"Hijos": hijos_nuevos})
+        # La pertenencia la escribe asociar_inserto en cada inserto; los hijos se leen con insertos_propios.
 
 
     def _leer_contenido_tuplas(self, coco_obj):
@@ -168,12 +170,13 @@ class CocoUnifiedTaskPanel(
 
     def _eliminar_huerfanos(self, doc, coco_obj, hijos_nuevos):
         # --- Gestión de huérfanos ---
-        hijos_actuales = list(coco_obj.Hijos or [])
+        hijos_actuales = list(insertos_propios(coco_obj))
         claves_activas = set()
         for hijo in hijos_nuevos:
             claves_activas.add(hijo.Name)
         for hijo in hijos_actuales:
-            if hijo.Name not in claves_activas:
+            # Solo son de la cuadrícula los que llevan su vano; los del comando no lo llevan.
+            if hijo.Name not in claves_activas and getattr(hijo, "VDO_Vano_ID", ""):
                 try:
                     eliminar_objeto(doc, hijo.Name)
                 except Exception:
@@ -185,7 +188,7 @@ class CocoUnifiedTaskPanel(
         nombre = cfg.get("nombre", f"Puerta_{coco_obj.Name}")
         # Buscar si ya existe
         existente = None
-        for hijo in list(coco_obj.Hijos or []):
+        for hijo in list(insertos_propios(coco_obj)):
             if hijo.Name == nombre:
                 existente = hijo
                 break
@@ -213,13 +216,10 @@ class CocoUnifiedTaskPanel(
         asignar_propiedades(existente, {"Espesor": int(cfg.get("espesor", 18))})
         px, pz = posicion_insertos_en_coco(
             float(coco_obj.Alto), float(coco_obj.Ancho), float(coco_obj.Espesor), x, z)
-        asignar_propiedades(existente, {"PosX": px})
-        asignar_propiedades(existente, {"PosY": float(cfg.get("pos_y", 0.0))})
-        asignar_propiedades(existente, {"PosZ": pz})
         asignar_propiedades(existente, {"VDO_Anclaje": cfg.get("anclaje", "inferior_izquierda_frente")})
 
-        # Vínculo padre-hijo
-        asignar_propiedades(existente, {"ParentCOCO": coco_obj})
+        # Vínculo padre-hijo (único escritor: asociar_inserto)
+        asociar_inserto(coco_obj, existente)
         asignar_placement_local(existente, App.Placement(
             App.Vector(px, float(cfg.get("pos_y", 0.0)), pz), App.Rotation()))
 
@@ -260,7 +260,7 @@ class CocoUnifiedTaskPanel(
             nombre = f"{nombre_base}_{i + 1:02d}"
             # Buscar si ya existe
             existente = None
-            for hijo in list(coco_obj.Hijos or []):
+            for hijo in list(insertos_propios(coco_obj)):
                 if hijo.Name == nombre:
                     existente = hijo
                     break
@@ -276,10 +276,15 @@ class CocoUnifiedTaskPanel(
             # Propiedades del cajón
             self._asignar_propiedades_cajon(
                 existente, w, coco_obj, h_frente, tipo_corredera, sistema_apertura, marca)
+            # Cajones guardados antes no tienen la propiedad: se añade al volver a aceptarlos.
+            if not hasattr(existente, "VDO_Vano_ID"):
+                anadir_propiedad_texto(existente, "VDO_Vano_ID", "Vinculación",
+                                       "Identificador del vano vinculado (ej. '(x1,y1)')")
+            existente.VDO_Vano_ID = cfg.get("vdo_vano_id", "")
 
             # Vínculo padre-hijo con z escalonado
             z_local = z_base + i * (h_frente + CALLE_ENTRE_FRENTES_DEFAULT)
-            asignar_propiedades(existente, {"ParentCOCO": coco_obj})
+            asociar_inserto(coco_obj, existente)
             asignar_placement_local(existente, App.Placement(
                 App.Vector(x_caja, 0.0, z_local), App.Rotation()))
 
@@ -290,7 +295,8 @@ class CocoUnifiedTaskPanel(
         # Propiedades de fabricación por defecto del cajón.
         asignar_propiedades(existente, {"AnchoLibre": w})
         asignar_propiedades(existente, {"ProfLibre": float(getattr(coco_obj, "FondoModulo", 580.0))})
-        asignar_propiedades(existente, {"AnchoModulo": w})
+        # AnchoModulo es el ancho del COCO (módulo), no el del vano: R20-01 / D-20.
+        asignar_propiedades(existente, {"AnchoModulo": float(coco_obj.Ancho)})
         asignar_propiedades(existente, {"AltoFrente": h_frente})
         # default 90mm
         asignar_propiedades(existente, {"AltoCaja": float(getattr(coco_obj, "Espesor", 18)) * 5})

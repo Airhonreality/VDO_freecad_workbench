@@ -26,7 +26,7 @@ from freecad.vdo.cad.coco_propiedades import (
     ensamblar_forma,
     exportar_paneles,
     paneles_carcasa,
-    propagar_placement,
+    tocar_insertos,
 )
 from freecad.vdo.cad.coco_shell import (
     aplicar_carcasa,
@@ -166,10 +166,6 @@ class CocoFeature:
         obj.addProperty("App::PropertyString", "VDO_Paneles_JSON", "VDO",
                         "Descripción JSON de los paneles internos")
 
-        # Lista de insertos contenidos (puertas, cajones) para DAG limpio.
-        obj.addProperty("App::PropertyLinkList", "Hijos", "VDO",
-                        "Insertos contenidos (puertas, cajones)").Hijos = []
-
         # Pose común VDO (rotación + anclaje). No altera la geometría.
         add_common_props(obj)
 
@@ -182,6 +178,9 @@ class CocoFeature:
         combinación resultante no es válida, restaura la propiedad al último
         valor válido y avisa en la consola.
         """
+        if prop == "Placement" and not _documento_restaurando(fp):
+            # Al mover el COCO, sus insertos deben recalcular su Placement (D-10).
+            tocar_insertos(fp)
         clave = _PROPIEDADES_VALIDADAS.get(prop)
         if clave is None or self._en_lote or _documento_restaurando(fp):
             return
@@ -247,10 +246,16 @@ class CocoFeature:
             paneles_data)
         ensamblar_forma(fp, boxes)
 
-        # --- Propagación de Placement a insertos (hijos) ---
-        # Cuando el COCO se mueve o rota (su Placement cambia),
-        # todos sus hijos se mueven rígidamente con él.
-        propagar_placement(fp)
+    def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
+        """Retira el enlace COCO.Hijos de archivos antiguos (D-09).
+
+        La pertenencia la guarda cada inserto en ParentCOCO; el enlace guardado en el COCO
+        formaba un ciclo con ella y no hace falta.
+        """
+        if "Hijos" in fp.PropertiesList:
+            # Vaciar antes de retirar: la arista guardada se quita del grafo de dependencias.
+            fp.Hijos = []
+            fp.removeProperty("Hijos")
 
     def dumps(self) -> None:
         return None

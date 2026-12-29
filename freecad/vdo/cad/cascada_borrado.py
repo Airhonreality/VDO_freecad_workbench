@@ -41,16 +41,37 @@ _OBSERVADOR: Any = None  # FreeCAD no conserva la referencia al observador
 
 
 def insertos_propios(padre: Any) -> list[Any]:  # Any: objeto de FreeCAD
-    """Insertos de ``padre`` que le pertenecen: en Hijos y con ParentCOCO == padre."""
+    """Insertos de ``padre``: los objetos del documento cuyo ParentCOCO es ``padre``.
+
+    La pertenencia se guarda una sola vez, en el inserto. La lista de hijos se calcula al
+    leerla: el COCO no guarda un enlace a sus hijos (D-09), así no hay ciclo en el grafo.
+    """
+    doc = padre.Document
+    if doc is None:
+        return []
     nombre = padre.Name
     propios: list[Any] = []  # objetos de FreeCAD sin tipo
-    for hijo in getattr(padre, "Hijos", None) or []:
-        if hijo is None or hijo.Name == nombre:
+    for obj in doc.Objects:
+        if obj.Name == nombre:
             continue
-        enlace = getattr(hijo, "ParentCOCO", None)
+        enlace = getattr(obj, "ParentCOCO", None)
         if enlace is not None and enlace.Name == nombre:
-            propios.append(hijo)
+            propios.append(obj)
     return propios
+
+
+def asociar_inserto(padre: Any, inserto: Any) -> None:  # Any: objetos de FreeCAD
+    """Escribe la pertenencia del inserto: ParentCOCO. Es el único escritor de esa regla.
+
+    Idempotente. ``padre`` no recibe ningún dato: sus hijos se calculan con insertos_propios. Marca
+    como cambiados el padre anterior y el nuevo: el árbol de FreeCAD solo vuelve a preguntarle sus
+    hijos (claimChildren) cuando el padre cambia. Sin esto, un inserto nuevo queda en la raíz del árbol.
+    """
+    anterior = getattr(inserto, "ParentCOCO", None)
+    inserto.ParentCOCO = padre
+    for coco in (anterior, padre):
+        if coco is not None:
+            coco.touch()
 
 
 class _ObservadorCascadaBorrado:

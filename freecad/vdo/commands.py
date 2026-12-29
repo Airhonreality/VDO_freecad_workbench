@@ -13,14 +13,29 @@ from typing import ClassVar
 
 import FreeCAD as App
 
+from freecad.vdo.core.aperturas import APERTURA_TIRADOR
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.paths import ruta_icono
+from freecad.vdo.core.view_base import _es_coco
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
 
 
 def _gui_activa():
     """True si FreeCAD tiene interfaz gráfica."""
     return bool(getattr(App, "GuiUp", False))
+
+
+def _seleccion_gui():
+    """Selección actual de la vista de FreeCAD. Sin interfaz gráfica no hay selección."""
+    if not _gui_activa():
+        return []
+    import FreeCADGui as Gui
+    return list(Gui.Selection.getSelection())
+
+
+def coco_de_seleccion(seleccion):
+    """El COCO que contendrá un inserto nuevo: el primero de la selección que sea COCO, o None."""
+    return next((obj for obj in seleccion or [] if _es_coco(obj)), None)
 
 
 def _error_sin_gui(nombre):
@@ -54,6 +69,23 @@ class _ComandoCreacion(_ComandoBase):
 
     MODULE_KEY = None
     CONFIG: ClassVar[dict] = {}
+    # Un inserto (cajón) se contiene en el COCO seleccionado al crearlo.
+    ES_INSERTO = False
+
+    def _configuracion(self):
+        """Configuración que recibe la factoría. Los valores son claves de datos, no etiquetas."""
+        return dict(self.CONFIG)
+
+    def _configuracion_con_contenedor(self, seleccion=None):
+        """Configuración con el COCO de la selección como contenedor, si el módulo es un inserto.
+
+        Sin `seleccion` se lee la selección de la vista. Solo los insertos la necesitan.
+        """
+        cfg = self._configuracion()
+        if self.ES_INSERTO:
+            cfg["parent_coco"] = coco_de_seleccion(
+                _seleccion_gui() if seleccion is None else seleccion)
+        return cfg
 
     def Activated(self):
         # Entrada (commands.py) = composición: aquí se inyecta la interfaz en app/.
@@ -62,9 +94,12 @@ class _ComandoCreacion(_ComandoBase):
         interfaz = {}
         if _gui_activa():
             from freecad.vdo.ui.interfaz import abrir_panel, colocar
-            interfaz = {"abrir_panel": abrir_panel, "colocar": colocar}
+            from freecad.vdo.ui.view_providers import reparar_viewprovider
+            interfaz = {"abrir_panel": abrir_panel, "colocar": colocar,
+                        "adjuntar_vista": reparar_viewprovider}
         try:
-            crear_modulo_interactivo(self.MODULE_KEY, dict(self.CONFIG), **interfaz)
+            crear_modulo_interactivo(
+                self.MODULE_KEY, self._configuracion_con_contenedor(), **interfaz)
         except ParametroInvalido as exc:
             # Medida rechazada: se avisa sin excepción cruda en la consola (D-05).
             from freecad.vdo.ui.avisos import avisar_medida_invalida
@@ -126,6 +161,7 @@ class CmdPanelDivision(_ComandoCreacion):
     TOOLTIP = "Panel divisor vertical paramétrico"
     ICONO = "vdo_panel.svg"
     MODULE_KEY = "panel_division"
+    ES_INSERTO = True
     CONFIG: ClassVar[dict] = {
         "nombre": "Division_1",
         "etiqueta": "División",
@@ -140,7 +176,9 @@ class CmdZocalo(_ComandoCreacion):
     TOOLTIP = "Zócalo paramétrico de base"
     ICONO = "vdo_zocalo.svg"
     MODULE_KEY = "zocalo"
-    CONFIG: ClassVar[dict] = {"nombre": "Zocalo"}
+    # Retranqueos por defecto = los del formulario (R19-02). datos/modulos.json conserva el origen.
+    CONFIG: ClassVar[dict] = {"nombre": "Zocalo", "distancia_frente": 0.0,
+                              "distancia_trasera": 0.0}
 
 
 class CmdPuerta(_ComandoCreacion):
@@ -148,12 +186,14 @@ class CmdPuerta(_ComandoCreacion):
     TOOLTIP = "Puerta paramétrica (batiente, parche)"
     ICONO = "vdo_puerta.svg"
     MODULE_KEY = "puerta"
+    ES_INSERTO = True
+    # Valor de la enumeración SistemaApertura (core/aperturas.py). La etiqueta de UI no se usa aquí.
+    SISTEMA_APERTURA = APERTURA_TIRADOR
     CONFIG: ClassVar[dict] = {
         "nombre": "Puerta",
         "tipo_sistema": "Batiente Vertical",
         "tipo_montaje": "Parche",
         "sentido_apertura": "Izquierda",
-        "sistema_apertura": "Tirador Tradicional",
         "hardware_sku": "",
         "vdo_vano_id": "",
         "ancho": 400.0,
@@ -164,6 +204,9 @@ class CmdPuerta(_ComandoCreacion):
         "pos_z": 0.0,
         "anclaje": "inferior_izquierda_frente",
     }
+
+    def _configuracion(self):
+        return {**self.CONFIG, "sistema_apertura": self.SISTEMA_APERTURA}
 
     def Activated(self):
         # Guarda de seguridad: cerrar un diálogo activo antes de crear
@@ -184,7 +227,17 @@ class CmdCajonOculta(_ComandoCreacion):
     TOOLTIP = "Cajón con corredera oculta"
     ICONO = "vdo_cajon.svg"
     MODULE_KEY = "cajon_oculta"
+    ES_INSERTO = True
     CONFIG: ClassVar[dict] = {"nombre": "Cajon_Oculta"}
+
+    def _configuracion_con_contenedor(self, seleccion=None):
+        """Con COCO, el ancho por defecto sale de su interior (R15-04); sin COCO, la especificación."""
+        from freecad.vdo.core.layout_modelo import medidas_cajon_en_coco
+        cfg = super()._configuracion_con_contenedor(seleccion)
+        coco = cfg.get("parent_coco")
+        if coco is not None:
+            cfg.update(medidas_cajon_en_coco(coco.Alto, coco.Ancho, coco.Espesor))
+        return cfg
 
 
 # ---------------------------------------------------------------------

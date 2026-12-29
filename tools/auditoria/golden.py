@@ -118,7 +118,7 @@ MODULOS_FUNCIONES: dict[str, list[str]] = {
 
 # Funciones que cambiaron de módulo después de b78de04. Solo se usa cuando el módulo de
 # origen ya no tiene la función. Cada entrada debe quedar registrada en
-# docs/metricas/goldens_origen.md y en docs/DEUDA_TECNICA.md.
+# tools/auditoria/README.md y en docs/desarrollo/PLAN.md.
 RELOCALIZADAS: dict[tuple[str, str], str] = {
     ("module_props", "rotacion_z"): "freecad.vdo.cad.propiedades",
     ("coco_spaces", "generar_divisiones_matriz"): "freecad.vdo.cad.coco_espacios",

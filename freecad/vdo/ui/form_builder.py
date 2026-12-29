@@ -32,7 +32,12 @@
 
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
-from freecad.vdo.ui.qt import VDO_DoubleSpinBox, VDO_ExpressionInput, VDO_SpinBox
+from freecad.vdo.ui.qt import (
+    VDO_DoubleSpinBox,
+    VDO_ExpressionInput,
+    VDO_SpinBox,
+    confirmar_al_terminar,
+)
 
 # tipos cuyo widget es numerico (value(), interpretText())
 _TIPOS_NUMERICOS = ("double_spin", "vdo_double_spin", "spin", "vdo_spin")
@@ -46,7 +51,7 @@ _TIPOS_NUMERICOS = ("double_spin", "vdo_double_spin", "spin", "vdo_spin")
 
 
 def _crear_double_spin(campo, parent, clase=None):
-    w = (clase or QtWidgets.QDoubleSpinBox)(parent)
+    w = confirmar_al_terminar((clase or QtWidgets.QDoubleSpinBox)(parent))
     if campo.rango:
         w.setRange(*campo.rango)
     if campo.decimales is not None:
@@ -62,7 +67,7 @@ def _crear_double_spin(campo, parent, clase=None):
 
 
 def _crear_spin(campo, parent, clase=None):
-    w = (clase or QtWidgets.QSpinBox)(parent)
+    w = confirmar_al_terminar((clase or QtWidgets.QSpinBox)(parent))
     if campo.rango:
         w.setRange(*campo.rango)
     w.setValue(int(campo.valor_defecto or 0))

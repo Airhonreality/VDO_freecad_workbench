@@ -315,9 +315,9 @@
       "ejes": {"X": "ancho", "Y": "fondo", "Z": "espesor"}
     },
     "vertical": {
-      "nombre": "Vertical (de pie, división/lateral)",
-      "normal": "X",
-      "ejes": {"X": "espesor", "Y": "fondo", "Z": "alto"}
+      "nombre": "Vertical (de pie, tablero de frente, XZ)",
+      "normal": "Y",
+      "ejes": {"X": "fondo", "Y": "espesor", "Z": "alto"}
     }
   }
 }

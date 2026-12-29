@@ -44,7 +44,7 @@
           "z_piso": 11.5
         },
         "fachada": {
-          "ancho": 581.0,
+          "ancho": 636.0,
           "alto": 221.0,
           "alto_nominal": 221.0,
           "espesor": 18.0,
@@ -103,10 +103,10 @@
             "largo_z": 6.0
           },
           "fachada": {
-            "x": -15.0,
+            "x": -42.5,
             "y": -18.0,
             "z": 2.0,
-            "largo_x": 581.0,
+            "largo_x": 636.0,
             "largo_y": 18.0,
             "largo_z": 221.0
           }
@@ -210,7 +210,7 @@
           {
             "nombre": "Cajon_Fachada",
             "tipo": "panel",
-            "largo": 581.0,
+            "largo": 636.0,
             "ancho": 221.0,
             "espesor": 18.0,
             "cantidad": 1,
@@ -295,7 +295,7 @@
           "z_piso": 11.5
         },
         "fachada": {
-          "ancho": 604.6,
+          "ancho": 636.0,
           "alto": 221.0,
           "alto_nominal": 221.0,
           "espesor": 18.0,
@@ -354,10 +354,10 @@
             "largo_z": 6.0
           },
           "fachada": {
-            "x": -15.0,
+            "x": -30.69999999999999,
             "y": -18.0,
             "z": 2.0,
-            "largo_x": 604.6,
+            "largo_x": 636.0,
             "largo_y": 18.0,
             "largo_z": 221.0
           }
@@ -461,7 +461,7 @@
           {
             "nombre": "Cajon_Fachada",
             "tipo": "panel",
-            "largo": 604.6,
+            "largo": 636.0,
             "ancho": 221.0,
             "espesor": 18.0,
             "cantidad": 1,
@@ -547,7 +547,7 @@
           "z_piso": 11.5
         },
         "fachada": {
-          "ancho": 581.0,
+          "ancho": 636.0,
           "alto": 186.0,
           "alto_nominal": 221.0,
           "espesor": 18.0,
@@ -606,10 +606,10 @@
             "largo_z": 6.0
           },
           "fachada": {
-            "x": -15.0,
+            "x": -42.5,
             "y": -18.0,
             "z": 2.0,
-            "largo_x": 581.0,
+            "largo_x": 636.0,
             "largo_y": 18.0,
             "largo_z": 186.0
           }
@@ -661,7 +661,7 @@
           {
             "nombre": "Cajon_Fachada",
             "tipo": "panel",
-            "largo": 581.0,
+            "largo": 636.0,
             "ancho": 186.0,
             "espesor": 18.0,
             "cantidad": 1,

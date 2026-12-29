@@ -82,6 +82,33 @@ def cavidad_interior(alto: float, ancho: float, espesor: float) -> dict[str, flo
     }
 
 
+def medidas_cajon_en_coco(alto: float, ancho: float, espesor: float) -> dict[str, float]:
+    """Medidas por defecto de un cajón que cuelga de un COCO (R15-04).
+
+    ancho_libre (LI) es la cavidad interior del COCO, la misma que usan las divisiones. El ancho
+    de módulo es el del COCO: LI más un espesor en cada costado, la misma relación que tenían los
+    valores fijos de la especificación.
+    """
+    cavidad = cavidad_interior(alto, ancho, espesor)
+    return {
+        "ancho_libre": cavidad["ancho"],
+        "ancho_modulo": max(0.0, float(ancho)),
+    }
+
+
+def _posiciones_validas_o_none(valor: object) -> list[float] | None:
+    """Lista de posiciones numéricas, o None si no hay lista o alguna entrada no es número.
+
+    Solo convierte tipos. La regla de validación (rango, solapes) está en layout_posiciones.
+    """
+    if valor is None or not isinstance(valor, (list, tuple)):
+        return None
+    convertidas = [_to_float(v) for v in valor]
+    if any(v is None for v in convertidas):
+        return None
+    return [float(v) for v in convertidas if v is not None]
+
+
 class Track:
     """Columna o fila de la matriz raíz."""
 
@@ -117,15 +144,29 @@ class Cell:
     fixed: float | None
     axis: str | None
     children: list["Cell"]
+    # Posiciones de las baldas (eje Y), mm desde la cara inferior del vano. None = equiespaciado.
+    # Es un valor de clase: la instancia solo guarda el atributo cuando hay posiciones, así una
+    # celda sin ellas tiene la misma forma que antes (archivos y goldens no cambian).
+    posiciones: list[float] | None = None
 
     def __init__(self, px: object = "1", py: object = "1", fixed: object = None,
                  axis: str | None = None,
-                 children: Iterable["Cell"] | None = None) -> None:
+                 children: Iterable["Cell"] | None = None,
+                 posiciones: Iterable[object] | None = None) -> None:
         self.px = str(px)
         self.py = str(py)
         self.fixed = _to_float(fixed)
         self.axis = axis if axis in (AXIS_X, AXIS_Y) else None
         self.children = list(children or [])
+        self.fijar_posiciones(_posiciones_validas_o_none(posiciones))
+
+    def fijar_posiciones(self, valor: list[float] | None) -> None:
+        """Guarda las posiciones de las baldas, o quita el atributo si es None."""
+        if valor is None:
+            if "posiciones" in vars(self):
+                del self.posiciones
+        else:
+            self.posiciones = list(valor)
 
     @property
     def label(self) -> str:
@@ -140,6 +181,8 @@ class Cell:
         if self.axis and self.children:
             data["axis"] = self.axis
             data["children"] = [c.to_dict() for c in self.children]
+            if self.posiciones is not None:
+                data["posiciones"] = list(self.posiciones)
         return data
 
     @classmethod
@@ -161,6 +204,7 @@ class Cell:
             fixed=data.get("fixed"),
             axis=axis,
             children=children,
+            posiciones=data.get("posiciones") if axis == AXIS_Y else None,
         )
 
     def copy(self) -> "Cell":

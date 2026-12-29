@@ -70,6 +70,22 @@
       "hijos": []
     },
     {
+      "clase": "QLabel",
+      "objectName": "",
+      "toolTip": "",
+      "visible": true,
+      "text": "Posiciones (mm, separadas por ;):",
+      "hijos": []
+    },
+    {
+      "clase": "QLineEdit",
+      "objectName": "",
+      "toolTip": "Altura de cada balda en mm, medida desde la cara inferior del vano hasta la cara inferior de la balda, separadas por ';'. Solo se usa con Modo = Posiciones (repisas, eje Y).",
+      "visible": true,
+      "text": "",
+      "hijos": []
+    },
+    {
       "clase": "QPushButton",
       "objectName": "",
       "toolTip": "",

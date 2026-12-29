@@ -13,9 +13,11 @@ from typing import Any
 
 import FreeCAD as App
 
+from freecad.vdo.cad.cascada_borrado import asociar_inserto
 from freecad.vdo.cad.propiedades import rotacion_z
 from freecad.vdo.core.dto import ColocarModuloDTO, ColocarModuloResultado
 from freecad.vdo.core.module_props import ANCLAJE_DEFAULT
+from freecad.vdo.core.view_base import _es_coco
 
 
 def leer_rotacion(obj: Any) -> float:
@@ -27,6 +29,23 @@ def leer_rotacion(obj: Any) -> float:
         return 0.0
 
 
+def _hueco_declarado(obj: Any) -> tuple[float, float, float, float] | None:
+    """Hueco (X min, X max, Z min, Z max) en marco local que declara el objeto, o None.
+
+    Lo declaran los objetos cuya forma puede sobresalir del vano (la puerta). Los demás usan la
+    caja de su forma.
+    """
+    declarar = getattr(getattr(obj, "Proxy", None), "hueco_local", None)
+    return declarar(obj) if declarar is not None else None
+
+
+def _forma_local(obj: Any) -> Any:
+    """Forma del objeto en su marco local (sin su Placement)."""
+    forma = obj.Shape.copy()
+    forma.Placement = App.Placement()
+    return forma
+
+
 def ancla_local(obj: Any, anclaje: str | None = None) -> Any:
     """Devuelve el punto local (Vector) de la esquina de anclaje.
 
@@ -36,13 +55,17 @@ def ancla_local(obj: Any, anclaje: str | None = None) -> Any:
       Z: inferior (min) / superior (max)
     """
     anclaje = anclaje or getattr(obj, "VDO_Anclaje", ANCLAJE_DEFAULT)
-    bb = obj.Shape.BoundBox
-    if bb is None:
-        xmin = xmax = ymin = ymax = zmin = zmax = 0.0
+    # Siempre en marco local (sin el Placement del objeto). Medir el BoundBox de Shape daría la
+    # caja en mundo: un objeto ya colocado tendría el ancla desplazada por su posición (R15-01).
+    bb = _forma_local(obj).BoundBox
+    hueco = _hueco_declarado(obj)
+    if hueco is not None:
+        # El hueco que declara la puerta no depende de dónde esté el objeto ahora (R12-B).
+        xmin, xmax, zmin, zmax = hueco
     else:
         xmin, xmax = bb.XMin, bb.XMax
-        ymin, ymax = bb.YMin, bb.YMax
         zmin, zmax = bb.ZMin, bb.ZMax
+    ymin, ymax = bb.YMin, bb.YMax
 
     izquierda = str(anclaje).startswith(("inferior_izquierda", "superior_izquierda"))
     derecha = str(anclaje).startswith(("inferior_derecha", "superior_derecha"))
@@ -62,6 +85,46 @@ def ancla_local(obj: Any, anclaje: str | None = None) -> Any:
     )
 
 
+def base_de_pose(obj: Any) -> Any:
+    """Placement sobre el que se expresa la pose de ``obj``: el de su COCO, o la identidad."""
+    coco = getattr(obj, "ParentCOCO", None)
+    return coco.Placement if coco is not None else App.Placement()
+
+
+def escribir_pose(obj: Any, mundo: Any) -> None:
+    """Escribe la pose de ``obj`` a partir de un Placement en el mundo. Única escritura de posición.
+
+    Si el objeto tiene LocalPlacement (puerta, cajón, división), guarda la pose relativa:
+    LocalPlacement = base⁻¹ × mundo, con base el Placement de su COCO (D-10). Su Placement se
+    deriva después en su execute. Si no lo tiene (COCO, zócalo), escribe Placement.
+    """
+    if hasattr(obj, "LocalPlacement"):
+        obj.LocalPlacement = base_de_pose(obj).inverse().multiply(mundo)
+        # Placement se deriva ya, sin esperar al recálculo: la vista previa sigue el ratón.
+        derivar_placement(obj)
+    else:
+        obj.Placement = mundo
+
+
+def derivar_placement(fp: Any) -> None:
+    """Deriva el Placement de un inserto: Placement de su COCO x LocalPlacement (D-10).
+
+    Sin COCO la base es la identidad, así que Placement = LocalPlacement. Lo llama el execute
+    de cada inserto; el hijo depende de su COCO por ParentCOCO y se recalcula al cambiar este.
+    """
+    fp.Placement = base_de_pose(fp).multiply(fp.LocalPlacement)
+
+
+def marcar_placement_derivado(fp: Any) -> None:
+    """Marca el Placement de un inserto como solo lectura en el editor de propiedades (D-10).
+
+    El execute lo reescribe con derivar_placement: un valor escrito a mano se revertiría en
+    silencio. La posición se edita por LocalPlacement. El modo se guarda con el documento; el
+    onDocumentRestored del inserto lo vuelve a fijar en archivos anteriores.
+    """
+    fp.setEditorMode("Placement", 1)  # 1 = solo lectura
+
+
 def aplicar_rotacion(obj: Any, grados: float) -> None:
     """Aplica rotación Z alrededor del anclaje, manteniéndolo fijo.
 
@@ -73,7 +136,7 @@ def aplicar_rotacion(obj: Any, grados: float) -> None:
     ancla_global = p.multVec(ancla)
     rot = rotacion_z(grados)
     base = ancla_global - rot.multVec(ancla)
-    obj.Placement = App.Placement(base, rot)
+    escribir_pose(obj, App.Placement(base, rot))
     if hasattr(obj, "VDO_RotacionZ"):
         obj.VDO_RotacionZ = float(grados)
 
@@ -94,10 +157,83 @@ def preparar_colocacion(obj: Any, anclaje: str | None = None) -> PlanColocacion:
     return PlanColocacion(rot=rot, ancla=ancla)
 
 
+def coco_que_contiene(doc: Any, punto: Any) -> Any | None:
+    """COCO del documento cuyo volumen contiene ``punto`` (mundo), o None.
+
+    Es la única regla de pertenencia por posición (R23-03). Un COCO sin forma válida no contiene nada.
+    """
+    for obj in doc.Objects:
+        if not _es_coco(obj):
+            continue
+        bb = obj.Shape.BoundBox
+        if not bb.isValid():
+            continue
+        if (bb.XMin <= punto.x <= bb.XMax and bb.YMin <= punto.y <= bb.YMax
+                and bb.ZMin <= punto.z <= bb.ZMax):
+            return obj
+    return None
+
+
+def _mismo_padre(a: Any, b: Any) -> bool:
+    return getattr(a, "Name", None) == getattr(b, "Name", None)
+
+
+def _admite_pertenencia(obj: Any) -> bool:
+    """Inserto que puede colgar de un COCO: tiene ParentCOCO y LocalPlacement (D-34).
+
+    Es una capacidad, no una clase: puerta, cajón, panel y división la tienen. Un COCO o un zócalo
+    no la tienen, así que nunca se asocian.
+    """
+    return hasattr(obj, "ParentCOCO") and hasattr(obj, "LocalPlacement")
+
+
+def _asignar_pertenencia(obj: Any, mundo: Any) -> None:
+    """Asocia un inserto al COCO cuyo volumen contiene su caja en la pose ``mundo`` (R23-03, D-34).
+
+    El centro de la caja del inserto, en mundo, decide el COCO. Es la misma regla para todos los
+    insertos. Si ninguno lo contiene, el inserto conserva su pertenencia actual (D-29: no se
+    desasocia al salir). Debe llamarse antes de escribir la pose: LocalPlacement se expresa
+    respecto al COCO asociado.
+    """
+    if not _admite_pertenencia(obj):
+        return
+    caja = _forma_local(obj).BoundBox
+    if not caja.isValid():
+        return
+    coco = coco_que_contiene(obj.Document, mundo.multVec(caja.Center))
+    if coco is None or _mismo_padre(coco, getattr(obj, "ParentCOCO", None)):
+        return
+    asociar_inserto(coco, obj)
+    # Al entrar en un COCO, el cajón toma sus medidas de él (R23-02). El proxy lo implementa.
+    gancho = getattr(getattr(obj, "Proxy", None), "al_entrar_en_coco", None)
+    if gancho is not None:
+        gancho(obj, coco)
+
+
 def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
-    """Sitúa el objeto para que su anclaje quede en ``punto``."""
+    """Sitúa el objeto para que su anclaje quede en ``punto`` (mundo)."""
     base = punto - plan.rot.multVec(plan.ancla)
-    obj.Placement = App.Placement(base, plan.rot)
+    mundo = App.Placement(base, plan.rot)
+    _asignar_pertenencia(obj, mundo)
+    escribir_pose(obj, mundo)
+
+
+def punto_de_referencia(doc: Any, excluir: Any | None = None) -> Any | None:
+    """Ancla actual del último COCO de ``doc``; None si no hay ninguno (el origen).
+
+    La referencia sale del documento, no de la sesión (D-52): el último COCO según el orden de
+    creación (``doc.Objects`` lo conserva al guardar y al reabrir). ``excluir`` es el módulo que se
+    está colocando, que ya está en el documento y no puede ser su propia referencia. Solo los COCO
+    cuentan (D-47); el punto es el ancla actual, así que una corrección a mano de su posición se sigue.
+    """
+    if doc is None:
+        return None
+    for obj in reversed(doc.Objects):
+        if excluir is not None and obj.Name == excluir.Name:
+            continue
+        if _es_coco(obj):
+            return obj.Placement.multVec(ancla_local(obj))
+    return None
 
 
 def colocar_modulo(doc: Any,  # documento FreeCAD sin tipo

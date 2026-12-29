@@ -14,9 +14,10 @@ from typing import Any
 
 from freecad.vdo.cad.cajon import make_cajon
 from freecad.vdo.cad.coco import make_coco
-from freecad.vdo.cad.guardian import vdo_guard
+from freecad.vdo.cad.guardian import asegurar_documento, vdo_guard
 from freecad.vdo.cad.panel import crear_pieza
 from freecad.vdo.cad.propiedades import add_common_props as _cad_add_common_props
+from freecad.vdo.cad.propiedades import mostrar_vista as _cad_mostrar_vista
 from freecad.vdo.cad.propiedades import ocultar_vista as _cad_ocultar_vista
 from freecad.vdo.cad.puerta import make_puerta
 from freecad.vdo.cad.zocalo import make_zocalo
@@ -39,6 +40,29 @@ from freecad.vdo.core.module_specs import get_spec
 from freecad.vdo.core.view_base import diagnostico_viewprovider
 
 
+# Objeto de trabajo: el objeto que el flujo de creación entrega al usuario (panel abierto,
+# panel aceptado). Lo publica este módulo y lo consume quien lo suscriba (el inspector).
+# Así la regla es una sola y ningún adaptador de panel tiene que avisar a la interfaz.
+_OYENTES_OBJETO_TRABAJO: list[Callable[[Any], None]] = []
+
+
+def suscribir_objeto_trabajo(oyente: Callable[[Any], None]) -> None:
+    """Registra `oyente(obj)`: se llama cada vez que el flujo de creación entrega un objeto."""
+    if oyente not in _OYENTES_OBJETO_TRABAJO:
+        _OYENTES_OBJETO_TRABAJO.append(oyente)
+
+
+def cancelar_suscripcion_objeto_trabajo(oyente: Callable[[Any], None]) -> None:
+    """Quita un oyente registrado con suscribir_objeto_trabajo (no hace nada si no está)."""
+    if oyente in _OYENTES_OBJETO_TRABAJO:
+        _OYENTES_OBJETO_TRABAJO.remove(oyente)
+
+
+def _publicar_objeto_trabajo(obj: Any) -> None:
+    for oyente in list(_OYENTES_OBJETO_TRABAJO):
+        oyente(obj)
+
+
 def _sanitizar_nombre(nombre: str) -> str:
     nombre = re.sub(r"[^A-Za-z0-9_]", "_", str(nombre or "Modulo"))
     if not nombre or nombre[0].isdigit():
@@ -46,14 +70,23 @@ def _sanitizar_nombre(nombre: str) -> str:
     return nombre
 
 
+# Nombres que el generador ya entregó, por documento (clave: doc.Uid). FreeCAD libera el Name de un
+# objeto al borrarlo y lo reutiliza en el siguiente addObject: sin esta memoria, un módulo nuevo
+# heredaba el nombre de uno borrado en la sesión (R36-04). De sesión, como pide el encargo.
+_NOMBRES_ENTREGADOS: dict[str, set[str]] = {}
+
+
 def _nombre_unico(doc: Any, base: str) -> str:
+    """Nombre libre en ``doc``: no existe vivo ni fue entregado antes en esta sesión."""
     base = _sanitizar_nombre(base)
-    if doc.getObject(base) is None:
-        return base
+    entregados = _NOMBRES_ENTREGADOS.setdefault(doc.Uid, set())
+    candidato = base
     i = 1
-    while doc.getObject(f"{base}_{i:03d}") is not None:
+    while doc.getObject(candidato) is not None or candidato in entregados:
+        candidato = f"{base}_{i:03d}"
         i += 1
-    return f"{base}_{i:03d}"
+    entregados.add(candidato)
+    return candidato
 
 
 def crear_modulo_interactivo(
@@ -62,26 +95,26 @@ def crear_modulo_interactivo(
     *,
     abrir_panel: Callable[..., None] | None = None,
     colocar: Callable[..., None] | None = None,
+    adjuntar_vista: Callable[[Any], Any] | None = None,
 ) -> Any:
     """Crea un módulo VDO, abre su panel y, al aceptarlo, lo coloca con clic.
 
+    adjuntar_vista(obj): adjunta el ViewProvider de VDO al objeto recién creado. Sin esto el
+    Part::FeaturePython no tiene modo de visualización y su nodo no entra en la escena.
     abrir_panel(spec, obj, on_accept, on_cancel): muestra el panel de configuración.
     colocar(obj, on_done, on_cancel): inicia la colocación con el mouse.
     Si no se pasan (FreeCADCmd, pruebas), el módulo se confirma en el origen.
     """
     spec = get_spec(module_key)
 
-    doc = vdo_guard()
-    if doc is None:
-        import FreeCAD as App
-        App.Console.PrintError(
-            "[VDO] No hay documento activo para crear el módulo.\n")
-        return None
-
+    doc = asegurar_documento()
     cfg = _config_creacion(spec, doc, config, module_key)
     tx_propia = _abrir_transaccion(doc, spec, module_key)
 
     try:
+        # Dentro de la transacción del módulo (R21-03): si el usuario cancela, abortar deshace
+        # también las hojas Params y Params_Melamina, y no quedan en su documento.
+        vdo_guard(doc)
         obj = spec["factory_fn"](doc, cfg)
     except ParametroInvalido:
         # Medida rechazada antes de crear nada: no debe quedar la transacción abierta.
@@ -92,6 +125,10 @@ def crear_modulo_interactivo(
         raise RuntimeError("La factory no devolvió un objeto")
 
     nombre_obj = obj.Name  # capturado antes: abortar la transacción elimina el objeto
+
+    if adjuntar_vista is not None:
+        # Antes de ocultar, abrir el panel o colocar: sin la vista de VDO el nodo no se representa.
+        adjuntar_vista(obj)
 
     def cancelar() -> None:
         if tx_propia:
@@ -143,12 +180,25 @@ def _colocar_interactivo(obj: Any, spec: dict[str, Any], abrir_panel: Callable[.
 
     estado = {"aceptado": False}
 
+    def terminar_colocacion() -> None:
+        # La colocación ya escribió la pose (escribir_pose, LocalPlacement): solo se confirma.
+        confirmar()
+
+    def sin_colocar() -> None:
+        # Salir de la colocación sin clic (Esc o Cerrar) solo abandona el modo
+        # colocación. El panel ya se aceptó, así que el módulo se conserva en su
+        # posición actual; descartarlo es cosa del panel (on_cancel de abajo).
+        _cad_mostrar_vista(obj)
+        terminar_colocacion()
+
     def on_accept() -> None:
         # Un panel puede disparar Aceptar dos veces: solo la primera cuenta.
         if estado["aceptado"]:
             return
         estado["aceptado"] = True
-        colocar(obj, on_done=confirmar, on_cancel=cancelar)
+        # El panel ya escribió el objeto: el inspector lo muestra con los valores aceptados.
+        _publicar_objeto_trabajo(obj)
+        colocar(obj, on_done=terminar_colocacion, on_cancel=sin_colocar)
 
     def on_cancel() -> None:
         if estado["aceptado"]:
@@ -162,6 +212,10 @@ def _colocar_interactivo(obj: Any, spec: dict[str, Any], abrir_panel: Callable[.
         # Error de la interfaz: se deshace lo creado y se propaga (no se oculta).
         cancelar()
         raise
+    # El panel queda abierto sobre el objeto nuevo (no está seleccionado): el inspector lo
+    # muestra. Si el panel ya se resolvió dentro de abrir_panel, su propia publicación basta.
+    if not estado["aceptado"]:
+        _publicar_objeto_trabajo(obj)
 
 
 def crear_hoja(doc, dto: HojaDTO) -> HojaResultado:

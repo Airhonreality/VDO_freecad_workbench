@@ -30,7 +30,11 @@ def _clase_panel(referencia: str):
 
 
 def abrir_panel(spec, obj, on_accept, on_cancel):
-    """Muestra el TaskPanel del módulo. Cierra antes el panel activo."""
+    """Muestra el TaskPanel del módulo. Cierra antes el panel activo.
+
+    No publica el objeto de trabajo: lo hace el flujo de creación (creacion.py), para
+    todos los paneles por igual.
+    """
     import FreeCADGui as Gui
 
     clase = _clase_panel(spec["panel_ref"])

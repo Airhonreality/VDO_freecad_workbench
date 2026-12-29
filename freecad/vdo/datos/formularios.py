@@ -14,8 +14,12 @@ from freecad.vdo.core.facade_contract import (
     MONTAJE_SEMIPARCHE,
 )
 from freecad.vdo.core.finish import CANTOS_VALIDOS
+from freecad.vdo.core.manifest import etiquetas_materiales
+from freecad.vdo.core.puerta_marco import RELLENOS
 from freecad.vdo.core.module_props import ANCLAJE_LABELS, ANCLAJES
+from freecad.vdo.core.panel_core import RANGO_NUMERO_SURCOS
 from freecad.vdo.core.simbolos import SIMBOLO_MENOS
+from freecad.vdo.core.zocalo_core import RANGO_MEDIDA_POSITIVA
 
 ITEMS_ANCLAJE = [(ANCLAJE_LABELS.get(a, a), a) for a in ANCLAJES]
 
@@ -56,15 +60,15 @@ PROPIEDAD_ZOCALO = {
 ZOCALO_GRUPOS = (
     ("Dimensiones del mueble", (
         {"tipo": "double_spin", "clave": "ancho", "etiqueta": "Ancho (mm):",
-         "valor_defecto": 600.0, "rango": (1, 4000), "decimales": 1,
+         "valor_defecto": 600.0, "rango": RANGO_MEDIDA_POSITIVA, "decimales": 1,
          "sufijo": " mm",
          "tooltip": "Ancho total del mueble; define el largo de la tira frontal."},
         {"tipo": "double_spin", "clave": "fondo", "etiqueta": "Fondo (mm):",
-         "valor_defecto": 580.0, "rango": (1, 2000), "decimales": 1,
+         "valor_defecto": 580.0, "rango": RANGO_MEDIDA_POSITIVA, "decimales": 1,
          "sufijo": " mm",
          "tooltip": "Fondo total del mueble; limita el largo de los laterales."},
         {"tipo": "double_spin", "clave": "alto", "etiqueta": "Alto zócalo (mm):",
-         "valor_defecto": 120.0, "rango": (1, 400), "decimales": 1,
+         "valor_defecto": 120.0, "rango": RANGO_MEDIDA_POSITIVA, "decimales": 1,
          "sufijo": " mm",
          "tooltip": "Altura física del zócalo (por ejemplo 100 o 120 mm)."},
         {"tipo": "spin", "clave": "espesor", "etiqueta": "Espesor tablero (mm):",
@@ -114,9 +118,9 @@ PANEL_GRUPOS_ANTES = (
         {"tipo": "texto", "clave": "etiqueta", "etiqueta": "Etiqueta:",
          "tooltip": "Nombre visible de la pieza en el árbol y en la lista de corte."},
         {"tipo": "combo", "clave": "orientacion", "etiqueta": "Orientación:",
-         "items": [(o, None) for o in ORIENTACIONES_VALIDAS],
-         "tooltip": "Horizontal: el largo corre a lo ancho del mueble. "
-                    "Vertical: el largo corre en altura."},
+         "items": [(o.capitalize(), o) for o in ORIENTACIONES_VALIDAS],
+         "tooltip": "Horizontal: tablero tendido; el largo corre a lo ancho y el espesor "
+                    "es vertical. Vertical: tablero de frente; el largo es la altura."},
         {"tipo": "texto", "clave": "material", "etiqueta": "Material:",
          "tooltip": "Referencia de material del manifiesto, por ejemplo "
                     "melamina_standar."},
@@ -134,6 +138,22 @@ PANEL_GRUPOS_ANTES = (
                     "la profundidad del mueble."},
         {"tipo": "expresion", "clave": "espesor", "etiqueta": "Espesor (mm):",
          "tooltip": "Espesor del tablero. El reengrose usa este valor por defecto."},
+    )),
+    ("Fresado de surcos", (
+        {"tipo": "spin", "clave": "surcos", "etiqueta": "Surcos (nº):",
+         "valor_defecto": 0, "rango": RANGO_NUMERO_SURCOS,
+         "tooltip": "Surcos verticales a todo el alto, repartidos a lo ancho del panel. "
+                    "0 = sin fresado."},
+        {"tipo": "double_spin", "clave": "surco_ancho", "etiqueta": "Ancho del surco (mm):",
+         "valor_defecto": RANGO_MEDIDA_POSITIVA[0], "rango": RANGO_MEDIDA_POSITIVA,
+         "decimales": 1, "sufijo": " mm",
+         "tooltip": "Ancho de cada surco. Con N surcos debe ser menor que el ancho del "
+                    "panel dividido entre (N + 1)."},
+        {"tipo": "double_spin", "clave": "surco_profundidad",
+         "etiqueta": "Profundidad del surco (mm):",
+         "valor_defecto": RANGO_MEDIDA_POSITIVA[0], "rango": RANGO_MEDIDA_POSITIVA,
+         "decimales": 1, "sufijo": " mm",
+         "tooltip": "Profundidad de cada surco desde la cara +Z. Debe ser menor que el espesor."},
     )),
     ("Cantos", tuple(
         {"tipo": "combo", "clave": f"canto_{d.lower()}", "etiqueta": f"{d}:",
@@ -167,9 +187,13 @@ PUERTA_BLOQUES = (
          "items": [(f, None) for f in FAMILIAS],
          "tooltip": "Batiente Vertical, Basculante Horizontal o Corrediza."},
     )),
-    ("montaje", "Montaje (batiente)", (
+    # Ronda 35 (D-44): el montaje lo usan el batiente y el basculante; el sentido, solo el
+    # batiente. Por eso van en bloques separados.
+    ("montaje", "Montaje", (
         {"tipo": "combo", "clave": "montaje", "etiqueta": "Tipo de montaje:",
          "items": [(m, None) for m in ("Parche", "Semiparche", "Embebida")]},
+    )),
+    ("sentido", "Sentido de apertura", (
         {"tipo": "combo", "clave": "sentido", "etiqueta": "Sentido de apertura:",
          "items": [(s, None) for s in SENTIDOS_BATIENTE]},
     )),
@@ -180,6 +204,23 @@ PUERTA_BLOQUES = (
          "valor_defecto": 100.0, "rango": (100, 2600), "decimales": 1, "sufijo": " mm"},
         {"tipo": "spin", "clave": "espesor", "etiqueta": "Espesor (mm):",
          "valor_defecto": 18, "rango": (10, 50), "sufijo": " mm"},
+    )),
+    ("marco", "Marco común (mm)", (
+        {"tipo": "vdo_double_spin", "clave": "marco", "etiqueta": "Ancho de marco:",
+         "valor_defecto": 0.0, "rango": (0, 1000), "decimales": 1, "sufijo": " mm",
+         "tooltip": "0 = sin marco. Un único marco para todas las hojas de la puerta."},
+        {"tipo": "combo", "clave": "material_marco", "etiqueta": "Material del marco:",
+         "items": etiquetas_materiales()},
+        {"tipo": "combo", "clave": "relleno", "etiqueta": "Relleno:",
+         "items": [(r, None) for r in RELLENOS],
+         "tooltip": "Panel o vidrio. No cambia la geometría ni la posición de la puerta."},
+    )),
+    ("baldas", "Baldas interiores", (
+        {"tipo": "texto", "clave": "posiciones_baldas", "etiqueta": "Posiciones (mm):",
+         "tooltip": "Altura de cada balda, en mm, desde la cara interior inferior del vano, "
+                    "separadas por ';' (p. ej. 300; 600). Vacío = sin baldas."},
+        {"tipo": "vdo_double_spin", "clave": "espesor_balda", "etiqueta": "Espesor de balda:",
+         "valor_defecto": 18.0, "rango": (1, 100), "decimales": 1, "sufijo": " mm"},
     )),
     ("apertura", "Sistema de apertura / fachada", (
         {"tipo": "combo", "clave": "apertura", "etiqueta": "Tipo:",
@@ -423,7 +464,13 @@ PANEL_SUBDIVISION = (
     ("Partes:", {"tipo": "spin", "clave": "n_partes",
                  "valor_defecto": 2, "rango": (2, 8)}),
     ("Modo:", {"tipo": "combo", "clave": "modo",
-               "items": [("Equitativo (1/N)", None), ("Medida fija", None)]}),
+               "items": [("Equitativo (1/N)", None), ("Medida fija", None),
+                         ("Posiciones (mm desde abajo)", None)]}),
+    ("Posiciones (mm, separadas por ;):",
+     {"tipo": "texto", "clave": "posiciones", "valor_defecto": "",
+                     "tooltip": ("Altura de cada balda en mm, medida desde la cara inferior del "
+                                 "vano hasta la cara inferior de la balda, separadas por ';'. "
+                                 "Solo se usa con Modo = Posiciones (repisas, eje Y).")}),
 )
 
 BOTON_APLICAR_SUBDIVISION = {"tipo": "boton", "clave": "aplicar_sub",

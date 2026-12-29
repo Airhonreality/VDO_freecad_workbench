@@ -8,6 +8,7 @@
 import json
 from typing import Any
 
+from freecad.vdo.cad.cascada_borrado import insertos_propios
 from freecad.vdo.core import finish as VDO_FINISH
 from freecad.vdo.core import frames as VDO_FR
 from freecad.vdo.core.coco_core import _expandir_reengrose
@@ -127,6 +128,16 @@ def exportar_paneles(
     fp.VDO_Paneles_JSON = json.dumps(paneles_data, ensure_ascii=False)
 
 
+def tocar_insertos(fp: Any) -> None:
+    """Marca los insertos del COCO para que deriven su Placement (D-10).
+
+    La llama CocoFeature.onChanged al cambiar el Placement del COCO. Cada inserto recalcula
+    Placement = COCO.Placement x LocalPlacement en su execute. No escribe ninguna posición.
+    """
+    for hijo in insertos_propios(fp):
+        hijo.touch()
+
+
 def ensamblar_forma(fp: Any, boxes: Any) -> None:
     """Une las formas de boxes en un compound y lo asigna a fp.Shape."""
     solidos: list[Any] = []  # formas FreeCAD sin tipo
@@ -140,14 +151,3 @@ def ensamblar_forma(fp: Any, boxes: Any) -> None:
         elif forma.Volume > 1e-9:
             solidos.append(forma)
     fp.Shape = _get_part().makeCompound(solidos)
-
-
-def propagar_placement(fp: Any) -> None:
-    """Mueve los insertos (hijos) rígidamente con el Placement del COCO."""
-    # Cuando el COCO se mueve o rota (su Placement cambia),
-    # todos sus hijos se mueven rígidamente con él.
-    hijos = list(fp.Hijos or [])
-    for hijo in hijos:
-        if hijo is not None and hasattr(hijo, "LocalPlacement"):
-            hijo.Placement = fp.Placement.multiply(
-                hijo.LocalPlacement)

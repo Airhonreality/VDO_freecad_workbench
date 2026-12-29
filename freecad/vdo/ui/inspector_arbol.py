@@ -111,7 +111,8 @@ class ArbolInspectorMixin:
 
         elif tipo == "vano":
             cell = data.get("cell")
-            self.pagina_vano.cargar_vano_cell(cell, fondo=_float_seguro(getattr(self._obj_actual, "FondoModulo", 550.0)))
+            self.pagina_vano.cargar_vano_cell(cell, fondo=_float_seguro(getattr(self._obj_actual, "FondoModulo", 550.0)),
+                                              espesor=self._espesor_coco_actual())
             self._ir_a_nivel(PAGE_VANO, getattr(VDOSelectionBridge, "TARGET_VANO", "VANO"))
             if self.preview is not None:
                 self.preview.set_selected(data.get("label", ""))
@@ -125,12 +126,18 @@ class ArbolInspectorMixin:
     # ------------------------------------------------------------------
     # Clics del Visor 2D (CocoPreview2D) -> Árbol y Páginas
     # ------------------------------------------------------------------
+    def _espesor_coco_actual(self):
+        """Espesor del COCO cargado (el de sus baldas), o None si no hay COCO (D-47b)."""
+        espesor = getattr(self._obj_actual, "Espesor", None)
+        return None if espesor is None else float(espesor)
+
     def _on_preview_cell_clicked(self, label):
         self._seleccionar_item_en_arbol("label", label)
         if self._resolved_layout is not None:
             for cell in self._resolved_layout.walk_cells():
                 if getattr(cell, "label", "") == label:
-                    self.pagina_vano.cargar_vano_cell(cell, fondo=_float_seguro(getattr(self._obj_actual, "FondoModulo", 550.0)))
+                    self.pagina_vano.cargar_vano_cell(cell, fondo=_float_seguro(getattr(self._obj_actual, "FondoModulo", 550.0)),
+                                                      espesor=self._espesor_coco_actual())
                     break
         self._ir_a_nivel(PAGE_VANO, getattr(VDOSelectionBridge, "TARGET_VANO", "VANO"))
 
@@ -182,6 +189,7 @@ class ArbolInspectorMixin:
             if page == PAGE_CHASIS and target_type == VDOSelectionBridge.TARGET_COCO:
                 self.cargar_coco(obj)
             elif page == PAGE_PIEZA and target_type == VDOSelectionBridge.TARGET_PANEL:
+                self._cargar_cabecera_panel(obj)
                 self.pagina_pieza.cargar_panel(obj)
             elif page == PAGE_CIERRE:
                 self.pagina_cierre.cargar_cierre(obj, target_type)

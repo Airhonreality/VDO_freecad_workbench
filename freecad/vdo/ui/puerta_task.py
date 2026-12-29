@@ -7,7 +7,12 @@
 import FreeCAD as App
 
 from freecad.vdo.cad.documento import recalcular_activo
-from freecad.vdo.cad.propiedades import add_common_props, asignar_propiedades
+from freecad.vdo.cad.propiedades import (
+    add_common_props,
+    asignar_placement_local,
+    asignar_propiedades,
+)
+from freecad.vdo.cad.puerta import props_marco_baldas
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
 from freecad.vdo.core import hardware_hub as H
 from freecad.vdo.core.aperturas import (
@@ -24,13 +29,21 @@ from freecad.vdo.core.aperturas import (
     necesita_expulsor_magnetico,
 )
 from freecad.vdo.core.facade_contract import cantos_por_sistema_apertura
+from freecad.vdo.core.layout_modelo import LayoutError
 from freecad.vdo.core.puerta_despiece import (
     ajuste_altura_apertura,
     bisagras_para_puerta,
     calcular_corrediza,
     descripcion_piston,
 )
+from freecad.vdo.core.puerta_marco import (
+    dimensiones_referencia,
+    posiciones_baldas,
+    validar_espesor_balda,
+    validar_marco,
+)
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
+from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.puerta_task_constantes import (
     SENTIDOS_BASCULANTE,
     SENTIDOS_BATIENTE,
@@ -49,7 +62,7 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
     def __init__(self, obj=None, on_accept=None, on_cancel=None,
                  auto_transaction=True):
         self._init_panel_vdo(obj, on_accept, on_cancel, auto_transaction,
-                             "Editar puerta VDO", (add_common_props,))
+                             "Editar puerta VDO", (add_common_props, props_marco_baldas))
         self._actualizar_visibilidad()
 
     # -----------------------------------------------------------------
@@ -75,14 +88,27 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
         self.spin_ancho.setValue(float(obj.Ancho))
         self.spin_alto.setValue(float(obj.Alto))
         self.spin_espesor.setValue(int(obj.Espesor))
-        self.spin_pos_x.setValue(float(obj.PosX))
-        self.spin_pos_y.setValue(float(obj.PosY))
-        self.spin_pos_z.setValue(float(obj.PosZ))
+        # La posición se muestra desde LocalPlacement (única fuente), no desde una copia.
+        base = obj.LocalPlacement.Base
+        self.spin_pos_x.setValue(float(base.x))
+        self.spin_pos_y.setValue(float(base.y))
+        self.spin_pos_z.setValue(float(base.z))
+        self._posicion_cargada = (self.spin_pos_x.value(), self.spin_pos_y.value(),
+                                  self.spin_pos_z.value())
         anclaje = getattr(obj, "VDO_Anclaje", "inferior_izquierda_frente")
         for i in range(self.combo_anclaje.count()):
             if self.combo_anclaje.itemData(i) == anclaje:
                 self.combo_anclaje.setCurrentIndex(i)
                 break
+        self.spin_marco.setValue(float(obj.AnchoMarco))
+        idx = self.combo_material_marco.findData(str(obj.MaterialMarco))
+        if idx >= 0:
+            self.combo_material_marco.setCurrentIndex(idx)
+        idx = self.combo_relleno.findText(str(obj.Relleno))
+        if idx >= 0:
+            self.combo_relleno.setCurrentIndex(idx)
+        self.edit_posiciones.setText(str(obj.PosicionesBaldas))
+        self.spin_espesor_balda.setValue(float(obj.EspesorBalda))
 
     def _poblar_skus(self, familia):
         """Puebla el dropdown de SKUs desde la familia de Capa H."""
@@ -103,7 +129,9 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
         es_basculante = sistema == "Basculante Horizontal"
         es_corrediza = sistema == "Corrediza"
 
-        self.grp_montaje.setVisible(es_batiente)
+        # Ronda 35 (D-44): el montaje es del batiente y del basculante; el sentido, solo del batiente.
+        self.grp_montaje.setVisible(es_batiente or es_basculante)
+        self.grp_sentido.setVisible(es_batiente)
         self.grp_herraje.setVisible(es_batiente or es_corrediza)
         self.grp_piston.setVisible(es_basculante)
 
@@ -217,14 +245,33 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
             self._vdo_aceptado = True
             self._vdo_call_accept()
             return True
+        except LayoutError as e:
+            # Marco o baldas no válidos: no se ha escrito nada, se avisa y el panel sigue abierto.
+            self._vdo_cerrar("abort")
+            restaurar_propiedades(self.obj, foto)
+            avisar_medida_invalida(self.form, str(e))
+            return False
         except Exception as e:
             self._vdo_cerrar("abort")
             restaurar_propiedades(self.obj, foto)
             App.Console.PrintError(f"[VDO Puerta] Error aceptando: {e}\n")
             return False
 
+    def _validar_marco_y_baldas(self):
+        """Marco y baldas (D-37, D-23), contra la referencia del vano (D-39).
+
+        Lanza LayoutError si no son válidos. Se llama antes de escribir nada en el documento.
+        """
+        ancho_r, alto_r = dimensiones_referencia(
+            self.combo_sistema.currentText(), self.spin_ancho.value(), self.spin_alto.value(),
+            self.combo_sentido.currentText(), self.combo_sku.currentText())
+        marco = validar_marco(self.spin_marco.value(), ancho_r, alto_r)
+        posiciones_baldas(self.edit_posiciones.text(), alto_r, marco,
+                          validar_espesor_balda(self.spin_espesor_balda.value()))
+
     def _escribir_puerta(self):
         self._form_builder.interpretar_texto()
+        self._validar_marco_y_baldas()
         label = self.combo_apertura.currentText()
         valores = {
             "TipoSistema": self.combo_sistema.currentText(),
@@ -235,14 +282,17 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
             "Ancho": self.spin_ancho.value(),
             "Alto": self.spin_alto.value(),
             "Espesor": self.spin_espesor.value(),
-            "PosX": self.spin_pos_x.value(),
-            "PosY": self.spin_pos_y.value(),
-            "PosZ": self.spin_pos_z.value(),
+            "AnchoMarco": self.spin_marco.value(),
+            "MaterialMarco": self.combo_material_marco.currentData(),
+            "PosicionesBaldas": self.edit_posiciones.text().strip(),
+            "EspesorBalda": self.spin_espesor_balda.value(),
+            "Relleno": self.combo_relleno.currentText(),
         }
         anclaje = self.combo_anclaje.currentData()
         if anclaje:
             valores["VDO_Anclaje"] = anclaje
         asignar_propiedades(self.obj, valores)
+        self._escribir_posicion()
 
         # Fuerza de pistón (solo lectura)
         if self.obj.TipoSistema == "Basculante Horizontal":
@@ -253,3 +303,14 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
 
         recalcular_activo()
 
+    def _escribir_posicion(self):
+        """Escribe la posición en LocalPlacement, la única fuente de la posición del inserto.
+
+        Solo se escriben los ejes que el usuario cambió desde la carga. Un formulario abierto
+        con valores viejos (la colocación ha movido la puerta después) no la vuelve a mover.
+        """
+        pose = self.obj.LocalPlacement
+        actual = (pose.Base.x, pose.Base.y, pose.Base.z)
+        nuevo = (self.spin_pos_x.value(), self.spin_pos_y.value(), self.spin_pos_z.value())
+        ejes = [n if n != c else a for a, n, c in zip(actual, nuevo, self._posicion_cargada)]
+        asignar_placement_local(self.obj, App.Placement(App.Vector(*ejes), pose.Rotation))
