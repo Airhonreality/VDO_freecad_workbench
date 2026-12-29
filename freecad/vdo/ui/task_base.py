@@ -161,14 +161,23 @@ class VDOTransactionMixin:
             cerrar_dialogo()
 
     def _on_cancel(self):
-        self.reject()
-        cerrar_dialogo()
+        if self.reject():
+            cerrar_dialogo()
 
     # -----------------------------------------------------------------
     # API estándar de Task Panel (compartida por todos los paneles)
     # -----------------------------------------------------------------
     def reject(self):
-        """Rechaza cambios: aborta transacción, avisa al flujo y cierra."""
+        """Rechaza cambios: aborta transacción, avisa al flujo y cierra.
+
+        Esc llega aquí aunque el usuario solo quiera cerrar un desplegable abierto (R21-01):
+        con un popup de Qt abierto se cierra el popup y no se cancela nada. Devuelve False
+        en ese caso para que el panel siga abierto.
+        """
+        popup = QtWidgets.QApplication.activePopupWidget()
+        if popup is not None:
+            popup.close()
+            return False
         if getattr(self, "_vdo_aceptado", False):
             return True
         self._vdo_cerrar("abort")
