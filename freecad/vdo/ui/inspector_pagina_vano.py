@@ -217,11 +217,13 @@ class PaginaVano(_PaginaBase):
         self.sigHabitanteCambiado.emit("subdividir", cfg)
 
     def _aplicar_cajon(self):
+        self._seleccionar_dock("cajon")  # D-46: el tipo lo fija el panel, no el botón marcado
         cfg = self.get_habitante_config()
         self.lbl_subdiv.setText(f"Cajón ({cfg['n_cajones']}x)")
         self.sigHabitanteCambiado.emit("cajon", cfg)
 
     def _aplicar_puerta(self):
+        self._seleccionar_dock("puerta")  # D-46: igual que el cajón
         cfg = self.get_habitante_config()
         self.lbl_subdiv.setText(f"Puerta ({cfg['sistema']})")
         self.sigHabitanteCambiado.emit("puerta", cfg)

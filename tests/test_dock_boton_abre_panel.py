@@ -148,6 +148,30 @@ class DockBotonAbrePanelTests(unittest.TestCase):
         self.assertEqual(self._tipo_en(celda), "cajon")
         self.assertEqual(self._contenido()[celda]["n_cajones"], pagina.spin_cajones.value())
 
+    def test_insertar_cajon_no_depende_del_boton_marcado(self):
+        # Independencia (D-46): Insertar Cajón emite "cajon" aunque otro botón del dock esté
+        # marcado. Es el mismo contrato que Aplicar Subdivisión (D-45).
+        celda = self._coco_y_vano(1500.0)
+        self._pulsar_dock("cajon")
+        self.insp.pagina_vano.btn_dock["cajon"].setChecked(False)
+        self.insp.pagina_vano.btn_dock["vacio"].setChecked(True)
+
+        self._boton_con_texto("Insertar Cajón").click()
+        self._qapp.processEvents()
+
+        self.assertEqual(self._tipo_en(celda), "cajon")
+
+    def test_insertar_puerta_no_depende_del_boton_marcado(self):
+        celda = self._coco_y_vano(1500.0)
+        self._pulsar_dock("puerta")
+        self.insp.pagina_vano.btn_dock["puerta"].setChecked(False)
+        self.insp.pagina_vano.btn_dock["vacio"].setChecked(True)
+
+        self._boton_con_texto("Insertar Puerta").click()
+        self._qapp.processEvents()
+
+        self.assertEqual(self._tipo_en(celda), "puerta")
+
     def test_restaurar_vacio_borra_solo_el_vano_mostrado(self):
         # Hallazgo de la ronda 37: "Restaurar Vacío" no llevaba la celda y actuaba sobre la raíz.
         self._coco_y_vano(1800.0)
