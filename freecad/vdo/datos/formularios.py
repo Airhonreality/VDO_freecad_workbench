@@ -14,7 +14,7 @@ from freecad.vdo.core.facade_contract import (
     MONTAJE_SEMIPARCHE,
 )
 from freecad.vdo.core.finish import CANTOS_VALIDOS
-from freecad.vdo.core.manifest import listar_materiales
+from freecad.vdo.core.manifest import etiquetas_materiales
 from freecad.vdo.core.puerta_marco import RELLENOS
 from freecad.vdo.core.module_props import ANCLAJE_LABELS, ANCLAJES
 from freecad.vdo.core.panel_core import RANGO_NUMERO_SURCOS
@@ -206,7 +206,7 @@ PUERTA_BLOQUES = (
          "valor_defecto": 0.0, "rango": (0, 1000), "decimales": 1, "sufijo": " mm",
          "tooltip": "0 = sin marco. Un único marco para todas las hojas de la puerta."},
         {"tipo": "combo", "clave": "material_marco", "etiqueta": "Material del marco:",
-         "items": [(m, None) for m in listar_materiales()]},
+         "items": etiquetas_materiales()},
         {"tipo": "combo", "clave": "relleno", "etiqueta": "Relleno:",
          "items": [(r, None) for r in RELLENOS],
          "tooltip": "Panel o vidrio. No cambia la geometría ni la posición de la puerta."},

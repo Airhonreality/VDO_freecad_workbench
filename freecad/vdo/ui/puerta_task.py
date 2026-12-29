@@ -101,7 +101,7 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
                 self.combo_anclaje.setCurrentIndex(i)
                 break
         self.spin_marco.setValue(float(obj.AnchoMarco))
-        idx = self.combo_material_marco.findText(str(obj.MaterialMarco))
+        idx = self.combo_material_marco.findData(str(obj.MaterialMarco))
         if idx >= 0:
             self.combo_material_marco.setCurrentIndex(idx)
         idx = self.combo_relleno.findText(str(obj.Relleno))
@@ -281,7 +281,7 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
             "Alto": self.spin_alto.value(),
             "Espesor": self.spin_espesor.value(),
             "AnchoMarco": self.spin_marco.value(),
-            "MaterialMarco": self.combo_material_marco.currentText(),
+            "MaterialMarco": self.combo_material_marco.currentData(),
             "PosicionesBaldas": self.edit_posiciones.text().strip(),
             "EspesorBalda": self.spin_espesor_balda.value(),
             "Relleno": self.combo_relleno.currentText(),

@@ -41,7 +41,9 @@ class PuertaMarcoFormularioTests(unittest.TestCase):
     def test_los_campos_nuevos_existen_con_sus_valores_por_defecto(self):
         panel = self._panel(self._puerta(450.0, 590.0))
         self.assertEqual(panel.spin_marco.value(), 0.0)
-        self.assertEqual(panel.combo_material_marco.currentText(), "melamina_standar")
+        # Ronda 34 (R33-02): el combo muestra la etiqueta y guarda la clave como dato.
+        self.assertEqual(panel.combo_material_marco.currentData(), "melamina_standar")
+        self.assertEqual(panel.combo_material_marco.currentText(), "Melamina Estándar")
         self.assertEqual(panel.edit_posiciones.text(), "")
         self.assertEqual(panel.spin_espesor_balda.value(), 18.0)
         self.assertEqual(panel.combo_relleno.currentText(), "Panel")
@@ -56,7 +58,7 @@ class PuertaMarcoFormularioTests(unittest.TestCase):
         self.doc.recompute()
         panel = self._panel(obj)
         self.assertEqual(panel.spin_marco.value(), 40.0)
-        self.assertEqual(panel.combo_material_marco.currentText(), "mdf")
+        self.assertEqual(panel.combo_material_marco.currentData(), "mdf")
         self.assertEqual(panel.edit_posiciones.text(), "300; 600")
         self.assertEqual(panel.combo_relleno.currentText(), "Vidrio")
 
@@ -64,7 +66,9 @@ class PuertaMarcoFormularioTests(unittest.TestCase):
         obj = self._puerta(450.0, 590.0)
         panel = self._panel(obj)
         panel.spin_marco.setValue(40.0)
-        panel.combo_material_marco.setCurrentText("roble_rh")
+        # El usuario elige por la etiqueta; el panel guarda la clave (dato del combo).
+        panel.combo_material_marco.setCurrentIndex(
+            panel.combo_material_marco.findData("roble_rh"))
         panel.edit_posiciones.setText("300")
         panel.spin_espesor_balda.setValue(18.0)
         panel.combo_relleno.setCurrentText("Vidrio")

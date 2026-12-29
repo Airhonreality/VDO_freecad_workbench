@@ -37,6 +37,16 @@ def listar_materiales() -> list[str]:
     return list(_obtener_json().get("materiales", {}).keys())
 
 
+def etiquetas_materiales() -> list[tuple[str, str]]:
+    """Pares (etiqueta, clave) de los materiales, en el orden del archivo (R33-02, ronda 34).
+
+    La etiqueta es el nombre del catálogo: es la única fuente de los rótulos de material en la
+    interfaz. La clave es el valor que se guarda.
+    """
+    materiales = _obtener_json().get("materiales", {})
+    return [(str(datos.get("nombre") or clave), clave) for clave, datos in materiales.items()]
+
+
 def get_hardware(hardware_id: str) -> Any:
     """Obtiene especificación de herraje."""
     return _obtener_json().get("herrajes", {}).get(hardware_id)
