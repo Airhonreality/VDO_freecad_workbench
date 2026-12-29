@@ -8,7 +8,7 @@ import json
 from typing import Any
 
 from freecad.vdo.cad.cascada_borrado import asociar_inserto
-from freecad.vdo.cad.colocacion import derivar_placement
+from freecad.vdo.cad.colocacion import derivar_placement, marcar_placement_derivado
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.core.aperturas import (
     APERTURA_45_GRADOS,
@@ -285,8 +285,13 @@ class PuertaFeature:
                         "Módulo COCO padre")
         obj.addProperty("App::PropertyPlacement", "LocalPlacement", "VDO",
                         "Pose relativa al vano del COCO").LocalPlacement = _get_app().Placement()
+        marcar_placement_derivado(obj)
 
         obj.Proxy = self
+
+    def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
+        """Vuelve a marcar Placement como solo lectura en archivos anteriores (D-10)."""
+        marcar_placement_derivado(fp)
 
     def execute(self, fp: Any) -> None:
         """Reconstruir la geometría de la puerta."""

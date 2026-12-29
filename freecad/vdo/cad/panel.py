@@ -7,7 +7,7 @@
 from typing import Any
 
 from freecad.vdo.cad.cascada_borrado import asociar_inserto
-from freecad.vdo.cad.colocacion import derivar_placement, escribir_pose
+from freecad.vdo.cad.colocacion import derivar_placement, escribir_pose, marcar_placement_derivado
 from freecad.vdo.cad.geometria import forma_ref
 from freecad.vdo.cad.propiedades import add_common_props, rotacion_z
 from freecad.vdo.core import defaults as VDO_D
@@ -160,8 +160,13 @@ class PanelFeature:
         obj.addProperty(
             "App::PropertyPlacement", "LocalPlacement", "VDO",
             "Pose relativa al COCO").LocalPlacement = _get_app().Placement()
+        marcar_placement_derivado(obj)
 
         obj.Proxy = self
+
+    def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
+        """Vuelve a marcar Placement como solo lectura en archivos anteriores (D-10)."""
+        marcar_placement_derivado(fp)
 
     def execute(self, fp: Any) -> None:
         derivar_placement(fp)

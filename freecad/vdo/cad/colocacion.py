@@ -116,6 +116,16 @@ def derivar_placement(fp: Any) -> None:
     fp.Placement = base_de_pose(fp).multiply(fp.LocalPlacement)
 
 
+def marcar_placement_derivado(fp: Any) -> None:
+    """Marca el Placement de un inserto como solo lectura en el editor de propiedades (D-10).
+
+    El execute lo reescribe con derivar_placement: un valor escrito a mano se revertiría en
+    silencio. La posición se edita por LocalPlacement. El modo se guarda con el documento; el
+    onDocumentRestored del inserto lo vuelve a fijar en archivos anteriores.
+    """
+    fp.setEditorMode("Placement", 1)  # 1 = solo lectura
+
+
 def aplicar_rotacion(obj: Any, grados: float) -> None:
     """Aplica rotación Z alrededor del anclaje, manteniéndolo fijo.
 

@@ -20,7 +20,7 @@ from typing import Any
 
 from freecad.vdo.cad.cajon_geometria import _solidos_cajon
 from freecad.vdo.cad.cascada_borrado import asociar_inserto
-from freecad.vdo.cad.colocacion import derivar_placement
+from freecad.vdo.cad.colocacion import derivar_placement, marcar_placement_derivado
 from freecad.vdo.cad.propiedades import add_common_props
 from freecad.vdo.core import defaults as VDO_D
 from freecad.vdo.core import module_props as VDO_MOD
@@ -160,8 +160,13 @@ class CajonFeature:
         # Vano de la cuadrícula (como en la puerta). Vacío si lo creó el comando.
         obj.addProperty("App::PropertyString", "VDO_Vano_ID", "Vinculación",
                         "Identificador del vano vinculado (ej. '(x1,y1)')").VDO_Vano_ID = ""
+        marcar_placement_derivado(obj)
 
         obj.Proxy = self
+
+    def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
+        """Vuelve a marcar Placement como solo lectura en archivos anteriores (D-10)."""
+        marcar_placement_derivado(fp)
 
     # -----------------------------------------------------------------
     def _config(self, fp: Any) -> dict[str, Any]:
