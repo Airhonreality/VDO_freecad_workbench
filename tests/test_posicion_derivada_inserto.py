@@ -69,8 +69,10 @@ class PosicionDerivadaInsertoTests(unittest.TestCase):
                         f"{obj.Name}: Placement {obj.Placement} != COCO x LocalPlacement {esperado}")
 
     def test_puerta_suelta_colocada_deja_la_pose_en_local_placement(self):
-        for x in (800.0, 1200.0):
-            puerta = self._puerta(f"Puerta_Suelta_{int(x)}")
+        # Ronda 29 (D-34): una puerta colocada dentro de un COCO ya se asocia a él. Esta prueba
+        # mide una puerta suelta, así que las posiciones quedan fuera de los volúmenes de ambos COCO.
+        for x in (-1500.0, -3000.0):
+            puerta = self._puerta(f"Puerta_Suelta_{int(abs(x))}")
             self._colocar(puerta, (x, 0.0, 0.0))
             self.assertAlmostEqual(puerta.LocalPlacement.Base.x, puerta.Placement.Base.x, 6,
                                    f"pedido {x}: LocalPlacement y Placement difieren")

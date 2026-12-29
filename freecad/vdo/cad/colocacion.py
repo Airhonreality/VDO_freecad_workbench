@@ -178,15 +178,24 @@ def _mismo_padre(a: Any, b: Any) -> bool:
     return getattr(a, "Name", None) == getattr(b, "Name", None)
 
 
-def _asignar_pertenencia(obj: Any, mundo: Any) -> None:
-    """Asocia un cajón al COCO cuyo volumen contiene su caja en la pose ``mundo`` (R23-03).
+def _admite_pertenencia(obj: Any) -> bool:
+    """Inserto que puede colgar de un COCO: tiene ParentCOCO y LocalPlacement (D-34).
 
-    El centro de la caja del cajón, en mundo, decide el COCO. Si ninguno lo contiene, el cajón
-    conserva su pertenencia actual (no se desasocia al salir). Solo cajones: una puerta suelta
-    colocada dentro de un COCO sigue suelta (test_posicion_derivada_inserto). Debe llamarse antes de
-    escribir la pose: LocalPlacement se expresa respecto al COCO asociado.
+    Es una capacidad, no una clase: puerta, cajón, panel y división la tienen. Un COCO o un zócalo
+    no la tienen, así que nunca se asocian.
     """
-    if not _es_cajon(obj):
+    return hasattr(obj, "ParentCOCO") and hasattr(obj, "LocalPlacement")
+
+
+def _asignar_pertenencia(obj: Any, mundo: Any) -> None:
+    """Asocia un inserto al COCO cuyo volumen contiene su caja en la pose ``mundo`` (R23-03, D-34).
+
+    El centro de la caja del inserto, en mundo, decide el COCO. Es la misma regla para todos los
+    insertos. Si ninguno lo contiene, el inserto conserva su pertenencia actual (D-29: no se
+    desasocia al salir). Debe llamarse antes de escribir la pose: LocalPlacement se expresa
+    respecto al COCO asociado.
+    """
+    if not _admite_pertenencia(obj):
         return
     caja = _forma_local(obj).BoundBox
     if not caja.isValid():
