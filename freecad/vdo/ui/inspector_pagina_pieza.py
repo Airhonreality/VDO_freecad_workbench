@@ -6,6 +6,7 @@ import logging
 import FreeCAD as App
 
 from freecad.vdo.cad.documento import recalcular
+from freecad.vdo.cad.panel import leer_fresado
 from freecad.vdo.cad.propiedades import anadir_propiedad_texto, asignar_propiedades
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
@@ -50,6 +51,9 @@ class PaginaPieza(_PaginaBase):
         self.lbl_canto_sur = QtWidgets.QLabel("—")
         self.lbl_canto_este = QtWidgets.QLabel("—")
         self.lbl_canto_oeste = QtWidgets.QLabel("—")
+        self.lbl_surcos = QtWidgets.QLabel("—")
+        self.lbl_surco_ancho = QtWidgets.QLabel("—")
+        self.lbl_surco_profundidad = QtWidgets.QLabel("—")
 
         def _fila(r, clave, lbl_widget, label_txt):
             k = QtWidgets.QLabel(label_txt)
@@ -66,6 +70,9 @@ class PaginaPieza(_PaginaBase):
         _fila(1, "CantoSur", self.lbl_canto_sur, "Canto S:")
         _fila(2, "CantoEste", self.lbl_canto_este, "Canto E:")
         _fila(2, "CantoOeste", self.lbl_canto_oeste, "Canto O:")
+        _fila(3, "Surcos", self.lbl_surcos, "Surcos (nº):")
+        _fila(4, "SurcoAncho", self.lbl_surco_ancho, "Ancho surco (mm):")
+        _fila(5, "SurcoProfundidad", self.lbl_surco_profundidad, "Prof. surco (mm):")
 
         self.contenedor_datos.addWidget(self.header)
 
@@ -94,6 +101,12 @@ class PaginaPieza(_PaginaBase):
         self.lbl_canto_sur.setText(canto_sur)
         self.lbl_canto_este.setText(canto_este)
         self.lbl_canto_oeste.setText(canto_oeste)
+
+        surcos, ancho_surco, profundidad = leer_fresado(obj)
+        self.lbl_surcos.setText(str(surcos))
+        sin_fresado = surcos == 0
+        self.lbl_surco_ancho.setText("—" if sin_fresado else f"{ancho_surco:.1f}")
+        self.lbl_surco_profundidad.setText("—" if sin_fresado else f"{profundidad:.1f}")
 
         if self.box_controller is not None:
             raw_cfg = getattr(obj, "VDO_Reengrose_JSON", None)

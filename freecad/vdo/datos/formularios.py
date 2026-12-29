@@ -15,6 +15,7 @@ from freecad.vdo.core.facade_contract import (
 )
 from freecad.vdo.core.finish import CANTOS_VALIDOS
 from freecad.vdo.core.module_props import ANCLAJE_LABELS, ANCLAJES
+from freecad.vdo.core.panel_core import RANGO_NUMERO_SURCOS
 from freecad.vdo.core.simbolos import SIMBOLO_MENOS
 from freecad.vdo.core.zocalo_core import RANGO_MEDIDA_POSITIVA
 
@@ -135,6 +136,22 @@ PANEL_GRUPOS_ANTES = (
                     "la profundidad del mueble."},
         {"tipo": "expresion", "clave": "espesor", "etiqueta": "Espesor (mm):",
          "tooltip": "Espesor del tablero. El reengrose usa este valor por defecto."},
+    )),
+    ("Fresado de surcos", (
+        {"tipo": "spin", "clave": "surcos", "etiqueta": "Surcos (nº):",
+         "valor_defecto": 0, "rango": RANGO_NUMERO_SURCOS,
+         "tooltip": "Surcos verticales a todo el alto, repartidos a lo ancho del panel. "
+                    "0 = sin fresado."},
+        {"tipo": "double_spin", "clave": "surco_ancho", "etiqueta": "Ancho del surco (mm):",
+         "valor_defecto": RANGO_MEDIDA_POSITIVA[0], "rango": RANGO_MEDIDA_POSITIVA,
+         "decimales": 1, "sufijo": " mm",
+         "tooltip": "Ancho de cada surco. Con N surcos debe ser menor que el ancho del "
+                    "panel dividido entre (N + 1)."},
+        {"tipo": "double_spin", "clave": "surco_profundidad",
+         "etiqueta": "Profundidad del surco (mm):",
+         "valor_defecto": RANGO_MEDIDA_POSITIVA[0], "rango": RANGO_MEDIDA_POSITIVA,
+         "decimales": 1, "sufijo": " mm",
+         "tooltip": "Profundidad de cada surco desde la cara +Z. Debe ser menor que el espesor."},
     )),
     ("Cantos", tuple(
         {"tipo": "combo", "clave": f"canto_{d.lower()}", "etiqueta": f"{d}:",
