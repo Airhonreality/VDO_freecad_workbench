@@ -228,7 +228,7 @@ class PaginaVano(_PaginaBase):
 
     def _aplicar_vacio(self):
         self.lbl_subdiv.setText("Libre")
-        self.sigHabitanteCambiado.emit("vacio", {"tipo": "vacio"})
+        self.sigHabitanteCambiado.emit("vacio", {"tipo": "vacio", "celda": self._celda_actual})
 
     def get_habitante_config(self):
         act = "vacio"

@@ -60,21 +60,36 @@ class DockBotonAbrePanelTests(unittest.TestCase):
         self._qapp.processEvents()
         return self._clic_en_vano_hoja()
 
-    def _clic_en_vano_hoja(self):
-        """Clic en el vano sin subdividir de la rama "Vanos y Cavidades". Devuelve su etiqueta."""
+    def _clic_en_vano_hoja(self, indice=0):
+        """Clic en el vano hoja número `indice` de "Vanos y Cavidades". Devuelve su etiqueta."""
         from freecad.vdo.qt_compat import QtCore
 
         raiz = self.insp.master_tree.topLevelItem(0)
         rama = next(raiz.child(i) for i in range(raiz.childCount())
                     if "Vanos" in raiz.child(i).text(0))
+        hojas = []
         for i in range(rama.childCount()):
             item = rama.child(i)
             datos = item.data(0, QtCore.Qt.UserRole)
             if datos and datos.get("tipo") == "vano" and not datos["cell"].children:
-                self.insp.master_tree.itemClicked.emit(item, 0)
-                self._qapp.processEvents()
-                return datos["label"]
-        self.fail("no hay vano hoja en el árbol")
+                hojas.append(item)
+        if indice >= len(hojas):
+            self.fail(f"el árbol tiene {len(hojas)} vanos hoja, no hay el {indice}")
+        item = hojas[indice]
+        self.insp.master_tree.itemClicked.emit(item, 0)
+        self._qapp.processEvents()
+        return item.data(0, QtCore.Qt.UserRole)["label"]
+
+    def _dividir_en_dos_desde_el_panel(self):
+        """Subdiv, modo Equitativo, N = 2 y Aplicar Subdivisión (el recorrido de D-45)."""
+        pagina = self.insp.pagina_vano
+        self._pulsar_dock("subdividir")
+        pagina.combo_eje.setCurrentIndex(0)
+        pagina.spin_n_partes.setValue(2)
+        pagina.combo_dist.setCurrentIndex(next(i for i in range(pagina.combo_dist.count())
+                                               if "Equitativo" in pagina.combo_dist.itemText(i)))
+        self._boton_con_texto("Aplicar Subdivisión").click()
+        self._qapp.processEvents()
 
     def _contenido(self):
         return json.loads(getattr(self.coco, "VDO_Contenido_JSON", "") or "{}")
@@ -132,6 +147,30 @@ class DockBotonAbrePanelTests(unittest.TestCase):
 
         self.assertEqual(self._tipo_en(celda), "cajon")
         self.assertEqual(self._contenido()[celda]["n_cajones"], pagina.spin_cajones.value())
+
+    def test_restaurar_vacio_borra_solo_el_vano_mostrado(self):
+        # Hallazgo de la ronda 37: "Restaurar Vacío" no llevaba la celda y actuaba sobre la raíz.
+        self._coco_y_vano(1800.0)
+        self._dividir_en_dos_desde_el_panel()
+        celda_a = self._clic_en_vano_hoja(indice=0)
+        celda_b = self._clic_en_vano_hoja(indice=1)
+        self.assertNotEqual(celda_a, celda_b)
+
+        self._clic_en_vano_hoja(indice=0)
+        self._pulsar_dock("cajon")
+        self._boton_con_texto("Insertar Cajón").click()
+        self._clic_en_vano_hoja(indice=1)
+        self._pulsar_dock("cajon")
+        self._boton_con_texto("Insertar Cajón").click()
+        self.assertEqual(self._tipo_en(celda_a), "cajon")  # control: los dos vanos tienen cajón
+        self.assertEqual(self._tipo_en(celda_b), "cajon")
+
+        self._pulsar_dock("vacio")
+        self._boton_con_texto("Restaurar Vacío").click()
+        self._qapp.processEvents()
+
+        self.assertEqual(self._tipo_en(celda_a), "cajon")  # el otro vano no se toca
+        self.assertIsNone(self._tipo_en(celda_b))
 
 
 if __name__ == "__main__":
