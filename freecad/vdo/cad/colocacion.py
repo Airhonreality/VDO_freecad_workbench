@@ -16,6 +16,7 @@ import FreeCAD as App
 from freecad.vdo.cad.propiedades import rotacion_z
 from freecad.vdo.core.dto import ColocarModuloDTO, ColocarModuloResultado
 from freecad.vdo.core.module_props import ANCLAJE_DEFAULT
+from freecad.vdo.core.view_base import _es_cajon, _es_puerta
 
 
 def leer_rotacion(obj: Any) -> float:
@@ -165,7 +166,8 @@ def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
 # con la identidad del módulo que se colocó. Es la referencia del modo relativo de la colocación:
 # el mismo papel que `last` en Draft. Vive aquí, no en la herramienta, para que cualquier entrada
 # relativa (ΔX, ΔY, ΔZ) use una única fuente. La referencia es el último módulo que todavía existe
-# (R16-01): si se borra, pasa al anterior vigente; si no queda ninguno, vuelve al origen.
+# (R16-01): si se borra, pasa al anterior vigente; si no queda ninguno, vuelve al origen. Los
+# insertos no entran en la lista (R19-01).
 _PUNTOS_COLOCADOS: dict[str, list[tuple[str, int, Any]]] = {}
 
 
@@ -181,8 +183,18 @@ def punto_de_referencia(doc: Any) -> Any | None:
     return None
 
 
+def es_inserto(obj: Any) -> bool:
+    """Puerta, cajón o división colgada de un COCO. Sus posiciones no son referencia (D-14)."""
+    return _es_puerta(obj) or _es_cajon(obj) or getattr(obj, "ParentCOCO", None) is not None
+
+
 def registrar_punto_colocado(obj: Any, punto: Any) -> None:
-    """Añade ``punto`` como último colocado de su documento, ligado al módulo ``obj``."""
+    """Añade ``punto`` como último colocado de su documento, ligado al módulo ``obj``.
+
+    Un inserto no se registra (R19-01): la referencia de Relativo es el último módulo vigente.
+    """
+    if es_inserto(obj):
+        return
     _PUNTOS_COLOCADOS.setdefault(obj.Document.Uid, []).append(
         (obj.Name, obj.ID, App.Vector(punto)))
 

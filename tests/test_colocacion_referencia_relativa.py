@@ -14,6 +14,7 @@ import unittest
 
 import FreeCAD as App
 
+from freecad.vdo.core.aperturas import APERTURA_TIRADOR
 from freecad.vdo.creacion import crear_modulo_interactivo
 from freecad.vdo.ui import placement
 from tests.soporte.requisitos import requiere_freecad
@@ -46,7 +47,7 @@ class _GuiFalsa:
         return None
 
 
-def _colocar_en_fila(nombres, delta):
+def _colocar_en_fila(nombres, delta, clave="panel_estandar", config=None):
     """Crea y coloca cada módulo con el Snapper relativo; devuelve (snapper, objetos)."""
     snapper = _SnapperRelativo(delta)
     gui_anterior = placement.Gui
@@ -54,7 +55,7 @@ def _colocar_en_fila(nombres, delta):
     objetos = []
     try:
         for nombre in nombres:
-            obj = crear_modulo_interactivo("panel_estandar", {"nombre": nombre})
+            obj = crear_modulo_interactivo(clave, {"nombre": nombre, **(config or {})})
             placement.iniciar_colocacion(
                 obj, on_done=lambda: None, on_cancel=lambda: None)
             objetos.append(obj)
@@ -191,6 +192,46 @@ class ColocacionRelativaTests(unittest.TestCase):
         App.setActiveDocument(otro.Name)
         snapper, _objetos = _colocar_en_fila(["Panel_Doc_B1"], 450.0)
         self.assertIsNone(snapper.last_recibidos[0])
+
+
+@requiere_freecad
+class ReferenciaSoloModulosTests(unittest.TestCase):
+    """R19-01 (D-14, ronda 19): los insertos no son referencia de Relativo.
+
+    Escenario de la captura: COCO A en el origen, dos puertas en A (la segunda a ΔX = su ancho) y
+    un COCO B a ΔX = ancho de A. La referencia debe ser A (origen), no la última puerta. Antes
+    B quedaba en ancho_A + ancho_puerta (1605 con 1070 y 535).
+    """
+
+    def setUp(self):
+        self.doc = App.newDocument("TestReferenciaSoloModulos")
+        App.setActiveDocument(self.doc.Name)
+
+    def tearDown(self):
+        App.closeDocument(self.doc.Name)
+
+    def _cadena_con_puertas(self, prefijo, ancho_coco, ancho_puerta):
+        config_puerta = {"ancho": ancho_puerta, "sistema_apertura": APERTURA_TIRADOR,
+                         "tipo_montaje": "Embebida"}
+        _snap_a, (a,) = _colocar_en_fila([prefijo + "A"], 0.0,
+                                         "coco_4c", {"ancho": ancho_coco})
+        _colocar_en_fila([prefijo + "P1"], 0.0, "puerta", config_puerta)
+        _colocar_en_fila([prefijo + "P2"], ancho_puerta, "puerta", config_puerta)
+        self.doc.recompute()
+        snap_b, (b,) = _colocar_en_fila([prefijo + "B"], ancho_coco,
+                                        "coco_4c", {"ancho": ancho_coco})
+        self.doc.recompute()
+        return snap_b, a, b
+
+    def test_relativo_tras_puertas_parte_del_coco_1070(self):
+        snap_b, _a, b = self._cadena_con_puertas("Coco1070_", 1070.0, 535.0)
+        self.assertAlmostEqual(snap_b.last_recibidos[0].x, 0.0, places=6)
+        self.assertAlmostEqual(b.Shape.BoundBox.XMin, 1070.0, places=6)
+
+    def test_relativo_tras_puertas_parte_del_coco_800(self):
+        snap_b, _a, b = self._cadena_con_puertas("Coco800_", 800.0, 400.0)
+        self.assertAlmostEqual(snap_b.last_recibidos[0].x, 0.0, places=6)
+        self.assertAlmostEqual(b.Shape.BoundBox.XMin, 800.0, places=6)
 
 
 if __name__ == "__main__":
