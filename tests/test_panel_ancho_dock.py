@@ -175,3 +175,15 @@ class PanelEstandarAnchoDockTests(unittest.TestCase):
                     minimo, disponible,
                     f"Panel Estándar a {ancho} px: el contenido pide {minimo} px y hay {disponible}. "
                     f"{MOTIVO_PANEL}")
+
+    def test_tab_no_desplaza_el_area_del_panel_estandar(self):
+        from freecad.vdo.qt_compat import QtCore, QtWidgets
+
+        for indice, ancho in enumerate(ANCHOS_DOCK):
+            with self.subTest(ancho=ancho):
+                panel, area = self._panel_en_area(ancho, 10 + indice)
+                primer_campo = panel.form.findChildren(QtWidgets.QLineEdit)[0]
+                valores = _recorrer_tab(self._qtest, QtCore, QtWidgets, self._qapp,
+                                        primer_campo, area)
+                self.assertEqual(set(valores), {valores[0]},
+                                 f"Panel Estándar a {ancho} px: Tab movió el área: {valores}")

@@ -77,16 +77,64 @@ class _RuedaSinFoco(QtCore.QObject):
         return True
 
 
+_TECLAS_DE_FOCO = (QtCore.Qt.Key_Tab, QtCore.Qt.Key_Backtab)
+
+
+def _area_de_desplazamiento(widget):
+    """Primer QScrollArea que contiene `widget`, o None."""
+    actual = widget.parentWidget()
+    while actual is not None:
+        if isinstance(actual, QtWidgets.QScrollArea):
+            return actual
+        actual = actual.parentWidget()
+    return None
+
+
+class _FocoSinDesplazamiento(QtCore.QObject):
+    """Tab y Shift+Tab no desplazan el área de un formulario VDO (B35-05, D-53).
+
+    Con el contenido más ancho que el área, Qt lleva el área horizontal al campo que recibe el
+    foco (ensureWidgetVisible). Esta regla recuerda el desplazamiento horizontal al pulsar Tab y
+    lo restaura después del evento. La barra de desplazamiento sigue funcionando: el usuario decide
+    cuándo moverse. Un único filtro de aplicación para todos los formularios VDO.
+    """
+
+    def eventFilter(self, destino, evento):
+        if evento.type() != QtCore.QEvent.KeyPress or evento.key() not in _TECLAS_DE_FOCO:
+            return False
+        foco = QtWidgets.QApplication.focusWidget()
+        if foco is None or not _dentro_de_formulario_vdo(foco):
+            return False
+        area = _area_de_desplazamiento(foco)
+        if area is None:
+            return False
+        barra = area.horizontalScrollBar()
+        valor = barra.value()
+        QtCore.QTimer.singleShot(0, lambda: _restaurar_desplazamiento(barra, valor))
+        return False
+
+
+def _restaurar_desplazamiento(barra, valor):
+    try:
+        barra.setValue(valor)
+    except RuntimeError:  # el área se destruyó antes de restaurar
+        pass
+
+
 _REGLA_RUEDA = None
+_REGLA_FOCO = None
 
 
 def marcar_formulario_vdo(formulario):
-    """Marca `formulario` como formulario VDO y activa (una vez) la regla de rueda (R21-02)."""
-    global _REGLA_RUEDA
+    """Marca `formulario` como formulario VDO y activa (una vez) las reglas de rueda (R21-02) y foco (B35-05)."""
+    global _REGLA_RUEDA, _REGLA_FOCO
     formulario.setProperty(_PROPIEDAD_FORMULARIO_VDO, True)
     if _REGLA_RUEDA is None:
         _REGLA_RUEDA = _RuedaSinFoco()
         QtWidgets.QApplication.instance().installEventFilter(_REGLA_RUEDA)
+    if _REGLA_FOCO is None:
+        _REGLA_FOCO = _FocoSinDesplazamiento()
+        QtWidgets.QApplication.instance().installEventFilter(_REGLA_FOCO)
 
 
 # Máximo de un widget sin límite de ancho (QWIDGETSIZE_MAX de Qt; PySide no lo exporta).
