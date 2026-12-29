@@ -14,6 +14,8 @@ from freecad.vdo.core.facade_contract import (
     MONTAJE_SEMIPARCHE,
 )
 from freecad.vdo.core.finish import CANTOS_VALIDOS
+from freecad.vdo.core.manifest import listar_materiales
+from freecad.vdo.core.puerta_marco import RELLENOS
 from freecad.vdo.core.module_props import ANCLAJE_LABELS, ANCLAJES
 from freecad.vdo.core.panel_core import RANGO_NUMERO_SURCOS
 from freecad.vdo.core.simbolos import SIMBOLO_MENOS
@@ -198,6 +200,23 @@ PUERTA_BLOQUES = (
          "valor_defecto": 100.0, "rango": (100, 2600), "decimales": 1, "sufijo": " mm"},
         {"tipo": "spin", "clave": "espesor", "etiqueta": "Espesor (mm):",
          "valor_defecto": 18, "rango": (10, 50), "sufijo": " mm"},
+    )),
+    ("marco", "Marco común (mm)", (
+        {"tipo": "vdo_double_spin", "clave": "marco", "etiqueta": "Ancho de marco:",
+         "valor_defecto": 0.0, "rango": (0, 1000), "decimales": 1, "sufijo": " mm",
+         "tooltip": "0 = sin marco. Un único marco para todas las hojas de la puerta."},
+        {"tipo": "combo", "clave": "material_marco", "etiqueta": "Material del marco:",
+         "items": [(m, None) for m in listar_materiales()]},
+        {"tipo": "combo", "clave": "relleno", "etiqueta": "Relleno:",
+         "items": [(r, None) for r in RELLENOS],
+         "tooltip": "Panel o vidrio. No cambia la geometría ni la posición de la puerta."},
+    )),
+    ("baldas", "Baldas interiores", (
+        {"tipo": "texto", "clave": "posiciones_baldas", "etiqueta": "Posiciones (mm):",
+         "tooltip": "Altura de cada balda, en mm, desde la cara inferior de la puerta, "
+                    "separadas por ';' (p. ej. 300; 600). Vacío = sin baldas."},
+        {"tipo": "vdo_double_spin", "clave": "espesor_balda", "etiqueta": "Espesor de balda:",
+         "valor_defecto": 18.0, "rango": (1, 100), "decimales": 1, "sufijo": " mm"},
     )),
     ("apertura", "Sistema de apertura / fachada", (
         {"tipo": "combo", "clave": "apertura", "etiqueta": "Tipo:",

@@ -12,6 +12,7 @@ from freecad.vdo.cad.propiedades import (
     asignar_placement_local,
     asignar_propiedades,
 )
+from freecad.vdo.cad.puerta import props_marco_baldas
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
 from freecad.vdo.core import hardware_hub as H
 from freecad.vdo.core.aperturas import (
@@ -28,13 +29,21 @@ from freecad.vdo.core.aperturas import (
     necesita_expulsor_magnetico,
 )
 from freecad.vdo.core.facade_contract import cantos_por_sistema_apertura
+from freecad.vdo.core.layout_modelo import LayoutError
 from freecad.vdo.core.puerta_despiece import (
     ajuste_altura_apertura,
     bisagras_para_puerta,
     calcular_corrediza,
     descripcion_piston,
 )
+from freecad.vdo.core.puerta_marco import (
+    dimensiones_cuerpo,
+    posiciones_baldas,
+    validar_espesor_balda,
+    validar_marco,
+)
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
+from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.puerta_task_constantes import (
     SENTIDOS_BASCULANTE,
     SENTIDOS_BATIENTE,
@@ -53,7 +62,7 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
     def __init__(self, obj=None, on_accept=None, on_cancel=None,
                  auto_transaction=True):
         self._init_panel_vdo(obj, on_accept, on_cancel, auto_transaction,
-                             "Editar puerta VDO", (add_common_props,))
+                             "Editar puerta VDO", (add_common_props, props_marco_baldas))
         self._actualizar_visibilidad()
 
     # -----------------------------------------------------------------
@@ -91,6 +100,15 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
             if self.combo_anclaje.itemData(i) == anclaje:
                 self.combo_anclaje.setCurrentIndex(i)
                 break
+        self.spin_marco.setValue(float(obj.AnchoMarco))
+        idx = self.combo_material_marco.findText(str(obj.MaterialMarco))
+        if idx >= 0:
+            self.combo_material_marco.setCurrentIndex(idx)
+        idx = self.combo_relleno.findText(str(obj.Relleno))
+        if idx >= 0:
+            self.combo_relleno.setCurrentIndex(idx)
+        self.edit_posiciones.setText(str(obj.PosicionesBaldas))
+        self.spin_espesor_balda.setValue(float(obj.EspesorBalda))
 
     def _poblar_skus(self, familia):
         """Puebla el dropdown de SKUs desde la familia de Capa H."""
@@ -225,14 +243,36 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
             self._vdo_aceptado = True
             self._vdo_call_accept()
             return True
+        except LayoutError as e:
+            # Marco o baldas no válidos: no se ha escrito nada, se avisa y el panel sigue abierto.
+            self._vdo_cerrar("abort")
+            restaurar_propiedades(self.obj, foto)
+            avisar_medida_invalida(self.form, str(e))
+            return False
         except Exception as e:
             self._vdo_cerrar("abort")
             restaurar_propiedades(self.obj, foto)
             App.Console.PrintError(f"[VDO Puerta] Error aceptando: {e}\n")
             return False
 
+    def _validar_marco_y_baldas(self):
+        """Marco y baldas (D-37, D-23), contra el cuerpo que construirá la geometría.
+
+        Lanza LayoutError si no son válidos. Se llama antes de escribir nada en el documento.
+        """
+        label = self.combo_apertura.currentText()
+        apertura = SISTEMA_POR_ETIQUETA.get(label, label)
+        ancho_c, alto_c = dimensiones_cuerpo(
+            self.combo_sistema.currentText(), self.spin_ancho.value(), self.spin_alto.value(),
+            self.combo_montaje.currentText(), self.combo_sentido.currentText(), apertura,
+            self.combo_sku.currentText())
+        marco = validar_marco(self.spin_marco.value(), ancho_c, alto_c)
+        posiciones_baldas(self.edit_posiciones.text(), alto_c, marco,
+                          validar_espesor_balda(self.spin_espesor_balda.value()))
+
     def _escribir_puerta(self):
         self._form_builder.interpretar_texto()
+        self._validar_marco_y_baldas()
         label = self.combo_apertura.currentText()
         valores = {
             "TipoSistema": self.combo_sistema.currentText(),
@@ -243,6 +283,11 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
             "Ancho": self.spin_ancho.value(),
             "Alto": self.spin_alto.value(),
             "Espesor": self.spin_espesor.value(),
+            "AnchoMarco": self.spin_marco.value(),
+            "MaterialMarco": self.combo_material_marco.currentText(),
+            "PosicionesBaldas": self.edit_posiciones.text().strip(),
+            "EspesorBalda": self.spin_espesor_balda.value(),
+            "Relleno": self.combo_relleno.currentText(),
         }
         anclaje = self.combo_anclaje.currentData()
         if anclaje:

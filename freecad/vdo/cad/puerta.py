@@ -157,7 +157,7 @@ def _marco_y_baldas(fp: Any, sistema: str, W: float, H: float, montaje: str, sen
     return marco, posiciones, espesor
 
 
-def _props_marco_baldas(obj: Any) -> None:
+def props_marco_baldas(obj: Any) -> None:
     """Propiedades de marco, baldas y relleno (D-37). Idempotente: documentos anteriores."""
     materiales = listar_materiales()
     if not hasattr(obj, "AnchoMarco"):
@@ -400,7 +400,7 @@ class PuertaFeature:
         # VDO comunes
         add_common_props(obj)
         _props_vdo_puerta(obj)
-        _props_marco_baldas(obj)
+        props_marco_baldas(obj)
 
         # Vínculo padre-hijo (kinematics de Placement)
         obj.addProperty("App::PropertyLink", "ParentCOCO", "VDO",
@@ -422,7 +422,7 @@ class PuertaFeature:
         # Documentos guardados antes de QA-D14 no tienen las propiedades VDO_*.
         _props_vdo_puerta(fp)
         # Documentos guardados antes de la ronda 33 no tienen marco ni baldas.
-        _props_marco_baldas(fp)
+        props_marco_baldas(fp)
         fp.VDO_Paneles_JSON = "[]"
         fp.VDO_Material_Ref = MELAMINA_ESTANDAR
 

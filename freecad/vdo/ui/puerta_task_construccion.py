@@ -67,6 +67,11 @@ class PuertaTaskConstruccionMixin:
         self.spin_pos_y = fb.widget("pos_y")
         self.spin_pos_z = fb.widget("pos_z")
         self.combo_anclaje = fb.widget("anclaje")
+        self.spin_marco = fb.widget("marco")
+        self.combo_material_marco = fb.widget("material_marco")
+        self.combo_relleno = fb.widget("relleno")
+        self.edit_posiciones = fb.widget("posiciones_baldas")
+        self.spin_espesor_balda = fb.widget("espesor_balda")
 
     def _conectar_senales(self):
         # Señales de cambio
