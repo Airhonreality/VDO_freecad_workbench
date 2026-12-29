@@ -120,7 +120,7 @@ No se mantiene a mano. Para regenerar la lista: `find freecad/vdo -name '*.py' -
 | Comprobación | Comando | Resultado esperado |
 |---|---|---|
 | Nivel 1 (sin FreeCAD) | `python3 -I tools/run_tests.py` | `RESUMEN ... fallos=0` |
-| Nivel 2 (FreeCAD headless) | `freecadcmd tools/run_tests.py` | Código 0 limpio |
+| Nivel 2 (FreeCAD headless) | `freecadcmd tools/run_tests.py` | Sin SIGSEGV; código 0 solo si no hay fallos (ver `docs/desarrollo/PLAN.md`) |
 | Ciclos | `python3 -I tools/auditoria/ciclos.py` | `ARISTAS core->cad: 0` |
 | Métricas de la fase | `python3 -I tools/auditoria/minimalismo.py resumen` | Cifras por capa |
 | Instalación limpia | `tools/build_zip.py` (salida en `dist/`) | ZIP sin `tools/erp_sync/` |
