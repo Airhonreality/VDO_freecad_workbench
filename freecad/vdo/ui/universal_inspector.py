@@ -18,7 +18,7 @@ import logging
 
 import FreeCAD as App
 
-from freecad.vdo.core.view_base import _es_coco
+from freecad.vdo.core.view_base import _es_coco, _es_panel
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.inspector_acciones import AccionesInspectorMixin, _objeto_vivo
@@ -59,11 +59,12 @@ _DIMENSIONES_COCO = ("Ancho", "Alto", "FondoModulo", "Espesor")
 
 
 class _VigiaDimensiones:
-    """Observador de documento de FreeCAD: avisa de cambios de medida y de borrados.
+    """Observador de documento de FreeCAD: avisa de cambios de propiedad y de borrados.
 
-    Sin el aviso de medida el inspector guardaba una copia de las medidas tomada al
+    Sin el aviso de propiedad el inspector guardaba una copia de las medidas tomada al
     seleccionar el COCO, y no se enteraba de los cambios de otro escritor (BUG-03). Sin el aviso
-    de borrado seguía mostrando un objeto que ya no existe (R15-05).
+    de borrado seguía mostrando un objeto que ya no existe (R15-05). El aviso llega para cualquier
+    propiedad; el inspector decide si afecta a lo que muestra (R28-03).
     """
 
     def __init__(self, al_cambiar, al_borrar=None):
@@ -82,8 +83,7 @@ class _VigiaDimensiones:
             self._registrado = False
 
     def slotChangedObject(self, obj, prop):
-        if prop in _DIMENSIONES_COCO:
-            self._al_cambiar(obj)
+        self._al_cambiar(obj, prop)
 
     def slotDeletedObject(self, obj):
         if self._al_borrar is not None:
@@ -420,14 +420,26 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         self.pagina_chasis.vaciar()
         self._ir_a_nivel(PAGE_CHASIS, VDOSelectionBridge.TARGET_UNKNOWN)
 
-    def _on_dimension_cambiada(self, obj):
+    def _on_dimension_cambiada(self, obj, prop=None):
+        """Cambio de propiedad de un objeto (una sola regla de refresco, R28-03).
+
+        Un PANEL recarga su cabecera ante cualquier propiedad: sus medidas y su orientación son de
+        solo lectura en la cabecera. Un COCO recarga sus medidas y su vista ante una dimensión de
+        `_DIMENSIONES_COCO`. `prop` None es una llamada directa sin propiedad concreta.
+        """
         actual = self._obj_actual
         if actual is None or not _objeto_vivo(actual) or not _objeto_vivo(obj):
             return
         if obj.Name != actual.Name or obj.Document.Name != actual.Document.Name:
             return
-        # Las medidas de cabecera y vista son las del COCO. Un PANEL no las tiene (D-05).
+        if _es_panel(actual):
+            self._cargar_cabecera_panel(actual)
+            self.pagina_pieza.cargar_panel(actual)
+            return
+        # Las medidas de cabecera y vista son las del COCO (D-05).
         if not _es_coco(actual):
+            return
+        if prop is not None and prop not in _DIMENSIONES_COCO:
             return
         self._restaurar_cabecera(actual)
         self._actualizar_vista_completa()
