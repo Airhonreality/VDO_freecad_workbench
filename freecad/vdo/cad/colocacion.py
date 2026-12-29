@@ -13,10 +13,11 @@ from typing import Any
 
 import FreeCAD as App
 
+from freecad.vdo.cad.cascada_borrado import asociar_inserto
 from freecad.vdo.cad.propiedades import rotacion_z
 from freecad.vdo.core.dto import ColocarModuloDTO, ColocarModuloResultado
 from freecad.vdo.core.module_props import ANCLAJE_DEFAULT
-from freecad.vdo.core.view_base import _es_cajon, _es_puerta
+from freecad.vdo.core.view_base import _es_cajon, _es_coco, _es_puerta
 
 
 def leer_rotacion(obj: Any) -> float:
@@ -156,10 +157,52 @@ def preparar_colocacion(obj: Any, anclaje: str | None = None) -> PlanColocacion:
     return PlanColocacion(rot=rot, ancla=ancla)
 
 
+def coco_que_contiene(doc: Any, punto: Any) -> Any | None:
+    """COCO del documento cuyo volumen contiene ``punto`` (mundo), o None.
+
+    Es la única regla de pertenencia por posición (R23-03). Un COCO sin forma válida no contiene nada.
+    """
+    for obj in doc.Objects:
+        if not _es_coco(obj):
+            continue
+        bb = obj.Shape.BoundBox
+        if not bb.isValid():
+            continue
+        if (bb.XMin <= punto.x <= bb.XMax and bb.YMin <= punto.y <= bb.YMax
+                and bb.ZMin <= punto.z <= bb.ZMax):
+            return obj
+    return None
+
+
+def _mismo_padre(a: Any, b: Any) -> bool:
+    return getattr(a, "Name", None) == getattr(b, "Name", None)
+
+
+def _asignar_pertenencia(obj: Any, mundo: Any) -> None:
+    """Asocia un cajón al COCO cuyo volumen contiene su caja en la pose ``mundo`` (R23-03).
+
+    El centro de la caja del cajón, en mundo, decide el COCO. Si ninguno lo contiene, el cajón
+    conserva su pertenencia actual (no se desasocia al salir). Solo cajones: una puerta suelta
+    colocada dentro de un COCO sigue suelta (test_posicion_derivada_inserto). Debe llamarse antes de
+    escribir la pose: LocalPlacement se expresa respecto al COCO asociado.
+    """
+    if not _es_cajon(obj):
+        return
+    caja = _forma_local(obj).BoundBox
+    if not caja.isValid():
+        return
+    coco = coco_que_contiene(obj.Document, mundo.multVec(caja.Center))
+    if coco is None or _mismo_padre(coco, getattr(obj, "ParentCOCO", None)):
+        return
+    asociar_inserto(coco, obj)
+
+
 def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
     """Sitúa el objeto para que su anclaje quede en ``punto`` (mundo)."""
     base = punto - plan.rot.multVec(plan.ancla)
-    escribir_pose(obj, App.Placement(base, plan.rot))
+    mundo = App.Placement(base, plan.rot)
+    _asignar_pertenencia(obj, mundo)
+    escribir_pose(obj, mundo)
 
 
 # Puntos de anclaje colocados, por documento (clave: doc.Uid), en orden de colocación, cada uno

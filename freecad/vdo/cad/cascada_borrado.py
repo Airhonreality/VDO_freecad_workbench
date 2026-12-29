@@ -63,12 +63,15 @@ def insertos_propios(padre: Any) -> list[Any]:  # Any: objeto de FreeCAD
 def asociar_inserto(padre: Any, inserto: Any) -> None:  # Any: objetos de FreeCAD
     """Escribe la pertenencia del inserto: ParentCOCO. Es el único escritor de esa regla.
 
-    Idempotente. ``padre`` no recibe ningún dato: sus hijos se calculan con insertos_propios.
-    Marca el padre como cambiado: el árbol de FreeCAD solo vuelve a preguntarle sus hijos
-    (claimChildren) cuando el padre cambia. Sin esto, un inserto nuevo queda en la raíz del árbol.
+    Idempotente. ``padre`` no recibe ningún dato: sus hijos se calculan con insertos_propios. Marca
+    como cambiados el padre anterior y el nuevo: el árbol de FreeCAD solo vuelve a preguntarle sus
+    hijos (claimChildren) cuando el padre cambia. Sin esto, un inserto nuevo queda en la raíz del árbol.
     """
+    anterior = getattr(inserto, "ParentCOCO", None)
     inserto.ParentCOCO = padre
-    padre.touch()
+    for coco in (anterior, padre):
+        if coco is not None:
+            coco.touch()
 
 
 class _ObservadorCascadaBorrado:
