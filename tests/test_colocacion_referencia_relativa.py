@@ -102,20 +102,62 @@ class ColocacionRelativaTests(unittest.TestCase):
         """X del punto de anclaje en mundo: la caja de la forma ya está en mundo."""
         return obj.Shape.BoundBox.XMin
 
-    def test_tras_borrar_el_ultimo_modulo_la_referencia_vuelve_al_origen(self):
-        # R15-02: A en el origen, B a ΔX 800 de A, se borra B. C a ΔX 800 parte del origen (no de
-        # B, que ya no existe). Antes, la referencia era el punto de B y C quedaba a 1600.
+    def _sonda(self, nombre, delta):
+        """Coloca un módulo de sonda con ΔX ``delta``, lo borra y devuelve (snapper, X de anclaje)."""
+        snap, (s,) = _colocar_en_fila([nombre], delta)
+        x = self._ancla_x(s)
+        self.doc.removeObject(s.Name)
+        self.doc.recompute()
+        return snap, x
+
+    def _cadena_de_borrados(self, prefijo, delta):
+        # R16-01 (decisión del director, ronda 17): la referencia es el último módulo que todavía
+        # existe. A en el origen; B y C a ΔX delta de su anterior. Al borrar el último, la
+        # referencia pasa al anterior vigente; sin ninguno, vuelve al origen.
+        _snap_a, (a,) = _colocar_en_fila([prefijo + "A"], 0.0)
+        _snap_b, (b,) = _colocar_en_fila([prefijo + "B"], delta)
+        _snap_c, (c,) = _colocar_en_fila([prefijo + "C"], delta)
+        self.assertAlmostEqual(self._ancla_x(c), 2 * delta, places=6)
+
+        self.doc.removeObject(c.Name)
+        self.doc.recompute()
+        snap, x = self._sonda(prefijo + "S1", delta)  # referencia B
+        self.assertAlmostEqual(snap.last_recibidos[0].x, delta, places=6)
+        self.assertAlmostEqual(x, 2 * delta, places=6)
+
+        self.doc.removeObject(b.Name)
+        self.doc.recompute()
+        snap, x = self._sonda(prefijo + "S2", delta)  # referencia A, en el origen
+        self.assertAlmostEqual(snap.last_recibidos[0].x, 0.0, places=6)
+        self.assertAlmostEqual(x, delta, places=6)
+
+        self.doc.removeObject(a.Name)
+        self.doc.recompute()
+        snap, x = self._sonda(prefijo + "S3", delta)  # sin módulos vigentes: origen
+        self.assertIsNone(snap.last_recibidos[0])
+        self.assertAlmostEqual(x, delta, places=6)
+
+    def test_cadena_de_borrados_con_delta_800(self):
+        self._cadena_de_borrados("Cad8_", 800.0)
+
+    def test_cadena_de_borrados_con_delta_650(self):
+        self._cadena_de_borrados("Cad6_", 650.0)
+
+    def test_tras_borrar_el_ultimo_modulo_la_referencia_pasa_al_anterior_vigente(self):
+        # R15-02 (corregido en R16-01): A en el origen, B a ΔX 800 de A, se borra B. C a ΔX 800
+        # parte de A, el último módulo que sigue existiendo. Antes, la referencia era B y C
+        # quedaba a 1600.
         _colocar_en_fila(["Panel_Ref_A"], 0.0)
         _snap_b, (b,) = _colocar_en_fila(["Panel_Ref_B"], 800.0)
         self.assertAlmostEqual(self._ancla_x(b), 800.0, places=6)
         self.doc.removeObject(b.Name)
         self.doc.recompute()
         snap_c, (c,) = _colocar_en_fila(["Panel_Ref_C"], 800.0)
-        self.assertIsNone(snap_c.last_recibidos[0])
+        self.assertAlmostEqual(snap_c.last_recibidos[0].x, 0.0, places=6)
         self.assertAlmostEqual(self._ancla_x(c), 800.0, places=6)
 
-    def test_otros_valores_tras_borrar_vuelven_al_origen(self):
-        # Mismo contrato con otros ΔX y otro número de módulos.
+    def test_otros_valores_tras_borrar_la_referencia_sigue_al_vigente(self):
+        # Mismo contrato con otros ΔX y otro número de módulos. D (origen) sigue vigente.
         _colocar_en_fila(["Panel_Ref_D"], 0.0)
         _snap_e, (e,) = _colocar_en_fila(["Panel_Ref_E"], 450.0)
         _snap_f, (f,) = _colocar_en_fila(["Panel_Ref_F"], 450.0)
@@ -124,12 +166,13 @@ class ColocacionRelativaTests(unittest.TestCase):
         self.doc.removeObject(e.Name)
         self.doc.recompute()
         snap_g, (g,) = _colocar_en_fila(["Panel_Ref_G"], 1000.0)
-        self.assertIsNone(snap_g.last_recibidos[0])
+        self.assertAlmostEqual(snap_g.last_recibidos[0].x, 0.0, places=6)
         self.assertAlmostEqual(self._ancla_x(g), 1000.0, places=6)
 
     def test_nombre_reutilizado_no_hereda_la_referencia_del_borrado(self):
         # FreeCAD reutiliza el Name tras borrar. La referencia se liga al objeto (Name e ID),
-        # no solo al nombre: un módulo nuevo con el mismo nombre no es el que se borró.
+        # no solo al nombre: un módulo nuevo con el mismo nombre no es el que se borró. Tras
+        # borrar I, la referencia es H (origen), no I (800).
         _colocar_en_fila(["Panel_Ref_H"], 0.0)
         _snap_i, (i,) = _colocar_en_fila(["Panel_Ref_I"], 800.0)
         nombre_borrado = i.Name
@@ -137,7 +180,7 @@ class ColocacionRelativaTests(unittest.TestCase):
         self.doc.recompute()
         snap_j, (j,) = _colocar_en_fila([nombre_borrado], 800.0)
         self.assertEqual(j.Name, nombre_borrado)
-        self.assertIsNone(snap_j.last_recibidos[0])
+        self.assertAlmostEqual(snap_j.last_recibidos[0].x, 0.0, places=6)
         self.assertAlmostEqual(self._ancla_x(j), 800.0, places=6)
 
     def test_referencia_no_se_mezcla_entre_documentos(self):
