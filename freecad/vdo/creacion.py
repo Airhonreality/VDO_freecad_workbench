@@ -70,14 +70,23 @@ def _sanitizar_nombre(nombre: str) -> str:
     return nombre
 
 
+# Nombres que el generador ya entregó, por documento (clave: doc.Uid). FreeCAD libera el Name de un
+# objeto al borrarlo y lo reutiliza en el siguiente addObject: sin esta memoria, un módulo nuevo
+# heredaba el nombre de uno borrado en la sesión (R36-04). De sesión, como pide el encargo.
+_NOMBRES_ENTREGADOS: dict[str, set[str]] = {}
+
+
 def _nombre_unico(doc: Any, base: str) -> str:
+    """Nombre libre en ``doc``: no existe vivo ni fue entregado antes en esta sesión."""
     base = _sanitizar_nombre(base)
-    if doc.getObject(base) is None:
-        return base
+    entregados = _NOMBRES_ENTREGADOS.setdefault(doc.Uid, set())
+    candidato = base
     i = 1
-    while doc.getObject(f"{base}_{i:03d}") is not None:
+    while doc.getObject(candidato) is not None or candidato in entregados:
+        candidato = f"{base}_{i:03d}"
         i += 1
-    return f"{base}_{i:03d}"
+    entregados.add(candidato)
+    return candidato
 
 
 def crear_modulo_interactivo(

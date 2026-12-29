@@ -180,17 +180,18 @@ class ColocacionRelativaTests(unittest.TestCase):
         self.assertAlmostEqual(snap_g.last_recibidos[0].x, 0.0, places=6)
         self.assertAlmostEqual(self._ancla_x(g), 1000.0, places=6)
 
-    def test_nombre_reutilizado_no_hereda_la_referencia_del_borrado(self):
-        # FreeCAD reutiliza el Name tras borrar. La referencia se liga al objeto (Name e ID),
-        # no solo al nombre: un módulo nuevo con el mismo nombre no es el que se borró. Tras
-        # borrar I, la referencia es H (origen), no I (800).
+    def test_modulo_nuevo_tras_borrar_no_hereda_la_referencia(self):
+        # Premisa cambiada en R36-04 (ronda 39): antes FreeCAD reutilizaba el Name de I tras
+        # borrarlo y la prueba comprobaba que la referencia no se ligaba al nombre. Ahora el
+        # generador no entrega un nombre borrado en la sesión, así que el módulo nuevo tiene otro
+        # nombre. La referencia sigue siendo el origen (H), no I: tras borrar I, el nuevo queda a 800.
         _colocar_en_fila(["Panel_Ref_H"], 0.0)
         _snap_i, (i,) = _colocar_en_fila(["Panel_Ref_I"], 800.0)
         nombre_borrado = i.Name
         self.doc.removeObject(i.Name)
         self.doc.recompute()
         snap_j, (j,) = _colocar_en_fila([nombre_borrado], 800.0)
-        self.assertEqual(j.Name, nombre_borrado)
+        self.assertNotEqual(j.Name, nombre_borrado)
         self.assertAlmostEqual(snap_j.last_recibidos[0].x, 0.0, places=6)
         self.assertAlmostEqual(self._ancla_x(j), 800.0, places=6)
 
