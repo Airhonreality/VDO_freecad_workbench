@@ -36,6 +36,35 @@ except ImportError as exc:
     coin = None
 
 
+def _fijar_modo_relativo(barra):
+    """Deja la colocación en Relativo: la referencia es el último módulo (R16-02)."""
+    barra.isRelative.setChecked(True)
+    barra.isGlobal.setChecked(False)
+
+
+def _vincular_modo_unico(barra):
+    """Hace que Relativo y Global se excluyan mientras dura la colocación (R16-02).
+
+    Las dos casillas de Draft son independientes; con las dos marcadas, Draft muestra "Global ΔX".
+    Devuelve la función que retira la vinculación.
+    """
+    def excluir(otra):
+        def al_marcar(marcada):
+            if marcada and otra.isChecked():
+                otra.setChecked(False)
+        return al_marcar
+
+    pares = [(barra.isRelative, excluir(barra.isGlobal)),
+             (barra.isGlobal, excluir(barra.isRelative))]
+    for casilla, manejador in pares:
+        casilla.toggled.connect(manejador)
+
+    def desvincular():
+        for casilla, manejador in pares:
+            casilla.toggled.disconnect(manejador)
+    return desvincular
+
+
 class ColocadorModulo:
     """Herramienta de colocación de un módulo con el mouse."""
 
@@ -51,6 +80,7 @@ class ColocadorModulo:
         self._callbacks = []
         self._ultimo_punto = None
         self._punto = None  # punto de anclaje aplicado; referencia de la siguiente colocación
+        self._desvincular_modo = None  # retira la exclusión Relativo/Global (R16-02)
 
     # -----------------------------------------------------------------
     # API pública
@@ -72,6 +102,10 @@ class ColocadorModulo:
         if snapper is not None:
             try:
                 self._medio = "draft"
+                barra = getattr(Gui, "draftToolBar", None)
+                if barra is not None:
+                    _fijar_modo_relativo(barra)
+                    self._desvincular_modo = _vincular_modo_unico(barra)
                 # `last` es la base del modo relativo (ΔX tecleado): el último módulo colocado.
                 snapper.getPoint(
                     last=punto_de_referencia(self.obj.Document),
@@ -255,6 +289,10 @@ class ColocadorModulo:
             self.on_cancel()
 
     def _quitar_callbacks(self):
+        # Al terminar o cancelar, la exclusión Relativo/Global deja de aplicarse (R16-02).
+        if self._desvincular_modo is not None:
+            self._desvincular_modo()
+            self._desvincular_modo = None
         if self._view is None:
             self._callbacks = []
             return
