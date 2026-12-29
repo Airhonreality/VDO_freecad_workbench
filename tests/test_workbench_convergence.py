@@ -238,10 +238,12 @@ class TestWorkbenchConvergence(unittest.TestCase):
         eventos = []
         p_vano.sigHabitanteCambiado.connect(lambda t, c: eventos.append((t, c)))
 
-        # 1. Clic en Subdividir
+        # 1. Clic en Subdividir: abre el panel (D-45) y no aplica nada; la división se emite
+        #    solo con Aplicar Subdivisión.
+        n_eventos = len(eventos)
         p_vano.btn_dock["subdividir"].click()
         self.assertEqual(p_vano.stack_dock.currentIndex(), 0)
-        self.assertEqual(eventos[-1][0], "subdividir")
+        self.assertEqual(len(eventos), n_eventos)
 
         # 2. Clic en Cajón
         p_vano.btn_dock["cajon"].click()

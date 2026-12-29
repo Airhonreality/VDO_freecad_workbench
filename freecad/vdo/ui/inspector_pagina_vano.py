@@ -196,6 +196,10 @@ class PaginaVano(_PaginaBase):
     def _on_dock_clicked(self, habitante):
         self._seleccionar_dock(habitante)
 
+        # D-45: Subdiv solo abre el panel; la división se aplica con "Aplicar Subdivisión".
+        if habitante == "subdividir":
+            return
+
         if habitante == "puerta":
             h = HH.resolve_hinge("parche")
             if h:
