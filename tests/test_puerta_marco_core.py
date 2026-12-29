@@ -60,8 +60,9 @@ class PosicionesBaldasTests(unittest.TestCase):
         self.assertEqual(posiciones_baldas("", 590.0, 40.0, 18.0), [])
         self.assertEqual(posiciones_baldas("   ", 590.0, 40.0, 18.0), [])
 
-    def test_una_balda_en_300_medida_desde_el_cuerpo(self):
-        # Configuración A: el hueco va de 40 a 550; la balda ocupa [300, 318] sobre el cuerpo.
+    def test_una_balda_en_300_medida_desde_el_vano(self):
+        # Configuración A: el vano es la referencia (D-39). El hueco va de 40 a 550 y la
+        # balda ocupa [300, 318] desde la cara interior inferior del vano.
         from freecad.vdo.core.puerta_marco import posiciones_baldas
         self.assertEqual(posiciones_baldas("300", 590.0, 40.0, 18.0), [300.0])
 
@@ -71,7 +72,7 @@ class PosicionesBaldasTests(unittest.TestCase):
         self.assertEqual(posiciones_baldas("600; 300", 800.0, 40.0, 18.0), [300.0, 600.0])
 
     def test_balda_sobre_el_borde_inferior_del_marco_no_vale(self):
-        # p = 40 coincide con la cara inferior del hueco (M = 40).
+        # p = 40 queda en el intervalo del marco (0 a M = 40): no es un hueco válido.
         from freecad.vdo.core.puerta_marco import posiciones_baldas
         with self.assertRaises(LayoutError):
             posiciones_baldas("40", 590.0, 40.0, 18.0)
@@ -139,21 +140,50 @@ class DespieceTests(unittest.TestCase):
                          (450.0, 590.0, 18.0))
 
 
-class DimensionesCuerpoTests(unittest.TestCase):
-    def test_basculante_embebida_no_cambia_el_vano(self):
-        from freecad.vdo.core.puerta_marco import dimensiones_cuerpo
+class DimensionesReferenciaTests(unittest.TestCase):
+    """Ronda 34 (D-39): la referencia es el vano; el sobresalido de Parche no cuenta."""
+
+    def test_basculante_embebida_es_el_vano(self):
+        from freecad.vdo.core.puerta_marco import dimensiones_referencia
         self.assertEqual(
-            dimensiones_cuerpo("Basculante Horizontal", 450.0, 590.0, "Embebida", "Izquierda",
-                               "Tirador", ""),
+            dimensiones_referencia("Basculante Horizontal", 450.0, 590.0, "Izquierda", ""),
             (450.0, 590.0))
 
-    def test_batiente_parche_suma_la_fachada(self):
-        # Fachada de parche: W + 2*solape - holgura = 450 + 32 - 2 = 480; H = 590 + 30 = 620.
-        from freecad.vdo.core.puerta_marco import dimensiones_cuerpo
-        w, h = dimensiones_cuerpo("Batiente Vertical", 450.0, 590.0, "Parche", "Izquierda",
-                                  "Tirador", "")
-        self.assertAlmostEqual(w, 480.0, places=6)
-        self.assertAlmostEqual(h, 620.0, places=6)
+    def test_batiente_parche_sigue_siendo_el_vano(self):
+        # Premisa anterior (ronda 33): la fachada 480 x 620 era la referencia. Ya no lo es.
+        from freecad.vdo.core.puerta_marco import dimensiones_referencia
+        w, h = dimensiones_referencia("Batiente Vertical", 450.0, 590.0, "Izquierda", "")
+        self.assertAlmostEqual(w, 450.0, places=6)
+        self.assertAlmostEqual(h, 590.0, places=6)
+
+
+class DespieceSobresalidoTests(unittest.TestCase):
+    """Ronda 34 (D-39): con Parche el cuerpo rebasa el vano 15 mm por lado y la lista tesela el
+    cuerpo entero, con el sobresalido en los listones exteriores del marco."""
+
+    SOBRESALIDO = (15.0, 15.0, 15.0, 15.0)
+
+    def _suma(self, piezas):
+        return sum(p["largo"] * p["ancho"] * p["espesor"] * p["cantidad"] for p in piezas)
+
+    def test_configuracion_a_parche_tesela_el_cuerpo(self):
+        # Vano 450 x 590, cuerpo 480 x 620 x 18, marco 40, balda en 300.
+        from freecad.vdo.core.puerta_marco import despiece_puerta
+        piezas = despiece_puerta(450.0, 590.0, 40.0, 18.0, [300.0], 18.0, "Vidrio",
+                                 "melamina_standar", "melamina_standar",
+                                 sobresalido=self.SOBRESALIDO)
+        self.assertAlmostEqual(self._suma(piezas), 480.0 * 620.0 * 18.0, places=6)
+        marco = [p for p in piezas if p["rol"] == "marco"]
+        # Cuerpo menos hueco: 480*620 - 370*510 = 108900 mm^2, por 18.
+        self.assertAlmostEqual(self._suma(marco), 108900.0 * 18.0, places=6)
+
+    def test_configuracion_b_parche_tesela_el_cuerpo(self):
+        # Vano 600 x 800, cuerpo 630 x 830 x 18, marco 40, baldas en 300 y 600.
+        from freecad.vdo.core.puerta_marco import despiece_puerta
+        piezas = despiece_puerta(600.0, 800.0, 40.0, 18.0, [300.0, 600.0], 18.0, "Vidrio",
+                                 "melamina_standar", "melamina_standar",
+                                 sobresalido=self.SOBRESALIDO)
+        self.assertAlmostEqual(self._suma(piezas), 630.0 * 830.0 * 18.0, places=6)
 
 
 if __name__ == "__main__":

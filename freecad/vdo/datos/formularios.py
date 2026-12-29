@@ -213,7 +213,7 @@ PUERTA_BLOQUES = (
     )),
     ("baldas", "Baldas interiores", (
         {"tipo": "texto", "clave": "posiciones_baldas", "etiqueta": "Posiciones (mm):",
-         "tooltip": "Altura de cada balda, en mm, desde la cara inferior de la puerta, "
+         "tooltip": "Altura de cada balda, en mm, desde la cara interior inferior del vano, "
                     "separadas por ';' (p. ej. 300; 600). Vacío = sin baldas."},
         {"tipo": "vdo_double_spin", "clave": "espesor_balda", "etiqueta": "Espesor de balda:",
          "valor_defecto": 18.0, "rango": (1, 100), "decimales": 1, "sufijo": " mm"},

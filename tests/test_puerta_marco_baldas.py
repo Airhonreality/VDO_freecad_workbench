@@ -174,5 +174,61 @@ class MarcoYBaldasGeometriaTests(unittest.TestCase):
         self.assertEqual(str(obj.TipoSistema), "Batiente Vertical")
 
 
+@requiere_freecad
+class BaldaReferenciaVanoTests(unittest.TestCase):
+    """Ronda 34 (R33-01, D-39): la balda se mide desde la cara interior inferior del vano.
+
+    El montaje Parche añade un sobresalido de la fachada. Ese sobresalido no es la referencia:
+    la balda a 300 queda a 300 del vano en cualquier montaje y en cualquier medida.
+    Cada caso es (montaje, W, H, PosicionesBaldas, cotas Z esperadas del vano).
+    """
+
+    CASOS = [
+        ("Parche", 450.0, 590.0, "300", [300.0]),
+        ("Parche", 600.0, 800.0, "600; 300", [300.0, 600.0]),
+        ("Embebida", 450.0, 590.0, "300", [300.0]),
+        ("Embebida", 600.0, 800.0, "600; 300", [300.0, 600.0]),
+    ]
+    MARCO = 40.0
+    ESPESOR = 18.0
+
+    def setUp(self):
+        self.doc = App.newDocument("DocBaldaVano")
+        App.setActiveDocument(self.doc.Name)
+        self.nombre_doc = self.doc.Name
+
+    def tearDown(self):
+        App.closeDocument(self.nombre_doc)
+
+    def test_balda_medida_desde_el_vano_en_cada_montaje_y_medida(self):
+        from freecad.vdo.cad.puerta import make_puerta
+        for montaje, W, H, baldas, esperadas in self.CASOS:
+            with self.subTest(montaje=montaje, W=W, H=H, baldas=baldas):
+                obj = make_puerta(self.doc, _config("Basculante Horizontal", montaje, W, H,
+                                                    nombre=f"P_{montaje}_{W:.0f}"))
+                obj.AnchoMarco = self.MARCO
+                obj.PosicionesBaldas = baldas
+                obj.Relleno = "Vidrio"
+                self.doc.recompute()
+                # Balda: una franja de alto e (ningún tramo de relleno mide e).
+                zs = sorted(round(s.BoundBox.ZMin, 3) for s in obj.Shape.Solids
+                            if abs(s.BoundBox.ZLength - self.ESPESOR) < TOL_MM)
+                self.assertEqual(zs, esperadas)
+
+    def test_embebida_no_cambia_marco_ni_contorno(self):
+        # Embebida no tiene sobresalido: el marco es el de la fórmula y la caja es el vano.
+        from freecad.vdo.cad.puerta import make_puerta
+        obj = make_puerta(self.doc, _config("Basculante Horizontal", "Embebida", 450.0, 590.0,
+                                            nombre="P_marco_embebida"))
+        obj.AnchoMarco = self.MARCO
+        obj.Relleno = "Vidrio"
+        self.doc.recompute()
+        self.assertEqual(len(_solidos_con_volumen(obj, 1382400.0)), 1)
+        bb = obj.Shape.BoundBox
+        for valor, esperado in zip((bb.XMin, bb.XMax, bb.YMin, bb.YMax, bb.ZMin, bb.ZMax),
+                                   (0.0, 450.0, 0.0, 18.0, 0.0, 590.0)):
+            self.assertAlmostEqual(valor, esperado, delta=TOL_MM)
+
+
 if __name__ == "__main__":
     unittest.main()

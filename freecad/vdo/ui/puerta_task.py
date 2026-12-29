@@ -37,7 +37,7 @@ from freecad.vdo.core.puerta_despiece import (
     descripcion_piston,
 )
 from freecad.vdo.core.puerta_marco import (
-    dimensiones_cuerpo,
+    dimensiones_referencia,
     posiciones_baldas,
     validar_espesor_balda,
     validar_marco,
@@ -256,18 +256,15 @@ class PuertaTaskPanel(PuertaTaskConstruccionMixin, VDOTransactionMixin):
             return False
 
     def _validar_marco_y_baldas(self):
-        """Marco y baldas (D-37, D-23), contra el cuerpo que construirá la geometría.
+        """Marco y baldas (D-37, D-23), contra la referencia del vano (D-39).
 
         Lanza LayoutError si no son válidos. Se llama antes de escribir nada en el documento.
         """
-        label = self.combo_apertura.currentText()
-        apertura = SISTEMA_POR_ETIQUETA.get(label, label)
-        ancho_c, alto_c = dimensiones_cuerpo(
+        ancho_r, alto_r = dimensiones_referencia(
             self.combo_sistema.currentText(), self.spin_ancho.value(), self.spin_alto.value(),
-            self.combo_montaje.currentText(), self.combo_sentido.currentText(), apertura,
-            self.combo_sku.currentText())
-        marco = validar_marco(self.spin_marco.value(), ancho_c, alto_c)
-        posiciones_baldas(self.edit_posiciones.text(), alto_c, marco,
+            self.combo_sentido.currentText(), self.combo_sku.currentText())
+        marco = validar_marco(self.spin_marco.value(), ancho_r, alto_r)
+        posiciones_baldas(self.edit_posiciones.text(), alto_r, marco,
                           validar_espesor_balda(self.spin_espesor_balda.value()))
 
     def _escribir_puerta(self):

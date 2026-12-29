@@ -5,29 +5,25 @@
 # Función pura: sin FreeCAD ni Qt. Reglas de validación, volumen del marco y despiece.
 #
 # Convenciones (de la puerta, no de cada hoja):
-#   - Envolvente E: caja del conjunto de hojas (batiente y basculante: el cuerpo; corrediza:
-#     las hojas juntas). Profundidad D = espesor de E en Y.
-#   - Marco: E menos el hueco interior. Es un único sólido, aunque haya varias hojas.
-#   - Baldas: p = distancia desde la cara inferior del cuerpo hasta la cara inferior de la
-#     balda. Con marco M, la validación se hace en el hueco: q = p - M, alto_hueco = H - 2M.
+#   - Referencia R (D-39, ronda 34): la cara interior inferior del vano, origen (0, 0) local
+#     para cualquier montaje. Batiente y basculante: el vano (Ancho, Alto). Corrediza: la
+#     envolvente de las hojas juntas. El sobresalido de la fachada Parche no es referencia.
+#   - Marco: R menos el hueco interior de ancho M. Es un único sólido, aunque haya varias hojas.
+#     Si el cuerpo sobresale de R, el marco lo cubre por fuera (sobresalido).
+#   - Baldas: p = distancia desde el origen de R hasta la cara inferior de la balda. Con
+#     marco M, la validación se hace en el hueco: q = p - M, alto_hueco = H - 2M.
 #   - Despiece en la convención de la hoja: largo = X, ancho = Z, espesor = Y.
 # =====================================================================
 import math
 from typing import Any
 
-from freecad.vdo.core.facade_contract import (
-    HOLGURA_PERIMETRAL_DEFAULT,
-    MONTAJE_PARCHE,
-    SOLAPE_PARCHE_NOMINAL,
-    calcular_fachada_base,
-)
 from freecad.vdo.core.layout_modelo import EPS, LayoutError
 from freecad.vdo.core.layout_posiciones import (
     parsear_posiciones,
     tamanos_tramos,
     validar_posiciones,
 )
-from freecad.vdo.core.puerta_despiece import ajuste_altura_apertura, calcular_corrediza
+from freecad.vdo.core.puerta_despiece import calcular_corrediza
 
 RELLENO_PANEL = "Panel"
 RELLENO_VIDRIO = "Vidrio"
@@ -58,24 +54,36 @@ def validar_espesor_balda(espesor: Any) -> float:
     return e
 
 
-def posiciones_baldas(texto: str, alto_cuerpo: float, marco: float,
-                      espesor_balda: float) -> list[float]:
-    """Posiciones de las baldas en mm desde la cara inferior del cuerpo, ordenadas.
+def _mensaje_en_marco(valor: float, marco: float) -> str:
+    """Aviso de una balda cuya cara inferior cae dentro del marco (intervalo 0 a M)."""
+    if valor < 0:
+        return f"Una balda ({valor:.1f} mm) queda por debajo del vano."
+    return (f"Una balda ({valor:.1f} mm) cae en el marco (intervalo 0–{marco:.1f} mm). "
+            "Las posiciones se miden desde la cara interior inferior del vano.")
 
-    Texto vacío = sin baldas. La validación es la de D-23 (validar_posiciones) sobre el hueco
-    interior. Un error se devuelve con la referencia de la medida.
+
+def posiciones_baldas(texto: str, alto_referencia: float, marco: float,
+                      espesor_balda: float) -> list[float]:
+    """Posiciones de las baldas en mm desde la referencia (cara interior inferior del vano).
+
+    Texto vacío = sin baldas. Con marco, una balda que cae en el marco (0 a M) se rechaza con
+    su propio aviso. El resto se valida con la regla de D-23 (validar_posiciones) sobre el hueco.
     """
     if not str(texto or "").strip():
         return []
     e = validar_espesor_balda(espesor_balda)
     m = float(marco)
     valores = parsear_posiciones(texto)
+    if m > 0:
+        for valor in valores:
+            if valor <= m + EPS:
+                raise LayoutError(_mensaje_en_marco(valor, m))
     relativas = [p - m for p in valores]
     try:
-        ordenadas = validar_posiciones(relativas, float(alto_cuerpo) - 2.0 * m, e)
+        ordenadas = validar_posiciones(relativas, float(alto_referencia) - 2.0 * m, e)
     except LayoutError as exc:
         raise LayoutError(
-            f"{exc} Las posiciones se miden desde la cara inferior de la puerta.") from exc
+            f"{exc} Las posiciones se miden desde la cara interior inferior del vano.") from exc
     return [p + m for p in ordenadas]
 
 
@@ -93,28 +101,22 @@ def volumen_marco(ancho_cuerpo: float, alto_cuerpo: float, marco: float,
     return (2.0 * (W + H) - 4.0 * m) * m * D
 
 
-def dimensiones_cuerpo(sistema: str, ancho: float, alto: float, montaje: str, sentido: str,
-                       apertura: str, sku: str) -> tuple[float, float]:
-    """Ancho y alto de la envolvente de la puerta, con la misma regla que la geometría.
+def dimensiones_referencia(sistema: str, ancho: float, alto: float, sentido: str,
+                           sku: str) -> tuple[float, float]:
+    """Ancho y alto de la referencia de la puerta: la cara interior inferior del vano (D-39).
 
-    Batiente y basculante: fachada de parche si el montaje es Parche, y altura ajustada por el
-    sistema de apertura. Corrediza: hojas juntas, con traslape y n = 3 si el sentido es Doble.
+    La referencia tiene origen (0, 0) en coordenadas locales. Batiente y basculante: el vano,
+    con cualquier montaje; la fachada de Parche sobresale de él y no es referencia. Corrediza:
+    la envolvente de las hojas juntas, que también empieza en (0, 0).
     """
     W, H = float(ancho), float(alto)
-    if sistema == SISTEMA_CORREDIZA:
-        n = 3 if sentido == "Doble" else 2
-        res = calcular_corrediza(W, H, tipo_mueble="closet", n_hojas=n,
-                                 prefer_sku=sku or None)
-        w_hoja = float(res["ancho_hoja"])
-        traslape = float(res["traslape_minimo"])
-        return (n - 1) * (w_hoja - traslape) + w_hoja, float(res["alto_hoja"])
-    w_f, h_f = W, H
-    if str(montaje).strip().lower() == MONTAJE_PARCHE:
-        w_f, h_f = calcular_fachada_base(W, H, montaje,
-                                         holgura=HOLGURA_PERIMETRAL_DEFAULT,
-                                         solape=SOLAPE_PARCHE_NOMINAL)
-    h_eff, _descuento = ajuste_altura_apertura(apertura, h_f)
-    return float(w_f), float(h_eff)
+    if sistema != SISTEMA_CORREDIZA:
+        return W, H
+    n = 3 if sentido == "Doble" else 2
+    res = calcular_corrediza(W, H, tipo_mueble="closet", n_hojas=n, prefer_sku=sku or None)
+    w_hoja = float(res["ancho_hoja"])
+    traslape = float(res["traslape_minimo"])
+    return (n - 1) * (w_hoja - traslape) + w_hoja, float(res["alto_hoja"])
 
 
 def _pieza(nombre: str, rol: str, largo: float, ancho: float, espesor: float,
@@ -133,24 +135,31 @@ def _pieza(nombre: str, rol: str, largo: float, ancho: float, espesor: float,
     }
 
 
-def despiece_puerta(ancho_cuerpo: float, alto_cuerpo: float, marco: float,
+def despiece_puerta(ancho_referencia: float, alto_referencia: float, marco: float,
                     profundidad: float, posiciones: list[float], espesor_balda: float,
-                    relleno: str, material_marco: str,
-                    material_relleno: str) -> list[dict[str, Any]]:
-    """Piezas de la lista de corte que teselan la puerta: su suma es W * H * D.
+                    relleno: str, material_marco: str, material_relleno: str,
+                    sobresalido: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+                    ) -> list[dict[str, Any]]:
+    """Piezas de la lista de corte que teselan la puerta: su suma es el volumen del cuerpo.
 
-    Marco: 2 listones horizontales W x M y 2 verticales M x (H - 2M). Relleno: un tramo por
-    hueco entre baldas. Baldas: (W - 2M) x e. Las posiciones deben venir validadas.
+    La referencia es el vano (W x H). El cuerpo puede sobresalir de él: sobresalido = (izq,
+    der, inf, sup) en mm, medido fuera de la referencia (cero en Embebida). Marco: cuatro
+    listones que cubren el cuerpo entre el hueco (W - 2M) x (H - 2M) y su borde. Relleno: un
+    tramo por hueco entre baldas. Baldas: (W - 2M) x e. Las posiciones deben venir validadas.
     """
-    W, H, M, D = float(ancho_cuerpo), float(alto_cuerpo), float(marco), float(profundidad)
+    W, H, M, D = float(ancho_referencia), float(alto_referencia), float(marco), float(profundidad)
     e = float(espesor_balda)
+    izq, der, inf, sup = (round(float(v), 6) for v in sobresalido)
     interior_w = W - 2.0 * M
     interior_h = H - 2.0 * M
     tipo = "vidrio" if relleno == RELLENO_VIDRIO else "panel"
     piezas: list[dict[str, Any]] = []
     if M > 0:
-        piezas.append(_pieza("Marco_Horizontal", "marco", W, M, D, material_marco, 2))
-        piezas.append(_pieza("Marco_Vertical", "marco", M, interior_h, D, material_marco, 2))
+        ancho_total = W + izq + der
+        piezas.append(_pieza("Marco_Inferior", "marco", ancho_total, M + inf, D, material_marco, 1))
+        piezas.append(_pieza("Marco_Superior", "marco", ancho_total, M + sup, D, material_marco, 1))
+        piezas.append(_pieza("Marco_Izquierdo", "marco", M + izq, interior_h, D, material_marco, 1))
+        piezas.append(_pieza("Marco_Derecho", "marco", M + der, interior_h, D, material_marco, 1))
     if posiciones:
         alturas = tamanos_tramos([p - M for p in posiciones], interior_h, e)
     else:
@@ -169,7 +178,7 @@ __all__ = [
     "RELLENOS",
     "SISTEMA_CORREDIZA",
     "despiece_puerta",
-    "dimensiones_cuerpo",
+    "dimensiones_referencia",
     "posiciones_baldas",
     "validar_espesor_balda",
     "validar_marco",
