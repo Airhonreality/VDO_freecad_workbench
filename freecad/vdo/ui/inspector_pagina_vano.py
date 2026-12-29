@@ -1,7 +1,7 @@
 """Pagina de vano del inspector: luz neta y dock de habitantes."""
 
 from freecad.vdo.core import hardware_hub as HH
-from freecad.vdo.core.layout_modelo import LayoutError
+from freecad.vdo.core.layout_modelo import AXIS_X, LayoutError
 from freecad.vdo.core.layout_posiciones import validar_texto_posiciones
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
 from freecad.vdo.datos.formularios import BOTON_APLICAR_SUBDIVISION, PANEL_SUBDIVISION
@@ -12,6 +12,9 @@ from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.form_builder import FormBuilder
 from freecad.vdo.ui.inspector_paginas import _float_seguro, _PaginaBase
 
+
+# Valores por defecto del panel Subdiv, del formulario (un único origen).
+_DEFECTO_SUBDIVISION = {espec["clave"]: espec.get("valor_defecto") for _etq, espec in PANEL_SUBDIVISION}
 
 # ----------------------------------------------------------------------
 # PÁGINA 1: VANO L0 (Luz Neta y Dock Táctil de Habitantes)
@@ -318,3 +321,35 @@ class PaginaVano(_PaginaBase):
         self.lbl_luz_h.setText(f"{h:.1f} mm")
         self.lbl_luz_d.setText(f"{d:.1f} mm")
         self.lbl_luz_banner.setText(f"📐 <b>LUZ {self._celda_actual}:</b> {w:.1f} {SIMBOLO_MULTIPLICAR} {h:.1f} {SIMBOLO_MULTIPLICAR} {d:.1f} mm")
+        self._cargar_estado_subdivision(cell)
+
+    def _indice_modo(self, texto):
+        return next(i for i in range(self.combo_dist.count())
+                    if texto in self.combo_dist.itemText(i))
+
+    def _cargar_estado_subdivision(self, celda):
+        """Pone el panel Subdiv con el estado del vano seleccionado (B35-03, D-47b).
+
+        La fuente es la celda de la matriz, la misma que lee Aplicar. Un vano sin subdividir muestra
+        el modo por defecto del formulario y la fila "—": no conserva lo del vano anterior.
+        """
+        matriz = getattr(celda, "cell", None)
+        eje = getattr(matriz, "axis", None)
+        hijos = list(getattr(celda, "children", None) or [])
+        if eje is None or not hijos:
+            self.combo_eje.setCurrentIndex(0)
+            self.spin_n_partes.setValue(_DEFECTO_SUBDIVISION["n_partes"])
+            self.combo_dist.setCurrentIndex(self._indice_modo("Equitativo"))
+            self.edit_posiciones.setText(_DEFECTO_SUBDIVISION["posiciones"])
+            self.lbl_subdiv.setText("—")
+            return
+        posiciones = getattr(matriz, "posiciones", None)
+        self.combo_eje.setCurrentIndex(1 if eje == AXIS_X else 0)
+        self.spin_n_partes.setValue(len(hijos))
+        if posiciones:
+            self.combo_dist.setCurrentIndex(self._indice_modo("Posiciones"))
+            self.edit_posiciones.setText("; ".join(f"{p:g}" for p in posiciones))
+        else:
+            self.combo_dist.setCurrentIndex(self._indice_modo("Equitativo"))
+            self.edit_posiciones.setText("")
+        self.lbl_subdiv.setText(f"{eje} {SIMBOLO_MULTIPLICAR} {len(hijos)}")
