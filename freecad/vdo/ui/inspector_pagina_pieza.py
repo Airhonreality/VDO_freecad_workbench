@@ -67,17 +67,18 @@ class PaginaPieza(_PaginaBase):
             return k
 
         # Rótulo de Largo según la orientación (en vertical es la altura): lo fija cargar_panel.
+        # Una fila por etiqueta (R28-02): dos etiquetas en la misma fila se superponen.
         self.clave_largo = _fila(0, "Largo", self.lbl_largo, "Largo (mm):")
-        _fila(0, "Ancho", self.lbl_ancho, "Ancho (mm):")
-        _fila(0, "Espesor", self.lbl_espesor, "Espesor (mm):")
-        _fila(1, "CantoNorte", self.lbl_canto_norte, "Canto N:")
-        _fila(1, "CantoSur", self.lbl_canto_sur, "Canto S:")
-        _fila(2, "CantoEste", self.lbl_canto_este, "Canto E:")
-        _fila(2, "CantoOeste", self.lbl_canto_oeste, "Canto O:")
-        _fila(3, "Surcos", self.lbl_surcos, "Surcos (nº):")
-        _fila(4, "SurcoAncho", self.lbl_surco_ancho, "Ancho surco (mm):")
-        _fila(5, "SurcoProfundidad", self.lbl_surco_profundidad, "Prof. surco (mm):")
-        _fila(6, "Orientacion", self.lbl_orientacion, "Orientación:")
+        _fila(1, "Ancho", self.lbl_ancho, "Ancho (mm):")
+        _fila(2, "Espesor", self.lbl_espesor, "Espesor (mm):")
+        _fila(3, "CantoNorte", self.lbl_canto_norte, "Canto N:")
+        _fila(4, "CantoSur", self.lbl_canto_sur, "Canto S:")
+        _fila(5, "CantoEste", self.lbl_canto_este, "Canto E:")
+        _fila(6, "CantoOeste", self.lbl_canto_oeste, "Canto O:")
+        _fila(7, "Surcos", self.lbl_surcos, "Surcos (nº):")
+        _fila(8, "SurcoAncho", self.lbl_surco_ancho, "Ancho surco (mm):")
+        _fila(9, "SurcoProfundidad", self.lbl_surco_profundidad, "Prof. surco (mm):")
+        _fila(10, "Orientacion", self.lbl_orientacion, "Orientación:")
 
         self.contenedor_datos.addWidget(self.header)
 
