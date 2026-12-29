@@ -85,6 +85,7 @@ Solo lo que sigue abierto. Lo resuelto está en `DECISIONES.md` con su ID.
 | Baseline | Sin resultado | La suite GUI en offscreen sale con código 0 y sin `RESUMEN`. Causa sin diagnosticar. | Diagnóstico pendiente. |
 | P-06 / B7a | Abierto | `rotacion_z` duplicado en `core/helpers.py` y `cad/propiedades.py`. Se elimina en M5. | DECISIONES P-06. |
 | B7b | Por verificar | Cargador de `ANCLAJES` duplicado en `core/module_props.py` y `cad/propiedades.py` (D-10). | Verificar y resolver. |
+| Incidente de configuración (runner, fase 1) | Abierto | `system.cfg` sin verificar (no hay copia de referencia). El enlace del workbench `~/.local/share/FreeCAD/v26-3/Mod/VDO` apunta a `VDO_freecad_workbench`, no a este repo. La causa (runner sin HOME aislado) está cubierta por QA-D21. | Repuntar el enlace es decisión del usuario. |
 | P-10 | Abierto | Golden nuevo de `nesting_presets` (el módulo carga desde D-99; falta el golden). | DECISIONES P-10. |
 
 ### Calidad y estilo
