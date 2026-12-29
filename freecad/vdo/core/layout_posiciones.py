@@ -71,6 +71,15 @@ def parsear_posiciones(texto: str) -> list[float]:
     return valores
 
 
+def validar_texto_posiciones(texto: str, alto_vano: float, espesor: float) -> list[float]:
+    """Lee el texto del usuario y lo valida con la regla única de este módulo (D-47b).
+
+    Es lo que usa el botón Aplicar antes de emitir: un texto inválido lanza LayoutError y no
+    cambia nada. Devuelve las posiciones ordenadas.
+    """
+    return validar_posiciones(parsear_posiciones(texto), alto_vano, espesor)
+
+
 def tamanos_tramos(posiciones: Sequence[float], alto_vano: float,
                    espesor: float) -> list[float]:
     """Altura de cada tramo entre baldas, de abajo arriba (n baldas dan n + 1 tramos).

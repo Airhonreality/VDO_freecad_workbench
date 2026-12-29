@@ -1,11 +1,14 @@
 """Pagina de vano del inspector: luz neta y dock de habitantes."""
 
 from freecad.vdo.core import hardware_hub as HH
+from freecad.vdo.core.layout_modelo import LayoutError
+from freecad.vdo.core.layout_posiciones import validar_texto_posiciones
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
 from freecad.vdo.datos.formularios import BOTON_APLICAR_SUBDIVISION, PANEL_SUBDIVISION
 from freecad.vdo.datos.valores import BLUM_TANDEM, OCULTA
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
+from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.form_builder import FormBuilder
 from freecad.vdo.ui.inspector_paginas import _float_seguro, _PaginaBase
 
@@ -23,6 +26,9 @@ class PaginaVano(_PaginaBase):
         self._obj_actual = None
         self._luz = {"w": 564.0, "h": 280.0, "d": 550.0}
         self._celda_actual = "(x1, y1)"
+        # Medidas del vano cargado (alto nominal y espesor de balda), para validar Posiciones (D-47b).
+        self._alto_nominal = None
+        self._espesor = None
 
         # Etiquetas retrocompatibles de datos
         self.lbl_luz_w = self._add_dato("Luz neta W", "—")
@@ -213,7 +219,17 @@ class PaginaVano(_PaginaBase):
         # antes de leer la configuración (si estaba en "Vacío", `eje` no existía: QA-D17).
         self._seleccionar_dock("subdividir")
         cfg = self.get_habitante_config()
-        self.lbl_subdiv.setText(f"{cfg['eje']} {SIMBOLO_MULTIPLICAR} {cfg['n_partes']}")
+        n_tramos = cfg["n_partes"]
+        if cfg["modo"] == "posiciones" and self._alto_nominal is not None and self._espesor is not None:
+            # D-47b: un texto inválido no aplica nada. Se valida con la regla única de
+            # core/layout_posiciones antes de emitir, y la fila solo cambia si se aplica.
+            try:
+                n_tramos = len(validar_texto_posiciones(
+                    cfg["posiciones_texto"], self._alto_nominal, self._espesor)) + 1
+            except LayoutError as exc:
+                avisar_medida_invalida(self, str(exc))
+                return
+        self.lbl_subdiv.setText(f"{cfg['eje']} {SIMBOLO_MULTIPLICAR} {n_tramos}")
         self.sigHabitanteCambiado.emit("subdividir", cfg)
 
     def _aplicar_cajon(self):
@@ -283,10 +299,16 @@ class PaginaVano(_PaginaBase):
         self.lbl_luz_d.setText(f"{d:.1f} mm")
         self.lbl_luz_banner.setText(f"📐 <b>LUZ LIBRE NETA:</b> {w:.1f} {SIMBOLO_MULTIPLICAR} {h:.1f} {SIMBOLO_MULTIPLICAR} {d:.1f} mm")
 
-    def cargar_vano_cell(self, cell, fondo=550.0):
-        """Carga medidas desde una ResolvedCell de vdo_layout."""
+    def cargar_vano_cell(self, cell, fondo=550.0, espesor=None):
+        """Carga medidas desde una ResolvedCell de vdo_layout.
+
+        ``espesor`` es el de las baldas del COCO. Con él, Aplicar valida Posiciones antes de emitir.
+        """
         if hasattr(cell, "label"):
             self._celda_actual = cell.label
+        alto_nominal = getattr(cell, "nominal_h", None)
+        self._alto_nominal = None if alto_nominal is None else float(alto_nominal)
+        self._espesor = None if espesor is None else float(espesor)
         w = float(getattr(cell, "w", 564.0))
         h = float(getattr(cell, "h", 280.0))
         d = float(fondo)
