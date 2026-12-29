@@ -234,6 +234,9 @@ class DragableViewProvider(VDOViewProviderBase):
 
     def onChanged(self, vobj, prop):
         """Reaccionar a cambios de propiedades."""
+        # La base aplica la visibilidad heredada a los hijos (BUG-08). Sin esta llamada el COCO
+        # no la aplicaba: este método sustituye al de la base.
+        super().onChanged(vobj, prop)
         if prop in ["Alto", "Ancho", "FondoModulo"] and self._handles_enabled:
             self._actualizar_posicion_handles()
 

@@ -10,6 +10,10 @@ import os
 import FreeCAD as App
 
 from freecad.vdo.cad.cascada_borrado import insertos_propios
+from freecad.vdo.cad.propiedades import (
+    fijar_marca_oculto_por_contenedor,
+    propagar_visibilidad,
+)
 from freecad.vdo.core.paths import ruta_icono
 
 _LOG = logging.getLogger(__name__)
@@ -28,6 +32,11 @@ def _gui():
     except ImportError as exc:
         _LOG.debug("view_providers: FreeCADGui no disponible: %s", exc)
         return None
+
+
+def _restaurando(obj):
+    """True mientras FreeCAD restaura el documento desde fichero (no es edición)."""
+    return bool(getattr(getattr(obj, "Document", None), "Restoring", False))
 
 
 class VDOViewProviderBase:
@@ -153,6 +162,16 @@ class VDOViewProviderBase:
         if obj is None:
             return []
         return insertos_propios(obj)
+
+    def onChanged(self, vobj, prop):
+        # Visibilidad heredada (BUG-08): lo que este objeto reclama sigue su visibilidad. Un cambio
+        # propio (del usuario o de su contenedor) anula la marca de "oculto por contenedor".
+        if prop != "Visibility" or _restaurando(getattr(vobj, "Object", None)):
+            return
+        fijar_marca_oculto_por_contenedor(vobj, False)
+        hijos = [h.ViewObject for h in self.claimChildren()
+                 if getattr(h, "ViewObject", None) is not None]
+        propagar_visibilidad(vobj, hijos)
 
     def dumps(self):
         return None

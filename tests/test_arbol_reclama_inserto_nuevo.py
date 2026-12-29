@@ -15,111 +15,29 @@ Ningún nombre ni medida de la referencia aparece en la lógica.
 
 from __future__ import annotations
 
-import json
-import os
-import shutil
-import subprocess
-import tempfile
 import unittest
 
 import FreeCAD as App
 
+from tests.soporte.gui_xvfb import disponible_gui, ejecutar_escenario_gui
 from tests.soporte.requisitos import requiere_freecad
 
-RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
-# Escenario que corre dentro de `freecad` con interfaz (Xvfb). Escribe un JSON en VDO_TEST_SALIDA.
-_ESCENARIO_GUI = r'''
-import json, os, sys, time, traceback
-RAIZ = os.environ["VDO_TEST_RAIZ"]
-SALIDA = os.environ["VDO_TEST_SALIDA"]
-sys.path.insert(0, RAIZ)
-from tests.soporte.freecad_repo import fijar_paquete_freecad
-fijar_paquete_freecad(RAIZ)
-resultado = {}
-try:
-    import FreeCAD as App
-    import FreeCADGui as Gui
-    from freecad.vdo.qt_compat import QtCore, QtWidgets
-    from freecad.vdo.cad.guardian import vdo_guard
-    from freecad.vdo.commands import CmdCajonOculta, CmdPanelDivision, CmdPuerta
-    from freecad.vdo.creacion import crear_modulo_interactivo
-    from freecad.vdo.ui.view_providers import reparar_viewprovider
-
-    def procesar(segundos=1.0):
-        t0 = time.time()
-        while time.time() - t0 < segundos:
-            QtWidgets.QApplication.processEvents()
-            time.sleep(0.05)
-
-    def rutas_de(etiqueta):
-        rutas = []
-        for arbol in Gui.getMainWindow().findChildren(QtWidgets.QTreeWidget):
-            arbol.expandAll()
-            for item in arbol.findItems(etiqueta, QtCore.Qt.MatchExactly | QtCore.Qt.MatchRecursive, 0):
-                camino, p = [], item
-                while p is not None:
-                    camino.append(p.text(0))
-                    p = p.parent()
-                rutas.append("/".join(reversed(camino)))
-        return rutas
-
-    doc = App.newDocument("EscenarioArbol")
-    vdo_guard(doc)
-    coco_a = crear_modulo_interactivo("coco_4c", {"nombre": "COCO_A"}, adjuntar_vista=reparar_viewprovider)
-    coco_b = crear_modulo_interactivo("coco_4c", {"nombre": "COCO_B"}, adjuntar_vista=reparar_viewprovider)
-    procesar()
-
-    def crear(clave, comando, seleccion, nombre):
-        cfg = comando()._configuracion_con_contenedor(seleccion)
-        cfg["nombre"] = nombre
-        obj = crear_modulo_interactivo(clave, cfg, adjuntar_vista=reparar_viewprovider)
-        procesar()
-        return obj
-
-    casos = {
-        "division_con_coco_b": crear("panel_division", CmdPanelDivision, [coco_b], "Division_B"),
-        "cajon_con_coco_a": crear("cajon_oculta", CmdCajonOculta, [coco_a], "Cajon_A"),
-        "puerta_con_coco_a": crear("puerta", CmdPuerta, [coco_a], "Puerta_A"),
-        "division_sin_coco": crear("panel_division", CmdPanelDivision, [], "Division_Suelta"),
-    }
-    for clave, obj in casos.items():
-        resultado[clave] = {"etiqueta": obj.Label, "rutas": rutas_de(obj.Label),
-                            "padre": getattr(getattr(obj, "ParentCOCO", None), "Name", None),
-                            "doc": doc.Name}
-except Exception:
-    resultado["error"] = traceback.format_exc()
-finally:
-    with open(SALIDA, "w", encoding="utf-8") as fh:
-        json.dump(resultado, fh)
-    os._exit(0)
-'''
-
-
-def _ejecutar_gui(tmp):
-    """Corre el escenario en `freecad` con Xvfb y HOME aislado. Devuelve el resultado o None."""
-    guion = os.path.join(tmp, "escenario_arbol.py")
-    salida = os.path.join(tmp, "salida.json")
-    with open(guion, "w", encoding="utf-8") as fh:
-        fh.write(_ESCENARIO_GUI)
-    home = os.path.join(tmp, "home")
-    for sub in (".config", ".local/share", ".cache"):
-        os.makedirs(os.path.join(home, sub), exist_ok=True)
-    entorno = {
-        **os.environ,
-        "HOME": home,
-        "XDG_CONFIG_HOME": os.path.join(home, ".config"),
-        "XDG_DATA_HOME": os.path.join(home, ".local", "share"),
-        "XDG_CACHE_HOME": os.path.join(home, ".cache"),
-        "VDO_TEST_RAIZ": RAIZ,
-        "VDO_TEST_SALIDA": salida,
-    }
-    subprocess.run(["xvfb-run", "-a", "freecad", guion], env=entorno,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=240, check=False)
-    if not os.path.exists(salida):
-        return None
-    with open(salida, encoding="utf-8") as fh:
-        return json.load(fh)
+_ESCENARIO = """
+doc = App.newDocument("EscenarioArbol")
+vdo_guard(doc)
+coco_a = crear_modulo_interactivo("coco_4c", {"nombre": "COCO_A"}, adjuntar_vista=reparar_viewprovider)
+coco_b = crear_modulo_interactivo("coco_4c", {"nombre": "COCO_B"}, adjuntar_vista=reparar_viewprovider)
+procesar()
+from freecad.vdo.commands import CmdCajonOculta, CmdPanelDivision, CmdPuerta
+casos = {
+    "division_con_coco_b": crear("panel_division", CmdPanelDivision, [coco_b], "Division_B"),
+    "cajon_con_coco_a": crear("cajon_oculta", CmdCajonOculta, [coco_a], "Cajon_A"),
+    "puerta_con_coco_a": crear("puerta", CmdPuerta, [coco_a], "Puerta_A"),
+    "division_sin_coco": crear("panel_division", CmdPanelDivision, [], "Division_Suelta"),
+}
+for clave, obj in casos.items():
+    resultado[clave] = {"rutas": rutas_de(obj.Label), "etiqueta": obj.Label, "doc": doc.Name}
+"""
 
 
 @requiere_freecad
@@ -150,19 +68,13 @@ class AsociarInsertoMarcaContenedorTests(unittest.TestCase):
         self.assertIn("Touched", coco.State, "el COCO no se marcó: el árbol no reclama el hijo")
 
 
-@unittest.skipUnless(shutil.which("xvfb-run") and shutil.which("freecad"),
-                     "necesita xvfb-run y el binario gráfico de freecad")
+@unittest.skipUnless(disponible_gui(), "necesita xvfb-run y el binario gráfico de freecad")
 class ArbolGuiCuelgaInsertosDelCocoTests(unittest.TestCase):
     """Flujo de creación en la GUI real: el inserto cuelga del COCO seleccionado en el árbol."""
 
     @classmethod
     def setUpClass(cls):
-        cls._tmp = tempfile.mkdtemp(prefix="vdo_arbol_")
-        cls.resultado = _ejecutar_gui(cls._tmp)
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(cls._tmp, ignore_errors=True)
+        cls.resultado = ejecutar_escenario_gui(_ESCENARIO)
 
     def setUp(self):
         self.assertIsNotNone(self.resultado, "el escenario GUI no produjo resultado")

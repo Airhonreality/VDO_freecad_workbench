@@ -76,6 +76,41 @@ def mostrar_vista(obj: Any) -> None:
         vista.Visibility = True
 
 
+# Propiedad de la vista de un hijo: 'está oculto porque lo oculta su contenedor'. Permite que el
+# contenedor vuelva a mostrarlo sin revelar lo que el usuario ocultó a propósito (BUG-08).
+MARCA_OCULTO_POR_CONTENEDOR = "VDO_OcultoPorContenedor"
+
+
+def fijar_marca_oculto_por_contenedor(vista: Any, valor: bool) -> None:
+    """Marca o desmarca una vista como oculta por su contenedor. Sin marca, no añade propiedad."""
+    if not hasattr(vista, MARCA_OCULTO_POR_CONTENEDOR):
+        if not valor:
+            return
+        vista.addProperty("App::PropertyBool", MARCA_OCULTO_POR_CONTENEDOR, "VDO",
+                          "Oculto porque su contenedor (COCO) está oculto")
+    setattr(vista, MARCA_OCULTO_POR_CONTENEDOR, valor)
+
+
+def propagar_visibilidad(vista_contenedor: Any, vistas_hijos: list[Any]) -> None:
+    """Hace que los hijos sigan la visibilidad de su contenedor (BUG-08). Sin tipos.
+
+    Contenedor oculto: se ocultan los hijos visibles y se marcan. Contenedor visible: se muestran
+    los hijos marcados. Un hijo ya oculto por su cuenta no se marca, así que sigue oculto.
+    Las vistas son ViewProviders de FreeCAD (su propiedad Visibility).
+    """
+    if vista_contenedor.Visibility:
+        for vista in vistas_hijos:
+            if getattr(vista, MARCA_OCULTO_POR_CONTENEDOR, False):
+                fijar_marca_oculto_por_contenedor(vista, False)
+                vista.Visibility = True
+    else:
+        for vista in vistas_hijos:
+            if vista.Visibility:
+                # Primero se oculta (el onChanged del hijo anula su marca) y después se marca.
+                vista.Visibility = False
+                fijar_marca_oculto_por_contenedor(vista, True)
+
+
 def anadir_propiedad_texto(obj: Any, nombre: str, grupo: str,  # objeto FreeCAD sin tipo
                             descripcion: str) -> Any:
     """Añade una propiedad de texto (App::PropertyString) a un objeto FreeCAD (D-31).
