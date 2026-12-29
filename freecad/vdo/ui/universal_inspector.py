@@ -58,14 +58,16 @@ _DIMENSIONES_COCO = ("Ancho", "Alto", "FondoModulo", "Espesor")
 
 
 class _VigiaDimensiones:
-    """Observador de documento de FreeCAD: avisa cuando cambia una medida de un objeto.
+    """Observador de documento de FreeCAD: avisa de cambios de medida y de borrados.
 
-    Sin este aviso el inspector guardaba una copia de las medidas tomada al
-    seleccionar el COCO, y no se enteraba de los cambios de otro escritor (BUG-03).
+    Sin el aviso de medida el inspector guardaba una copia de las medidas tomada al
+    seleccionar el COCO, y no se enteraba de los cambios de otro escritor (BUG-03). Sin el aviso
+    de borrado seguía mostrando un objeto que ya no existe (R15-05).
     """
 
-    def __init__(self, al_cambiar):
+    def __init__(self, al_cambiar, al_borrar=None):
         self._al_cambiar = al_cambiar
+        self._al_borrar = al_borrar
         self._registrado = False
 
     def attach(self):
@@ -81,6 +83,10 @@ class _VigiaDimensiones:
     def slotChangedObject(self, obj, prop):
         if prop in _DIMENSIONES_COCO:
             self._al_cambiar(obj)
+
+    def slotDeletedObject(self, obj):
+        if self._al_borrar is not None:
+            self._al_borrar(obj)
 
 
 class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, QtWidgets.QWidget):
@@ -367,7 +373,7 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
         return self._puente
     def _inicializar_vigia_modelo(self):
         """La vista sigue las medidas del COCO aunque las cambie otro escritor (BUG-03)."""
-        self._vigia = _VigiaDimensiones(self._on_dimension_cambiada)
+        self._vigia = _VigiaDimensiones(self._on_dimension_cambiada, self._on_objeto_borrado)
         self._vigia.attach()
         # Si el widget se destruye sin pasar por closeEvent, también se desregistra.
         self.destroyed.connect(lambda *_: self._vigia.detach())
@@ -388,6 +394,28 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
             self.mostrar_objeto(obj)
         except Exception as exc:
             App.Console.PrintWarning(f"[VDO] Inspector: no se pudo mostrar el objeto de trabajo: {exc}\n")
+
+    def _on_objeto_borrado(self, obj):
+        """Si se borra el objeto que el inspector muestra, el inspector se vacía (R15-05)."""
+        actual = self._obj_actual
+        if actual is None:
+            return
+        if not _objeto_vivo(actual) or _es_el_mismo_objeto(obj, actual):
+            self.vaciar()
+
+    def vaciar(self):
+        """Deja el inspector sin objeto: cabecera, visor, árbol y chasis quedan en blanco."""
+        self._obj_actual = None
+        self._resolved_layout = None
+        self._piezas_calculadas = []
+        self.micro_header.vaciar()
+        if self.preview is not None:
+            self.preview.limpiar()
+        self.master_tree.blockSignals(True)
+        self.master_tree.clear()
+        self.master_tree.blockSignals(False)
+        self.pagina_chasis.vaciar()
+        self._ir_a_nivel(PAGE_CHASIS, VDOSelectionBridge.TARGET_UNKNOWN)
 
     def _on_dimension_cambiada(self, obj):
         actual = self._obj_actual
@@ -419,6 +447,14 @@ class VDOUniversalInspectorWidget(ArbolInspectorMixin, AccionesInspectorMixin, Q
     def closeEvent(self, event):
         self.cerrar_inspector()
         super().closeEvent(event)
+
+
+def _es_el_mismo_objeto(obj, actual):
+    """True si ``obj`` es el mismo objeto de documento que ``actual`` (por documento y nombre)."""
+    try:
+        return obj.Document.Name == actual.Document.Name and obj.Name == actual.Name
+    except ReferenceError:
+        return False
 
 
 __all__ = [

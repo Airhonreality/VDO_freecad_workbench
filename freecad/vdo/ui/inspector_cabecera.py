@@ -164,7 +164,8 @@ class _MicroHeaderWidget(QtWidgets.QFrame):
     def cargar_dimensiones(self, w, h, d, e):
         """Medidas de un COCO: las cuatro son editables."""
         self._fijar_editable(True)
-        self.spin_d.setSpecialValueText("")
+        for spin in (self.spin_w, self.spin_h, self.spin_d, self.spin_e):
+            spin.setSpecialValueText("")
         self._bloqueo_signals = True
         if w is not None and w > 0:
             self.spin_w.setValue(float(w))
@@ -188,6 +189,15 @@ class _MicroHeaderWidget(QtWidgets.QFrame):
         self.spin_d.setSpecialValueText("—")
         self.spin_d.setValue(self.spin_d.minimum())
         self.spin_e.setValue(float(espesor))
+        self._bloqueo_signals = False
+        self._fijar_editable(False)
+
+    def vaciar(self):
+        """Sin objeto: las cuatro medidas quedan en su mínimo, que se ve como "—", y no editables."""
+        self._bloqueo_signals = True
+        for spin in (self.spin_w, self.spin_h, self.spin_d, self.spin_e):
+            spin.setSpecialValueText("—")
+            spin.setValue(spin.minimum())
         self._bloqueo_signals = False
         self._fijar_editable(False)
 
