@@ -195,6 +195,14 @@ class MueblesReferenciaTests(unittest.TestCase):
         self.assertAlmostEqual(fachada.BoundBox.ZMin - lateral.BoundBox.ZMin, 2.0,
                                delta=EPS)
 
+    def test_a_cajon_de_cuadricula_toma_el_ancho_del_modulo(self):
+        # R20-01 (D-20): AnchoModulo es el ancho del COCO; el vano (interior) va en AnchoLibre.
+        doc, coco, _ = self._construir_a()
+        cajon = doc.getObject("Cajon_A_01")
+        self.assertAlmostEqual(float(cajon.AnchoModulo), float(coco.Ancho), delta=EPS)
+        self.assertAlmostEqual(float(cajon.AnchoLibre), float(coco.Ancho) - 2.0 * ESPESOR,
+                               delta=EPS)
+
     # ------------------------------------------------------------------ B
     def _construir_b(self):
         from freecad.vdo.cad.panel import crear_pieza

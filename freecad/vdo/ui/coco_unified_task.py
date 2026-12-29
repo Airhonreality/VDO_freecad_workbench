@@ -295,7 +295,8 @@ class CocoUnifiedTaskPanel(
         # Propiedades de fabricación por defecto del cajón.
         asignar_propiedades(existente, {"AnchoLibre": w})
         asignar_propiedades(existente, {"ProfLibre": float(getattr(coco_obj, "FondoModulo", 580.0))})
-        asignar_propiedades(existente, {"AnchoModulo": w})
+        # AnchoModulo es el ancho del COCO (módulo), no el del vano: R20-01 / D-20.
+        asignar_propiedades(existente, {"AnchoModulo": float(coco_obj.Ancho)})
         asignar_propiedades(existente, {"AltoFrente": h_frente})
         # default 90mm
         asignar_propiedades(existente, {"AltoCaja": float(getattr(coco_obj, "Espesor", 18)) * 5})
