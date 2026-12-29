@@ -82,6 +82,20 @@ def cavidad_interior(alto: float, ancho: float, espesor: float) -> dict[str, flo
     }
 
 
+def medidas_cajon_en_coco(alto: float, ancho: float, espesor: float) -> dict[str, float]:
+    """Medidas por defecto de un cajón que cuelga de un COCO (R15-04).
+
+    ancho_libre (LI) es la cavidad interior del COCO, la misma que usan las divisiones. El ancho
+    de módulo es el del COCO: LI más un espesor en cada costado, la misma relación que tenían los
+    valores fijos de la especificación.
+    """
+    cavidad = cavidad_interior(alto, ancho, espesor)
+    return {
+        "ancho_libre": cavidad["ancho"],
+        "ancho_modulo": max(0.0, float(ancho)),
+    }
+
+
 class Track:
     """Columna o fila de la matriz raíz."""
 

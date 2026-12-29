@@ -228,6 +228,15 @@ class CmdCajonOculta(_ComandoCreacion):
     ES_INSERTO = True
     CONFIG: ClassVar[dict] = {"nombre": "Cajon_Oculta"}
 
+    def _configuracion_con_contenedor(self, seleccion=None):
+        """Con COCO, el ancho por defecto sale de su interior (R15-04); sin COCO, la especificación."""
+        from freecad.vdo.core.layout_modelo import medidas_cajon_en_coco
+        cfg = super()._configuracion_con_contenedor(seleccion)
+        coco = cfg.get("parent_coco")
+        if coco is not None:
+            cfg.update(medidas_cajon_en_coco(coco.Alto, coco.Ancho, coco.Espesor))
+        return cfg
+
 
 # ---------------------------------------------------------------------
 # Herramientas (requieren GUI)
