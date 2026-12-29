@@ -131,7 +131,7 @@ class PanelTaskPanel(VDOTransactionMixin):
         self.edit_etiqueta.setText(getattr(obj, "VDO_Etiqueta", ""))
         self.edit_material.setText(
             getattr(obj, "VDO_Material_Ref", MELAMINA_ESTANDAR))
-        idx = self.combo_orientacion.findText(
+        idx = self.combo_orientacion.findData(
             getattr(obj, "VDO_Orientacion", "horizontal"))
         if idx >= 0:
             self.combo_orientacion.setCurrentIndex(idx)
@@ -196,7 +196,7 @@ class PanelTaskPanel(VDOTransactionMixin):
             spin.interpretText()
 
         self.obj.VDO_Etiqueta = self.edit_etiqueta.text().strip()
-        self.obj.VDO_Orientacion = self.combo_orientacion.currentText()
+        self.obj.VDO_Orientacion = self.combo_orientacion.currentData()
         self.obj.VDO_Material_Ref = self.edit_material.text().strip()
 
         for direccion in DIRECCIONES_CANTO:

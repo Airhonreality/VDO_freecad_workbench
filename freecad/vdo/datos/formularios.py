@@ -116,9 +116,9 @@ PANEL_GRUPOS_ANTES = (
         {"tipo": "texto", "clave": "etiqueta", "etiqueta": "Etiqueta:",
          "tooltip": "Nombre visible de la pieza en el árbol y en la lista de corte."},
         {"tipo": "combo", "clave": "orientacion", "etiqueta": "Orientación:",
-         "items": [(o, None) for o in ORIENTACIONES_VALIDAS],
-         "tooltip": "Horizontal: el largo corre a lo ancho del mueble. "
-                    "Vertical: el largo corre en altura."},
+         "items": [(o.capitalize(), o) for o in ORIENTACIONES_VALIDAS],
+         "tooltip": "Horizontal: tablero tendido; el largo corre a lo ancho y el espesor "
+                    "es vertical. Vertical: tablero de frente; el largo es la altura."},
         {"tipo": "texto", "clave": "material", "etiqueta": "Material:",
          "tooltip": "Referencia de material del manifiesto, por ejemplo "
                     "melamina_standar."},
