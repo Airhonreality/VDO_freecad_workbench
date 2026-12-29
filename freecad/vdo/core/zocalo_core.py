@@ -8,6 +8,7 @@
 # =====================================================================
 
 import operator
+import sys
 from collections.abc import Callable
 from typing import Any
 
@@ -42,6 +43,12 @@ CANTOS_BORDE = {
     "fondo": {"norte": "FX", "sur": "FX", "este": "FX", "oeste": "FX"},
     "amarre": {"norte": "FX", "sur": "FX", "este": "FX", "oeste": "FX"},
 }
+
+
+# Rango de una medida positiva: lo que acepta la propiedad (PropertyLength, double finito, sin
+# tope). Única fuente de ese rango para la UI: el formulario no escribe su propio máximo
+# (R15-03). El mínimo de 1 mm es el de la UI y se conserva; el núcleo solo exige > 0.
+RANGO_MEDIDA_POSITIVA: tuple[float, float] = (1.0, sys.float_info.max)
 
 
 # Regla de medida -> (comparación que rechaza el número frente a 0, mensaje).

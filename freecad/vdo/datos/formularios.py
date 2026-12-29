@@ -16,6 +16,7 @@ from freecad.vdo.core.facade_contract import (
 from freecad.vdo.core.finish import CANTOS_VALIDOS
 from freecad.vdo.core.module_props import ANCLAJE_LABELS, ANCLAJES
 from freecad.vdo.core.simbolos import SIMBOLO_MENOS
+from freecad.vdo.core.zocalo_core import RANGO_MEDIDA_POSITIVA
 
 ITEMS_ANCLAJE = [(ANCLAJE_LABELS.get(a, a), a) for a in ANCLAJES]
 
@@ -56,7 +57,7 @@ PROPIEDAD_ZOCALO = {
 ZOCALO_GRUPOS = (
     ("Dimensiones del mueble", (
         {"tipo": "double_spin", "clave": "ancho", "etiqueta": "Ancho (mm):",
-         "valor_defecto": 600.0, "rango": (1, 4000), "decimales": 1,
+         "valor_defecto": 600.0, "rango": RANGO_MEDIDA_POSITIVA, "decimales": 1,
          "sufijo": " mm",
          "tooltip": "Ancho total del mueble; define el largo de la tira frontal."},
         {"tipo": "double_spin", "clave": "fondo", "etiqueta": "Fondo (mm):",
