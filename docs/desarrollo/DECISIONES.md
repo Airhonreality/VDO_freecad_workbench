@@ -265,3 +265,12 @@ Fuente: sección 5 de `PLAN_CORRECCION_PUNTUACION.md`. Todas aprobadas por el us
 - **DC-08** Capturas (263 en `~/.local/share/vdo-ui/capturas`): se conservan hasta que el siguiente ciclo genere capturas nuevas. Revisable: sí.
 - **DC-09** Tests de HEAD (75 creados desde el 28 de diciembre): se conservan; 73 de 75 pasan. Revisable: sí.
 - **DC-10** Los 9 archivos de tests portables de WIP NO se portan: dependen de código que no está en HEAD. Quedan en la rama WIP. Revisable: sí.
+
+### Hallazgos del proceso
+
+- La ronda R36-02 (botón Subdiv) fue la más cara: unos 185k tokens de C42 y 182k de U38, más 351k de U37 (entrevista del director, §1). Se atribuyó primero a VDO y después al arnés (R38-01) (§2).
+- La prueba de 0f31cf4 llamaba a `click()` sobre un widget suelto y no podía detectar un fallo de entrega del ratón (§1).
+- Decisiones tomadas sin validación humana: D-22, S7, D-49, D-38, D-18, D-51, D-52, D-53, D-54 y D-55. El dock de 515 px se dio por validado sin serlo (§3, §7).
+- La resolución 1920×1080 del arnés no se comprobó contra la del usuario; el arnés tenía un RandR de 1280×1024 hasta U38 (§3).
+- En la sesión principal no se ejecutaron pruebas: las corrieron subagentes y no hay línea de comando exacta registrada (§6).
+- No se midió la imagen de referencia para S6, S7 y D-49; S6 y S7 se tomaron como supuestos (§3, §8).
