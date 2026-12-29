@@ -98,6 +98,48 @@ class ColocacionRelativaTests(unittest.TestCase):
         # Mismo contrato con otro ΔX, otro número de módulos y otros nombres.
         self._comprobar_fila(450.0, ["Tablero_A", "Tablero_B", "Tablero_C", "Tablero_D"])
 
+    def _ancla_x(self, obj):
+        """X del punto de anclaje en mundo: la caja de la forma ya está en mundo."""
+        return obj.Shape.BoundBox.XMin
+
+    def test_tras_borrar_el_ultimo_modulo_la_referencia_vuelve_al_origen(self):
+        # R15-02: A en el origen, B a ΔX 800 de A, se borra B. C a ΔX 800 parte del origen (no de
+        # B, que ya no existe). Antes, la referencia era el punto de B y C quedaba a 1600.
+        _colocar_en_fila(["Panel_Ref_A"], 0.0)
+        _snap_b, (b,) = _colocar_en_fila(["Panel_Ref_B"], 800.0)
+        self.assertAlmostEqual(self._ancla_x(b), 800.0, places=6)
+        self.doc.removeObject(b.Name)
+        self.doc.recompute()
+        snap_c, (c,) = _colocar_en_fila(["Panel_Ref_C"], 800.0)
+        self.assertIsNone(snap_c.last_recibidos[0])
+        self.assertAlmostEqual(self._ancla_x(c), 800.0, places=6)
+
+    def test_otros_valores_tras_borrar_vuelven_al_origen(self):
+        # Mismo contrato con otros ΔX y otro número de módulos.
+        _colocar_en_fila(["Panel_Ref_D"], 0.0)
+        _snap_e, (e,) = _colocar_en_fila(["Panel_Ref_E"], 450.0)
+        _snap_f, (f,) = _colocar_en_fila(["Panel_Ref_F"], 450.0)
+        self.assertAlmostEqual(self._ancla_x(f), 900.0, places=6)
+        self.doc.removeObject(f.Name)
+        self.doc.removeObject(e.Name)
+        self.doc.recompute()
+        snap_g, (g,) = _colocar_en_fila(["Panel_Ref_G"], 1000.0)
+        self.assertIsNone(snap_g.last_recibidos[0])
+        self.assertAlmostEqual(self._ancla_x(g), 1000.0, places=6)
+
+    def test_nombre_reutilizado_no_hereda_la_referencia_del_borrado(self):
+        # FreeCAD reutiliza el Name tras borrar. La referencia se liga al objeto (Name e ID),
+        # no solo al nombre: un módulo nuevo con el mismo nombre no es el que se borró.
+        _colocar_en_fila(["Panel_Ref_H"], 0.0)
+        _snap_i, (i,) = _colocar_en_fila(["Panel_Ref_I"], 800.0)
+        nombre_borrado = i.Name
+        self.doc.removeObject(i.Name)
+        self.doc.recompute()
+        snap_j, (j,) = _colocar_en_fila([nombre_borrado], 800.0)
+        self.assertEqual(j.Name, nombre_borrado)
+        self.assertIsNone(snap_j.last_recibidos[0])
+        self.assertAlmostEqual(self._ancla_x(j), 800.0, places=6)
+
     def test_referencia_no_se_mezcla_entre_documentos(self):
         # Tras colocar en un documento, el primer módulo de otro documento parte del origen.
         _colocar_en_fila(["Panel_Doc_A1", "Panel_Doc_A2"], 800.0)

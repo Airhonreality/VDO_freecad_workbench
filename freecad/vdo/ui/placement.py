@@ -235,7 +235,7 @@ class ColocadorModulo:
         # Un módulo colocado queda visible aunque no se haya movido el ratón antes del clic.
         self._mostrar()
         if self._punto is not None:
-            registrar_punto_colocado(self.obj.Document, self._punto)
+            registrar_punto_colocado(self.obj, self._punto)
         if self.on_done:
             self.on_done()
 

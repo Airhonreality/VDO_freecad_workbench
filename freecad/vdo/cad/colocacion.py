@@ -161,23 +161,32 @@ def aplicar_colocacion(obj: Any, punto: Any, plan: PlanColocacion) -> None:
     escribir_pose(obj, App.Placement(base, plan.rot))
 
 
-# Último punto de anclaje colocado, por documento (clave: doc.Uid). Es la referencia del
-# modo relativo de la colocación: el mismo papel que `last` en Draft. Vive aquí, no en la
-# herramienta, para que cualquier entrada relativa (ΔX, ΔY, ΔZ) use una única fuente.
-_ULTIMO_PUNTO: dict[str, Any] = {}
+# Último punto de anclaje colocado, por documento (clave: doc.Uid), con la identidad del módulo
+# que se colocó. Es la referencia del modo relativo de la colocación: el mismo papel que `last`
+# en Draft. Vive aquí, no en la herramienta, para que cualquier entrada relativa (ΔX, ΔY, ΔZ)
+# use una única fuente. Es válida mientras ese módulo exista (R15-02): si se borra, la
+# referencia vuelve al origen.
+_ULTIMO_PUNTO: dict[str, tuple[str, int, Any]] = {}
 
 
 def punto_de_referencia(doc: Any) -> Any | None:
-    """Último punto de anclaje colocado en ``doc``; None si el documento aún no tiene ninguno."""
+    """Último punto colocado en ``doc`` si su módulo sigue existiendo; None si no hay o se borró."""
     if doc is None:
         return None
-    punto = _ULTIMO_PUNTO.get(doc.Uid)
-    return None if punto is None else App.Vector(punto)
+    registro = _ULTIMO_PUNTO.get(doc.Uid)
+    if registro is None:
+        return None
+    nombre, id_objeto, punto = registro
+    # Nombre e ID: FreeCAD reutiliza el Name tras borrar, pero no el ID.
+    obj = doc.getObject(nombre)
+    if obj is None or obj.ID != id_objeto:
+        return None
+    return App.Vector(punto)
 
 
-def registrar_punto_colocado(doc: Any, punto: Any) -> None:
-    """Recuerda ``punto`` como referencia de la siguiente colocación en ``doc``."""
-    _ULTIMO_PUNTO[doc.Uid] = App.Vector(punto)
+def registrar_punto_colocado(obj: Any, punto: Any) -> None:
+    """Recuerda ``punto`` como referencia de la siguiente colocación, ligada al módulo ``obj``."""
+    _ULTIMO_PUNTO[obj.Document.Uid] = (obj.Name, obj.ID, App.Vector(punto))
 
 
 def colocar_modulo(doc: Any,  # documento FreeCAD sin tipo
