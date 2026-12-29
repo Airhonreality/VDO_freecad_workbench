@@ -14,7 +14,7 @@ from typing import Any
 
 from freecad.vdo.cad.cajon import make_cajon
 from freecad.vdo.cad.coco import make_coco
-from freecad.vdo.cad.guardian import vdo_guard
+from freecad.vdo.cad.guardian import asegurar_documento, vdo_guard
 from freecad.vdo.cad.panel import crear_pieza
 from freecad.vdo.cad.propiedades import add_common_props as _cad_add_common_props
 from freecad.vdo.cad.propiedades import mostrar_vista as _cad_mostrar_vista
@@ -98,17 +98,14 @@ def crear_modulo_interactivo(
     """
     spec = get_spec(module_key)
 
-    doc = vdo_guard()
-    if doc is None:
-        import FreeCAD as App
-        App.Console.PrintError(
-            "[VDO] No hay documento activo para crear el módulo.\n")
-        return None
-
+    doc = asegurar_documento()
     cfg = _config_creacion(spec, doc, config, module_key)
     tx_propia = _abrir_transaccion(doc, spec, module_key)
 
     try:
+        # Dentro de la transacción del módulo (R21-03): si el usuario cancela, abortar deshace
+        # también las hojas Params y Params_Melamina, y no quedan en su documento.
+        vdo_guard(doc)
         obj = spec["factory_fn"](doc, cfg)
     except ParametroInvalido:
         # Medida rechazada antes de crear nada: no debe quedar la transacción abierta.
