@@ -46,6 +46,62 @@ def expresiones_orientacion(orientacion: str) -> tuple[str, str, str]:
     return "ancho", "fondo", "espesor"
 
 
+# Medidas del panel, en el orden del marco canónico: makeBox(largo, ancho, espesor).
+MEDIDAS_PANEL: tuple[str, str, str] = ("largo", "ancho", "espesor")
+_EJES_MUNDO: tuple[str, str, str] = ("X", "Y", "Z")
+
+# Rótulo de la medida Largo en la cabecera: en vertical es la altura.
+_ROTULO_LARGO: dict[str, str] = {"horizontal": "Largo", "vertical": "Alto"}
+
+
+def ejes_panel(orientacion: str) -> dict[str, str]:
+    """Medida del panel (largo, ancho, espesor) que va a lo largo de cada eje del mundo.
+
+    La tabla de ejes vive en el manifiesto (orientaciones.<o>.ejes), expresada en nombres de
+    Params. Aquí se traduce a medidas del panel con expresiones_orientacion, que es la única regla
+    de qué Params son Largo, Ancho y Espesor.
+    """
+    por_parametro = dict(zip(expresiones_orientacion(orientacion), MEDIDAS_PANEL))
+    try:
+        return {eje: por_parametro[parametro]
+                for eje, parametro in VDO_D.obtener_mapeo_orientacion(orientacion).items()}
+    except KeyError as exc:
+        raise ValueError(
+            f"Orientación '{orientacion}': el eje {exc} no corresponde a una medida del "
+            "panel.") from exc
+
+
+def _determinante(m: tuple[tuple[int, int, int], ...]) -> int:
+    return (m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+            - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+            + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]))
+
+
+def matriz_orientacion(orientacion: str) -> tuple[tuple[int, int, int], ...]:
+    """Giro que lleva el marco canónico del panel (largo, ancho, espesor) a los ejes del mundo.
+
+    Fila k: eje del mundo k (X, Y, Z). Columna j: medida canónica j. Cada medida va a un solo eje
+    (permutación) y el determinante es +1 (giro, no reflejo). Horizontal da la identidad.
+    """
+    ejes = ejes_panel(orientacion)
+    filas = []
+    for eje in _EJES_MUNDO:
+        fila = [0, 0, 0]
+        fila[MEDIDAS_PANEL.index(ejes[eje])] = 1
+        filas.append(tuple(fila))
+    m = (filas[0], filas[1], filas[2])
+    es_permutacion = all(sum(m[f][c] for f in range(3)) == 1 for c in range(3))
+    if not es_permutacion or _determinante(m) != 1:
+        raise ValueError(f"Orientación '{orientacion}': la tabla de ejes no es un giro.")
+    return m
+
+
+def rotulo_largo(orientacion: str) -> str:
+    """Rótulo de la medida Largo en la cabecera del inspector ("Largo", o "Alto" en vertical)."""
+    VDO_D.obtener_mapeo_orientacion(orientacion)  # valida el vocabulario
+    return _ROTULO_LARGO[orientacion]
+
+
 def _numero_de_surcos(valor: Any) -> int:
     """Entero >= 0. Acepta un float con valor entero (lo que devuelve un spin o una propiedad)."""
     es_numero = isinstance(valor, (int, float)) and not isinstance(valor, bool)

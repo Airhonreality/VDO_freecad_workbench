@@ -69,13 +69,16 @@ class FresadoSurcosVolumenTests(unittest.TestCase):
         panel = _panel_vertical(self.doc, "Columna_Huecos", largo, ancho, espesor)
         _fijar_fresado(panel, 4, 6.0, 8.0)
         self.doc.recompute()
+        # Vertical (D-32): los surcos se reparten en X (ancho), su profundidad va en Y (espesor) y
+        # recorren Z (largo, la altura). Ronda 27 corrige estas coordenadas (eran las del marco
+        # canónico, antes de girar el sólido).
         paso = ancho / 5.0
-        z_en_surco = espesor - 8.0 / 2.0
+        y_en_surco = espesor - 8.0 / 2.0
         for k in range(1, 5):
             with self.subTest(surco=k):
-                punto = App.Vector(largo / 2.0, paso * k, z_en_surco)
+                punto = App.Vector(paso * k, y_en_surco, largo / 2.0)
                 self.assertFalse(panel.Shape.isInside(punto, 1e-6, True))
-        entre_surcos = App.Vector(largo / 2.0, paso * 0.5, z_en_surco)
+        entre_surcos = App.Vector(paso * 0.5, y_en_surco, largo / 2.0)
         self.assertTrue(panel.Shape.isInside(entre_surcos, 1e-6, True))
 
     def test_sin_surcos_el_volumen_es_el_del_tablero(self):

@@ -97,14 +97,15 @@ class PanelFresadoEnCocoTests(unittest.TestCase):
                                ancho * largo * espesor - surcos * w * d * largo, delta=1.0)
 
         # Los surcos viajan con el panel: su centro sigue fuera del sólido en la nueva posición.
+        # Vertical (D-32): surcos en X (ancho), profundidad en Y, a lo largo de Z (alto).
         paso = ancho / (surcos + 1)
         for k in range(1, surcos + 1):
             with self.subTest(surco=k):
-                local = App.Vector(largo / 2.0, paso * k, espesor - d / 2.0)
+                local = App.Vector(paso * k, espesor - d / 2.0, largo / 2.0)
                 punto = panel.Placement.multVec(local)
                 self.assertFalse(panel.Shape.isInside(punto, 1e-6, True))
         # Control: entre dos surcos el tablero sigue macizo (la comprobación anterior no es trivial).
-        entre = panel.Placement.multVec(App.Vector(largo / 2.0, paso * 0.5, espesor / 2.0))
+        entre = panel.Placement.multVec(App.Vector(paso * 0.5, espesor / 2.0, largo / 2.0))
         self.assertTrue(panel.Shape.isInside(entre, 1e-6, True))
 
 

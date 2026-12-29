@@ -21,6 +21,7 @@ from freecad.vdo.core.panel_core import (
     _validar_orientacion,
     centros_surcos,
     expresiones_orientacion,
+    matriz_orientacion,
     validar_fresado,
 )
 from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
@@ -128,6 +129,29 @@ def fresar_surcos(forma: Any, largo: float, ancho: float, espesor: float,
             -MARGEN_CORTE_MM, centro - ancho_surco / 2.0, espesor - profundidad))
         forma = forma.cut(herramienta)
     return forma
+
+
+_MATRIZ_IDENTIDAD = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+
+
+def orientar_solido(forma: Any, orientacion: str) -> Any:
+    """Gira el sólido del marco canónico (largo, ancho, espesor) a los ejes de su orientación.
+
+    Horizontal es la identidad: el sólido no cambia. Vertical lo pone de frente (tablero en XZ).
+    El giro lo da core/panel_core.matriz_orientacion; aquí solo se aplica. Se llama una vez, al
+    final, así el fresado y el reengrose (en el marco canónico) giran con el panel.
+    """
+    matriz = matriz_orientacion(orientacion)
+    if matriz == _MATRIZ_IDENTIDAD:
+        return forma
+    App = _get_app()
+    valores: list[float] = []
+    for fila in matriz:
+        valores.extend([float(v) for v in fila] + [0.0])
+    valores.extend([0.0, 0.0, 0.0, 1.0])
+    # transformShape hornea el giro en la geometría (Placement identidad). Con transformed() el giro
+    # queda en el Placement de la forma y FreeCAD lo descarta al recalcular.
+    return forma.transformShape(App.Matrix(*valores), True)
 
 
 def _limpiar_expresion(obj: Any, prop: str) -> None:
@@ -245,19 +269,20 @@ class PanelFeature:
         mod = VDO_RE_MODIFICADOR.desde_objeto(fp)
         if hasattr(fp, "VDO_Reengrose_JSON"):
             fp.VDO_Reengrose_JSON = mod.to_json()
-        if not mod.activo:
-            fp.Shape = base
-            return
-        geo = VDO_RE_GEOMETRIA.calcular_geometria_reengrose(
-            {"nombre": fp.Label or fp.Name,
-             "largo": largo, "ancho": ancho, "espesor": espesor},
-            mod)
-        shapes = [base]
-        for pieza in geo["refuerzos"]:
-            forma = forma_ref(pieza)
-            if forma is not None:
-                shapes.append(forma)
-        fp.Shape = _get_part().makeCompound(shapes)
+        forma = base
+        if mod.activo:
+            geo = VDO_RE_GEOMETRIA.calcular_geometria_reengrose(
+                {"nombre": fp.Label or fp.Name,
+                 "largo": largo, "ancho": ancho, "espesor": espesor},
+                mod)
+            shapes = [base]
+            for pieza in geo["refuerzos"]:
+                forma_pieza = forma_ref(pieza)
+                if forma_pieza is not None:
+                    shapes.append(forma_pieza)
+            forma = _get_part().makeCompound(shapes)
+        fp.Shape = orientar_solido(
+            forma, getattr(fp, "VDO_Orientacion", VDO_D.ORIENTACION_DEFAULT))
 
     def dumps(self) -> None:
         return None
