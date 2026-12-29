@@ -194,11 +194,10 @@ class PaginaVano(_PaginaBase):
         self.stack_dock.setCurrentIndex(idx)
 
     def _on_dock_clicked(self, habitante):
+        # D-45 y D-46: cualquier botón del dock solo muestra su panel. La acción sobre el vano
+        # la emite el botón Aplicar del panel (_aplicar_subdivision, _aplicar_cajon,
+        # _aplicar_puerta, _aplicar_vacio). Aquí no se emite nada.
         self._seleccionar_dock(habitante)
-
-        # D-45: Subdiv solo abre el panel; la división se aplica con "Aplicar Subdivisión".
-        if habitante == "subdividir":
-            return
 
         if habitante == "puerta":
             h = HH.resolve_hinge("parche")
@@ -208,8 +207,6 @@ class PaginaVano(_PaginaBase):
             s = HH.resolve_drawer_slide(OCULTA, BLUM_TANDEM)
             if s:
                 self.lbl_cajon_hub.setText(f"{s.get('nombre')} · ${s.get('precio_unitario', 0.0):.2f} {s.get('moneda', 'USD')}")
-
-        self.sigHabitanteCambiado.emit(habitante, self.get_habitante_config())
 
     def _aplicar_subdivision(self):
         # Aplicar subdivisión es una intención de subdividir: el dock pasa a ese modo

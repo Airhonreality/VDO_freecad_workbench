@@ -245,20 +245,37 @@ class TestWorkbenchConvergence(unittest.TestCase):
         self.assertEqual(p_vano.stack_dock.currentIndex(), 0)
         self.assertEqual(len(eventos), n_eventos)
 
-        # 2. Clic en Cajón
+        # 2. Clic en Cajón: abre el panel y no emite (D-46); la emisión la hace Insertar Cajón.
+        n_eventos = len(eventos)
         p_vano.btn_dock["cajon"].click()
         self.assertEqual(p_vano.stack_dock.currentIndex(), 1)
+        self.assertEqual(len(eventos), n_eventos)
+        self._pulsar_aplicar_del_panel(p_vano, "Insertar Cajón")
         self.assertEqual(eventos[-1][0], "cajon")
 
-        # 3. Clic en Puerta
+        # 3. Clic en Puerta: igual que Cajón.
+        n_eventos = len(eventos)
         p_vano.btn_dock["puerta"].click()
         self.assertEqual(p_vano.stack_dock.currentIndex(), 2)
+        self.assertEqual(len(eventos), n_eventos)
+        self._pulsar_aplicar_del_panel(p_vano, "Insertar Puerta")
         self.assertEqual(eventos[-1][0], "puerta")
 
-        # 4. Clic en Vacío
+        # 4. Clic en Vacío: igual que Cajón.
+        n_eventos = len(eventos)
         p_vano.btn_dock["vacio"].click()
         self.assertEqual(p_vano.stack_dock.currentIndex(), 3)
+        self.assertEqual(len(eventos), n_eventos)
+        self._pulsar_aplicar_del_panel(p_vano, "Restaurar Vacío")
         self.assertEqual(eventos[-1][0], "vacio")
+
+    def _pulsar_aplicar_del_panel(self, pagina, texto):
+        """Pulsa el botón Aplicar del panel del dock que contiene `texto`."""
+        from freecad.vdo.qt_compat import QtWidgets
+
+        boton = next(b for b in pagina.findChildren(QtWidgets.QPushButton) if texto in b.text())
+        boton.click()
+        self.qapp.processEvents()
 
     def test_interaccion_box_controller_pieza(self):
         """Ciclar esquinas y bordes en Cuadrado Figma no produce fallas."""
