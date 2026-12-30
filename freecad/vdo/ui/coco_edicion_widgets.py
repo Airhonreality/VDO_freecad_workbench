@@ -10,6 +10,7 @@ from freecad.vdo.core.aperturas import (
     APERTURA_PUSH_OPEN,
     APERTURA_TIRADOR,
 )
+from freecad.vdo.core.defaults import ESPESOR_DEFAULT
 from freecad.vdo.core.layout_modelo import AXIS_X, LayoutError
 from freecad.vdo.qt_compat import QtWidgets
 from freecad.vdo.ui.coco_arbol_pintado import ROLE_DATA
@@ -308,9 +309,8 @@ class EdicionDivisionesMixin:
                 }.get(self.combo_puerta_apertura.currentText(), APERTURA_TIRADOR),
                 "hardware_sku": self.combo_puerta_herraje.currentText(),
                 "vdo_vano_id": f"({col},{row})",
-                "ancho": 0.0,  # Se rellena en construir_insertos desde el resolved
-                "alto": 0.0,
-                "espesor": 18,
+                # Sin ancho/alto: la medida es la del vano resuelto (coco_unified_task).
+                "espesor": ESPESOR_DEFAULT,
                 "pos_x": 0.0,
                 "pos_y": 0.0,
                 "pos_z": 0.0,
@@ -326,7 +326,7 @@ class EdicionDivisionesMixin:
                 "vdo_vano_id": f"({col},{row})",
                 "ancho": 0.0,
                 "alto": 0.0,
-                "espesor": 18,
+                "espesor": ESPESOR_DEFAULT,
                 "pos_x": 0.0,
                 "pos_y": 0.0,
                 "pos_z": 0.0,

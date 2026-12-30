@@ -33,6 +33,12 @@ from freecad.vdo.core.aperturas import (
     APERTURA_TIRADOR,
 )
 from freecad.vdo.core.cajon_calculo_bloques import delta_efectivo
+from freecad.vdo.core.defaults import (
+    CAJON_FACHADA_DEFAULT,
+    CAJON_FONDO_DEFAULT,
+    CAJON_GROSOR_DEFAULT,
+    ESPESOR_DEFAULT,
+)
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.facade_contract import CALLE_ENTRE_FRENTES_DEFAULT
 from freecad.vdo.datos.valores import BLUM_TANDEM
@@ -209,11 +215,11 @@ class CocoUnifiedTaskPanel(
             "sistema_apertura", APERTURA_TIRADOR)})
         asignar_propiedades(existente, {"HardwareSKU": cfg.get("hardware_sku", "")})
         asignar_propiedades(existente, {"VDO_Vano_ID": cfg.get("vdo_vano_id", "")})
-        # El formulario deja ancho/alto/pos_x/pos_z en 0.0: la medida y la posición
-        # salen de la celda resuelta, no de la configuración.
-        asignar_propiedades(existente, {"Ancho": float(cfg.get("ancho") or w)})
-        asignar_propiedades(existente, {"Alto": float(cfg.get("alto") or h)})
-        asignar_propiedades(existente, {"Espesor": int(cfg.get("espesor", 18))})
+        # La medida es la del vano resuelto (el vano manda). Ancho y Alto son de solo lectura
+        # en el editor mientras la puerta esté vinculada (bloquear_medidas_vinculadas).
+        asignar_propiedades(existente, {"Ancho": float(w)})
+        asignar_propiedades(existente, {"Alto": float(h)})
+        asignar_propiedades(existente, {"Espesor": int(cfg.get("espesor", ESPESOR_DEFAULT))})
         px, pz = posicion_insertos_en_coco(
             float(coco_obj.Alto), float(coco_obj.Ancho), float(coco_obj.Espesor), x, z)
         asignar_propiedades(existente, {"VDO_Anclaje": cfg.get("anclaje", "inferior_izquierda_frente")})
@@ -300,9 +306,9 @@ class CocoUnifiedTaskPanel(
         asignar_propiedades(existente, {"AltoFrente": h_frente})
         # default 90mm
         asignar_propiedades(existente, {"AltoCaja": float(getattr(coco_obj, "Espesor", 18)) * 5})
-        asignar_propiedades(existente, {"GrosorCaja": 16.0})
-        asignar_propiedades(existente, {"GrosorFondo": 6.0})
-        asignar_propiedades(existente, {"GrosorFachada": 18.0})
+        asignar_propiedades(existente, {"GrosorCaja": float(CAJON_GROSOR_DEFAULT)})
+        asignar_propiedades(existente, {"GrosorFondo": float(CAJON_FONDO_DEFAULT)})
+        asignar_propiedades(existente, {"GrosorFachada": float(CAJON_FACHADA_DEFAULT)})
         asignar_propiedades(existente, {"MarcaCorredera": marca})
         asignar_propiedades(existente, {"LongitudGuia": 0.0})
         asignar_propiedades(existente, {"MontajeTrasera": "entre_laterales"})
