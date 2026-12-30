@@ -61,7 +61,6 @@ def panel_falso(editor=None):
         _eliminar_huerfanos = P._eliminar_huerfanos
         _construir_puerta = P._construir_puerta
         _construir_cajones = P._construir_cajones
-        _asignar_propiedades_cajon = P._asignar_propiedades_cajon
 
     panel = _PanelFalso()
     if editor is not None:

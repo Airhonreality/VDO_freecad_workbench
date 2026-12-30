@@ -107,6 +107,25 @@ class InsertosCeldaTests(unittest.TestCase):
         self.assertAlmostEqual(bb.ZMax, 18.0 + 1590.0, places=2)
         self.assertEqual(fachada.ParentCOCO.Name, coco.Name)
 
+    def test_f_recortes_parche_llegan_al_objeto_y_el_vano_manda(self):
+        from freecad.vdo.cad.insertos_celda import construir_puerta_en_celda
+        coco = _coco("COCO_F")
+        cfg = {"nombre": "Puerta_F", "tipo_montaje": "Parche", "sentido_apertura": "Izquierda",
+               "sistema_apertura": "tirador", "ancho": 999.0}
+        sin_vecino = construir_puerta_en_celda(coco, cfg, 0.0, 0.0, 508.0, 744.0)
+        self.doc.recompute()
+        self.assertAlmostEqual(float(sin_vecino.RecorteIzq), 0.0, places=3)
+        self.assertAlmostEqual(float(sin_vecino.RecorteDer), 0.0, places=3)
+        # La medida la manda el vano resuelto, no la de cfg.
+        self.assertAlmostEqual(float(sin_vecino.Ancho), 508.0, places=3)
+
+        con_vecino = construir_puerta_en_celda(coco, dict(cfg, nombre="Puerta_F2"),
+                                               0.0, 0.0, 508.0, 744.0,
+                                               recorte_izq=12.0, recorte_der=0.0)
+        self.doc.recompute()
+        self.assertAlmostEqual(float(con_vecino.RecorteIzq), 12.0, places=3)
+        self.assertAlmostEqual(float(con_vecino.RecorteDer), 0.0, places=3)
+
     def test_e_prof_libre_por_defecto_y_explicita_desde_cfg(self):
         from freecad.vdo.cad.insertos_celda import construir_cajones_en_celda
         from freecad.vdo.datos.valores import BLUM_TANDEM
@@ -122,7 +141,7 @@ class InsertosCeldaTests(unittest.TestCase):
                                              0.0, 0.0, 1034.0, 744.0)
         self.doc.recompute()
         self.assertAlmostEqual(float(con_cfg[0].ProfLibre), 560.0, places=3)
-        # AltoCaja sin cfg: espesor * 5 = 90 (default de la GUI).
+        # AltoCaja sin cfg: ALTO_CAJA_COCO = 90 (default de la GUI, sin depender del espesor).
         self.assertAlmostEqual(float(sin_cfg[0].AltoCaja), 90.0, places=3)
 
 
