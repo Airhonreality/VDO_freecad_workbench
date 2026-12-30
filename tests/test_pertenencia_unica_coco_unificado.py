@@ -34,7 +34,6 @@ def _panel_falso():
         _eliminar_huerfanos = P._eliminar_huerfanos
         _construir_cajones = P._construir_cajones
         _construir_puerta = P._construir_puerta
-        _asignar_propiedades_cajon = P._asignar_propiedades_cajon
 
     return _PanelFalso
 
@@ -130,7 +129,7 @@ class PertenenciaUnicaCocoUnificadoTests(unittest.TestCase):
 
     def test_el_panel_usa_el_escritor_unico_de_la_pertenencia(self):
         from freecad.vdo.cad import cascada_borrado
-        from freecad.vdo.ui import coco_unified_task as modulo
+        from freecad.vdo.cad import insertos_celda as modulo
         self.assertIs(modulo.asociar_inserto, cascada_borrado.asociar_inserto)
 
         with mock.patch.object(modulo, "asociar_inserto",

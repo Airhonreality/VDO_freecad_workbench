@@ -34,7 +34,6 @@ def _panel_falso():
         _eliminar_huerfanos = P._eliminar_huerfanos
         _construir_cajones = P._construir_cajones
         _construir_puerta = P._construir_puerta
-        _asignar_propiedades_cajon = P._asignar_propiedades_cajon
 
     return _PanelFalso
 

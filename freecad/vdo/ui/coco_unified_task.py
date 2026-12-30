@@ -9,44 +9,25 @@ import logging
 
 import FreeCAD as App
 
-from freecad.vdo.cad.cascada_borrado import asociar_inserto, insertos_propios
+from freecad.vdo.cad.cascada_borrado import insertos_propios
 from freecad.vdo.cad.documento import (
-    crear_objeto,
     eliminar_objeto,
     recalcular_activo,
+)
+from freecad.vdo.cad.insertos_celda import (
+    construir_cajones_en_celda,
+    construir_puerta_en_celda,
 )
 from freecad.vdo.cad.propiedades import (
     add_common_props,
     anadir_propiedad_texto,
-    asignar_placement_local,
-    asignar_propiedades,
 )
 from freecad.vdo.cad.solapes_coco import detectar_solapes_coco
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
-from freecad.vdo.cad.colocacion_insertos import posicion_insertos_en_coco
-from freecad.vdo.core.aperturas import (
-    APERTURA_45_GRADOS,
-    APERTURA_GOLA,
-    APERTURA_PUSH_OPEN,
-    APERTURA_TIRADOR,
-)
-from freecad.vdo.core.defaults import (
-    CAJON_FACHADA_DEFAULT,
-    CAJON_FONDO_DEFAULT,
-    CAJON_GROSOR_DEFAULT,
-    ESPESOR_DEFAULT,
-)
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.layout_matriz import celda_de_contenido
 from freecad.vdo.core.facade_contract import MONTAJE_PARCHE
 from freecad.vdo.core.parche_vecinos import CeldaHoja, recortes_parche_vecinos
-from freecad.vdo.core.posicion_insertos import (
-    FONDO_MODULO_DEFAULT,
-    delta_cajon,
-    medidas_cajon,
-    posiciones_cajones,
-)
-from freecad.vdo.datos.valores import BLUM_TANDEM
 from freecad.vdo.qt_compat import QtWidgets
 from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.coco_unified_celdas import CocoUnifiedCeldasMixin
@@ -85,6 +66,18 @@ def _recortes_parche_vecinos(contenido_tuplas, layout, resolved_map):
         for hoja in resolved_map.values() if not hoja.children
     ]
     return recortes_parche_vecinos(celdas)
+
+
+def _vista_puerta(obj):
+    """ViewProvider de una puerta nueva. Solo con GUI: la escritura del inserto vive en cad/."""
+    from freecad.vdo.ui.view_provider_base import ViewProviderPuerta
+    ViewProviderPuerta(obj.ViewObject)
+
+
+def _vista_cajon(obj):
+    """ViewProvider de un cajón nuevo. Solo con GUI."""
+    from freecad.vdo.ui.view_provider_base import ViewProviderCajon
+    ViewProviderCajon(obj.ViewObject)
 
 
 class CocoUnifiedTaskPanel(
@@ -222,135 +215,20 @@ class CocoUnifiedTaskPanel(
                         f"[VDO] No se pudo remover el hijo {hijo.Name}")
 
     def _construir_puerta(self, doc, coco_obj, cfg, x, z, w, h, hijos_nuevos):
-        """Crea o actualiza una puerta como hijo del COCO."""
-        nombre = cfg.get("nombre", f"Puerta_{coco_obj.Name}")
-        # Buscar si ya existe
-        existente = None
-        for hijo in list(insertos_propios(coco_obj)):
-            if hijo.Name == nombre:
-                existente = hijo
-                break
-
-        if existente is None:
-            existente = crear_objeto(doc, "Part::FeaturePython", nombre)
-            from freecad.vdo.cad.puerta import PuertaFeature
-            PuertaFeature(existente)
-            if App.GuiUp:
-                from freecad.vdo.ui.view_provider_base import ViewProviderPuerta
-                ViewProviderPuerta(existente.ViewObject)
-
-        # Propiedades de la puerta
-        asignar_propiedades(existente, {"TipoSistema": cfg.get("tipo_sistema", "Batiente Vertical")})
-        asignar_propiedades(existente, {"TipoMontaje": cfg.get("tipo_montaje", "Parche")})
-        asignar_propiedades(existente, {"SentidoApertura": cfg.get("sentido_apertura", "Izquierda")})
-        asignar_propiedades(existente, {"SistemaApertura": cfg.get(
-            "sistema_apertura", APERTURA_TIRADOR)})
-        asignar_propiedades(existente, {"HardwareSKU": cfg.get("hardware_sku", "")})
-        asignar_propiedades(existente, {"VDO_Vano_ID": cfg.get("vdo_vano_id", "")})
-        # Recorte de la sobresalida Parche por vecino Parche contiguo (0 = sin vecino).
-        from freecad.vdo.cad.puerta import props_recortes_parche
-        props_recortes_parche(existente)
-        asignar_propiedades(existente, {"RecorteIzq": float(cfg.get("recorte_izq", 0.0))})
-        asignar_propiedades(existente, {"RecorteDer": float(cfg.get("recorte_der", 0.0))})
-        # La medida es la del vano resuelto (el vano manda). Ancho y Alto son de solo lectura
-        # en el editor mientras la puerta esté vinculada (bloquear_medidas_vinculadas).
-        asignar_propiedades(existente, {"Ancho": float(w)})
-        asignar_propiedades(existente, {"Alto": float(h)})
-        asignar_propiedades(existente, {"Espesor": int(cfg.get("espesor", ESPESOR_DEFAULT))})
-        px, pz = posicion_insertos_en_coco(
-            float(coco_obj.Alto), float(coco_obj.Ancho), float(coco_obj.Espesor), x, z)
-        asignar_propiedades(existente, {"VDO_Anclaje": cfg.get("anclaje", "inferior_izquierda_frente")})
-
-        # Vínculo padre-hijo (único escritor: asociar_inserto)
-        asociar_inserto(coco_obj, existente)
-        asignar_placement_local(existente, App.Placement(
-            App.Vector(px, float(cfg.get("pos_y", 0.0)), pz), App.Rotation()))
-
-        hijos_nuevos.append(existente)
+        """Crea o actualiza una puerta como hijo del COCO (escritura en cad/insertos_celda)."""
+        puerta = construir_puerta_en_celda(
+            coco_obj, cfg, x, z, w, h,
+            recorte_izq=float(cfg.get("recorte_izq", 0.0)),
+            recorte_der=float(cfg.get("recorte_der", 0.0)),
+            adjuntar_vista=_vista_puerta if App.GuiUp else None)
+        hijos_nuevos.append(puerta)
 
     def _construir_cajones(self, doc, coco_obj, cfg, x, z, w, h, hijos_nuevos):
         """Crea o actualiza cajones (1 o más, torre apilada) como hijos del COCO."""
-        cantidad = int(cfg.get("cantidad", 1))
-        corredera = cfg.get("corredera", "Oculta")
-        apertura = cfg.get("apertura", "Tirador")
-        nombre_base = cfg.get("nombre", f"Cajon_{coco_obj.Name}")
-        marca = cfg.get("marca", BLUM_TANDEM)  # QA-D19: la marca configurada, no BLUM_TANDEM fijo
-
-        from freecad.vdo.core.cajon_correderas import (
-            CORREDERA_OCULTA,
-            CORREDERA_TELESCOPICA,
-        )
-        tipo_corredera = CORREDERA_OCULTA if corredera == "Oculta" else CORREDERA_TELESCOPICA
-        # Medidas del cajón (ProfLibre, AltoFrente, AltoCaja) y posiciones: regla única en
-        # core/posicion_insertos. Lo explícito en cfg manda; lo demás es la regla por defecto.
-        espesor = float(coco_obj.Espesor)
-        medidas = medidas_cajon(h, cantidad, espesor,
-                                float(getattr(coco_obj, "FondoModulo", FONDO_MODULO_DEFAULT)),
-                                cfg)
-        posiciones = posiciones_cajones(
-            float(coco_obj.Alto), float(coco_obj.Ancho), espesor, x, z,
-            delta_cajon(marca, tipo_corredera), medidas["alto_frente"], cantidad)
-
-        apertura_map = {
-            "Tirador": APERTURA_TIRADOR,
-            "Gola": APERTURA_GOLA,
-            "45°": APERTURA_45_GRADOS,
-            "Push": APERTURA_PUSH_OPEN,
-        }
-        sistema_apertura = apertura_map.get(apertura, APERTURA_TIRADOR)
-
-        for i in range(cantidad):
-            nombre = f"{nombre_base}_{i + 1:02d}"
-            # Buscar si ya existe
-            existente = None
-            for hijo in list(insertos_propios(coco_obj)):
-                if hijo.Name == nombre:
-                    existente = hijo
-                    break
-
-            if existente is None:
-                existente = crear_objeto(doc, "Part::FeaturePython", nombre)
-                from freecad.vdo.cad.cajon import CajonFeature
-                CajonFeature(existente)
-                if App.GuiUp:
-                    from freecad.vdo.ui.view_provider_base import ViewProviderCajon
-                    ViewProviderCajon(existente.ViewObject)
-
-            # Propiedades del cajón
-            self._asignar_propiedades_cajon(
-                existente, w, coco_obj, medidas, tipo_corredera, sistema_apertura, marca)
-            # Cajones guardados antes no tienen la propiedad: se añade al volver a aceptarlos.
-            if not hasattr(existente, "VDO_Vano_ID"):
-                anadir_propiedad_texto(existente, "VDO_Vano_ID", "Vinculación",
-                                       "Identificador de la celda del vano vinculado (id de celda, no posición)")
-            existente.VDO_Vano_ID = cfg.get("vdo_vano_id", "")
-
-            # Vínculo padre-hijo: origen y apilado de la torre vienen de la regla única.
-            x_caja, y_caja, z_caja = posiciones[i]
-            asociar_inserto(coco_obj, existente)
-            asignar_placement_local(existente, App.Placement(
-                App.Vector(x_caja, y_caja, z_caja), App.Rotation()))
-
-            hijos_nuevos.append(existente)
-
-    def _asignar_propiedades_cajon(self, existente, w, coco_obj, medidas,
-                                   tipo_corredera, sistema_apertura, marca=BLUM_TANDEM):
-        # Propiedades de fabricación del cajón. ProfLibre, AltoFrente y AltoCaja llegan
-        # resueltos por core/posicion_insertos.medidas_cajon (cfg o regla por defecto).
-        asignar_propiedades(existente, {"AnchoLibre": w})
-        asignar_propiedades(existente, {"ProfLibre": medidas["prof_libre"]})
-        # AnchoModulo es el ancho del COCO (módulo), no el del vano: R20-01 / D-20.
-        asignar_propiedades(existente, {"AnchoModulo": float(coco_obj.Ancho)})
-        asignar_propiedades(existente, {"AltoFrente": medidas["alto_frente"]})
-        asignar_propiedades(existente, {"AltoCaja": medidas["alto_caja"]})
-        asignar_propiedades(existente, {"GrosorCaja": float(CAJON_GROSOR_DEFAULT)})
-        asignar_propiedades(existente, {"GrosorFondo": float(CAJON_FONDO_DEFAULT)})
-        asignar_propiedades(existente, {"GrosorFachada": float(CAJON_FACHADA_DEFAULT)})
-        asignar_propiedades(existente, {"MarcaCorredera": marca})
-        asignar_propiedades(existente, {"LongitudGuia": 0.0})
-        asignar_propiedades(existente, {"MontajeTrasera": "entre_laterales"})
-        asignar_propiedades(existente, {"TipoCorredera": tipo_corredera})
-        asignar_propiedades(existente, {"SistemaApertura": sistema_apertura})
+        cajones = construir_cajones_en_celda(
+            coco_obj, cfg, x, z, w, h,
+            adjuntar_vista=_vista_cajon if App.GuiUp else None)
+        hijos_nuevos.extend(cajones)
 
     def accept(self):
         if not self.obj:

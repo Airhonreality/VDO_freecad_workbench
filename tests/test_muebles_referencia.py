@@ -61,7 +61,6 @@ def _panel_puerta(panel_ui_cls):
         _insertar_hijos_vanos = panel_ui_cls._insertar_hijos_vanos
         _construir_cajones = panel_ui_cls._construir_cajones
         _construir_puerta = panel_ui_cls._construir_puerta
-        _asignar_propiedades_cajon = panel_ui_cls._asignar_propiedades_cajon
     return _PanelFalso
 
 
