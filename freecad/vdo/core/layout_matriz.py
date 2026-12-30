@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 from collections.abc import Iterable, Iterator, Mapping
 from typing import Any
 
@@ -15,10 +16,14 @@ from freecad.vdo.core.layout_modelo import (
     _id_unico,
     _sufijo_id,
     _to_float,
+    id_vano_derivado,
 )
 from freecad.vdo.core.layout_posiciones import validar_posiciones
 
 _LOG = logging.getLogger(__name__)
+
+# Enlace posicional legado: "(col,row)" de las puertas o "col,row" de las claves de contenido.
+_RE_POSICION_LEGADA = re.compile(r"^\s*\(?\s*(\d+)\s*,\s*(\d+)\s*\)?\s*$")
 
 
 def _normalizar_pistas(pistas: list[Any], eje: str) -> list[Track]:
@@ -81,6 +86,46 @@ class Layout:
                     cell.fixed = None
                 nuevas[k] = cell
         self.cells = nuevas
+        self._asegurar_ids()
+
+    def _celdas_con_ruta(self) -> Iterator[tuple[str, Cell]]:
+        """Celdas en el mismo orden que iter_all, con su ruta estructural.
+
+        Raíz: su clave ('x1|y1'). Hijo: la ruta del padre más '/indice' ('x1|y1/0', 'x1|y1/0/2').
+        """
+        def recorrer(ruta: str, cell: Cell) -> Iterator[tuple[str, Cell]]:
+            yield ruta, cell
+            for indice, hijo in enumerate(getattr(cell, "children", [])):
+                yield from recorrer(f"{ruta}/{indice}", hijo)
+
+        for clave, cell in self.cells.items():
+            yield from recorrer(clave, cell)
+
+    def _asegurar_ids(self) -> int:
+        """Da id a toda celda sin id o con id repetido. Devuelve cuántos asignó.
+
+        Un id existente y único se conserva siempre. Los que faltan salen de la ruta estructural
+        (id_vano_derivado), así que cargar el mismo documento dos veces da los mismos ids. Si el
+        id derivado ya está ocupado, se añade sufijo ".2", ".3"... Sin aleatoriedad.
+        Es idempotente: una segunda pasada no cambia nada.
+        """
+        usados: set[str] = set()
+        pendientes: list[tuple[str, Cell]] = []
+        for ruta, cell in self._celdas_con_ruta():
+            if cell.id and cell.id not in usados:
+                usados.add(cell.id)
+            else:
+                pendientes.append((ruta, cell))
+        for ruta, cell in pendientes:
+            base = id_vano_derivado(ruta)
+            candidato = base
+            sufijo = 2
+            while candidato in usados:
+                candidato = f"{base}.{sufijo}"
+                sufijo += 1
+            cell.id = candidato
+            usados.add(candidato)
+        return len(pendientes)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -162,6 +207,7 @@ class Layout:
                 px=_sufijo_id(col.id, "x"),
                 py=_sufijo_id(row.id, "y"),
             )
+        self._asegurar_ids()
         return pista
 
     def set_column_fixed(self, index: int, fixed: object) -> None:
@@ -220,6 +266,7 @@ class Layout:
         cell.axis = axis
         cell.children = nuevos
         cell.fijar_posiciones(None)
+        self._asegurar_ids()
         return True
 
     def set_split_posiciones(self, cell: Cell | None, posiciones: Iterable[object],
@@ -248,6 +295,7 @@ class Layout:
         cell.axis = AXIS_Y
         cell.children = nuevos
         cell.fijar_posiciones(validas)
+        self._asegurar_ids()
         return True
 
     def disable_split(self, cell: Cell | None) -> bool:
@@ -335,3 +383,53 @@ def _legacy_tracks(texto: str, eje: str, warnings: list[str]) -> list[Track]:
         for i, track in enumerate(tracks):
             track.id = f"{prefijo}{i + 1}"
     return tracks
+
+
+# -----------------------------------------------------------------
+# Identidad de vano por id (sustituye al enlace posicional "(col,row)")
+# -----------------------------------------------------------------
+def buscar_celda_por_id(layout: Layout, cell_id: object) -> Cell | None:
+    """Celda con ese id, incluidas las subdivisiones (hijos y nietos). None si no existe."""
+    if not cell_id:
+        return None
+    buscado = str(cell_id)
+    for cell in layout.iter_all():
+        if cell.id == buscado:
+            return cell
+    return None
+
+
+def migrar_vano_ids_legados(layout: Layout,
+                            enlaces: Mapping[str, object]) -> tuple[dict[str, str], list[str]]:
+    """Traduce enlaces posicionales legados a ids de celda. Devuelve (mapa, huerfanos).
+
+    Solo importan las claves de `enlaces`; el valor no se usa. Cada clave "(col,row)" o "col,row"
+    (índices base 0, como get_cell) se resuelve con la posición del layout actual, que es el
+    significado que tenían hasta ahora. El mapa va de la clave legada tal como llegó al id de la
+    celda. Si la posición no existe, la clave va a `huerfanos` y NO se reasigna a otra celda.
+    Una clave que ya es un id de celda existente se acepta (ya migrada).
+
+    Asigna id a las celdas que no lo tengan (documentos viejos). Es idempotente: una segunda
+    llamada devuelve el mismo mapa y no cambia el layout.
+    """
+    asignados = layout._asegurar_ids()
+    mapa: dict[str, str] = {}
+    huerfanos: list[str] = []
+    for clave in enlaces:
+        texto = str(clave)
+        posicion = _RE_POSICION_LEGADA.match(texto)
+        if posicion:
+            cell = layout.get_cell(int(posicion.group(1)), int(posicion.group(2)))
+            if cell is not None:
+                mapa[texto] = cell.id
+                continue
+        elif (existente := buscar_celda_por_id(layout, texto)) is not None:
+            mapa[texto] = existente.id
+            continue
+        huerfanos.append(texto)
+    if huerfanos:
+        _LOG.warning("layout_matriz: %d enlace(s) de vano sin celda, quedan huérfanos: %s",
+                     len(huerfanos), huerfanos)
+    _LOG.info("layout_matriz: %d enlace(s) migrados a id, %d id(s) de celda asignados",
+              len(mapa), asignados)
+    return mapa, huerfanos

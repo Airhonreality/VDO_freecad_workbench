@@ -24,7 +24,9 @@
 # =====================================================================
 
 
+import hashlib
 import logging
+import secrets
 from collections.abc import Iterable
 from typing import Any
 
@@ -34,10 +36,26 @@ VERSION = 2
 AXIS_X = "X"
 AXIS_Y = "Y"
 EPS = 1e-7
+PREFIJO_ID_VANO = "v"
 
 
 class LayoutError(ValueError):
     """Error de validación de la matriz de vanos."""
+
+
+def nuevo_id_vano() -> str:
+    """Id de una celda creada en sesión: 'v' + 6 hex aleatorios (p. ej. 'v3fa9c1')."""
+    return PREFIJO_ID_VANO + secrets.token_hex(3)
+
+
+def id_vano_derivado(ruta: str) -> str:
+    """Id determinista de una celda sin id (documento viejo) a partir de su ruta estructural.
+
+    La ruta es la clave de la raíz ('x1|y1') o la del padre más '/indice' del hijo ('x1|y1/0').
+    Misma ruta, mismo id: cargar el mismo documento siempre da los mismos ids.
+    """
+    digest = hashlib.sha1(ruta.encode("utf-8"), usedforsecurity=False).hexdigest()
+    return PREFIJO_ID_VANO + digest[:6]
 
 
 def _to_float(valor: Any) -> float | None:  # Any: valor de usuario o JSON, de tipo no fijo
@@ -139,6 +157,9 @@ class Track:
 class Cell:
     """Vano de la matriz y, recursivamente, sus subdivisiones."""
 
+    # Identidad estable del vano: la usan los enlaces (puertas, inserto) en vez de (col,row).
+    # Unicidad dentro de la matriz la garantiza Layout; aquí solo se asigna al crear la celda.
+    id: str
     px: str
     py: str
     fixed: float | None
@@ -152,7 +173,9 @@ class Cell:
     def __init__(self, px: object = "1", py: object = "1", fixed: object = None,
                  axis: str | None = None,
                  children: Iterable["Cell"] | None = None,
-                 posiciones: Iterable[object] | None = None) -> None:
+                 posiciones: Iterable[object] | None = None,
+                 cell_id: object = None) -> None:
+        self.id = str(cell_id) if cell_id not in (None, "") else nuevo_id_vano()
         self.px = str(px)
         self.py = str(py)
         self.fixed = _to_float(fixed)
@@ -174,6 +197,7 @@ class Cell:
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {
+            "id": self.id,
             "px": self.px,
             "py": self.py,
             "fixed": self.fixed,
@@ -188,7 +212,7 @@ class Cell:
     @classmethod
     def from_dict(cls, data: Any) -> "Cell":  # Any: dict de JSON, sin esquema
         if not isinstance(data, dict):
-            return cls()
+            data = {}
         children = [
             cls.from_dict(c) for c in data.get("children", [])
             if isinstance(c, dict)
@@ -198,7 +222,7 @@ class Cell:
             axis = None
         if not children:
             axis = None
-        return cls(
+        celda = cls(
             px=data.get("px", "1"),
             py=data.get("py", "1"),
             fixed=data.get("fixed"),
@@ -206,6 +230,11 @@ class Cell:
             children=children,
             posiciones=data.get("posiciones") if axis == AXIS_Y else None,
         )
+        # Sin id en el documento (versión vieja) queda vacío: el Layout lo deriva de la posición.
+        # No se deja el aleatorio del constructor, que haría cada carga distinta.
+        id_guardado = data.get("id")
+        celda.id = str(id_guardado) if id_guardado not in (None, "") else ""
+        return celda
 
     def copy(self) -> "Cell":
         return Cell.from_dict(self.to_dict())

@@ -86,6 +86,11 @@ class ResolvedCell:
         return self.cell.label
 
     @property
+    def id(self) -> str:
+        """Id estable de la celda de origen (el que usan los enlaces de puertas e insertos)."""
+        return self.cell.id
+
+    @property
     def rect(self) -> tuple[float, float, float, float]:
         return (self.x, self.z, self.w, self.h)
 
