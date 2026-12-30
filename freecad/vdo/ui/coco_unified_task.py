@@ -23,17 +23,13 @@ from freecad.vdo.cad.propiedades import (
 )
 from freecad.vdo.cad.solapes_coco import detectar_solapes_coco
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
-from freecad.vdo.cad.colocacion_insertos import (
-    posicion_cajon_en_coco,
-    posicion_insertos_en_coco,
-)
+from freecad.vdo.cad.colocacion_insertos import posicion_insertos_en_coco
 from freecad.vdo.core.aperturas import (
     APERTURA_45_GRADOS,
     APERTURA_GOLA,
     APERTURA_PUSH_OPEN,
     APERTURA_TIRADOR,
 )
-from freecad.vdo.core.cajon_calculo_bloques import delta_efectivo
 from freecad.vdo.core.defaults import (
     CAJON_FACHADA_DEFAULT,
     CAJON_FONDO_DEFAULT,
@@ -42,9 +38,15 @@ from freecad.vdo.core.defaults import (
 )
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.layout_matriz import celda_de_contenido
-from freecad.vdo.core.facade_contract import CALLE_ENTRE_FRENTES_DEFAULT, MONTAJE_PARCHE
+from freecad.vdo.core.facade_contract import MONTAJE_PARCHE
 from freecad.vdo.core.parche_vecinos import CeldaHoja, recortes_parche_vecinos
-from freecad.vdo.datos.valores import ALTO_CAJA_COCO, BLUM_TANDEM
+from freecad.vdo.core.posicion_insertos import (
+    FONDO_MODULO_DEFAULT,
+    delta_cajon,
+    medidas_cajon,
+    posiciones_cajones,
+)
+from freecad.vdo.datos.valores import BLUM_TANDEM
 from freecad.vdo.qt_compat import QtWidgets
 from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.coco_unified_celdas import CocoUnifiedCeldasMixin
@@ -274,20 +276,20 @@ class CocoUnifiedTaskPanel(
         nombre_base = cfg.get("nombre", f"Cajon_{coco_obj.Name}")
         marca = cfg.get("marca", BLUM_TANDEM)  # QA-D19: la marca configurada, no BLUM_TANDEM fijo
 
-        # Calcular altura individual de frente para torre N cajones
-        h_frente = (h - (cantidad - 1) * CALLE_ENTRE_FRENTES_DEFAULT) / cantidad
-        if h_frente <= 0:
-            h_frente = max(10.0, h / max(cantidad, 1))
-
         from freecad.vdo.core.cajon_correderas import (
             CORREDERA_OCULTA,
             CORREDERA_TELESCOPICA,
         )
         tipo_corredera = CORREDERA_OCULTA if corredera == "Oculta" else CORREDERA_TELESCOPICA
-        # Caja centrada en el vano: origen de la cavidad más delta/2 (cad/colocacion_insertos).
-        x_caja, z_base = posicion_cajon_en_coco(
-            float(coco_obj.Alto), float(coco_obj.Ancho), float(coco_obj.Espesor),
-            x, z, delta_efectivo(marca, tipo_corredera))
+        # Medidas del cajón (ProfLibre, AltoFrente, AltoCaja) y posiciones: regla única en
+        # core/posicion_insertos. Lo explícito en cfg manda; lo demás es la regla por defecto.
+        espesor = float(coco_obj.Espesor)
+        medidas = medidas_cajon(h, cantidad, espesor,
+                                float(getattr(coco_obj, "FondoModulo", FONDO_MODULO_DEFAULT)),
+                                cfg)
+        posiciones = posiciones_cajones(
+            float(coco_obj.Alto), float(coco_obj.Ancho), espesor, x, z,
+            delta_cajon(marca, tipo_corredera), medidas["alto_frente"], cantidad)
 
         apertura_map = {
             "Tirador": APERTURA_TIRADOR,
@@ -316,30 +318,31 @@ class CocoUnifiedTaskPanel(
 
             # Propiedades del cajón
             self._asignar_propiedades_cajon(
-                existente, w, coco_obj, h_frente, tipo_corredera, sistema_apertura, marca)
+                existente, w, coco_obj, medidas, tipo_corredera, sistema_apertura, marca)
             # Cajones guardados antes no tienen la propiedad: se añade al volver a aceptarlos.
             if not hasattr(existente, "VDO_Vano_ID"):
                 anadir_propiedad_texto(existente, "VDO_Vano_ID", "Vinculación",
                                        "Identificador de la celda del vano vinculado (id de celda, no posición)")
             existente.VDO_Vano_ID = cfg.get("vdo_vano_id", "")
 
-            # Vínculo padre-hijo con z escalonado
-            z_local = z_base + i * (h_frente + CALLE_ENTRE_FRENTES_DEFAULT)
+            # Vínculo padre-hijo: origen y apilado de la torre vienen de la regla única.
+            x_caja, y_caja, z_caja = posiciones[i]
             asociar_inserto(coco_obj, existente)
             asignar_placement_local(existente, App.Placement(
-                App.Vector(x_caja, 0.0, z_local), App.Rotation()))
+                App.Vector(x_caja, y_caja, z_caja), App.Rotation()))
 
             hijos_nuevos.append(existente)
 
-    def _asignar_propiedades_cajon(self, existente, w, coco_obj, h_frente,
+    def _asignar_propiedades_cajon(self, existente, w, coco_obj, medidas,
                                    tipo_corredera, sistema_apertura, marca=BLUM_TANDEM):
-        # Propiedades de fabricación por defecto del cajón.
+        # Propiedades de fabricación del cajón. ProfLibre, AltoFrente y AltoCaja llegan
+        # resueltos por core/posicion_insertos.medidas_cajon (cfg o regla por defecto).
         asignar_propiedades(existente, {"AnchoLibre": w})
-        asignar_propiedades(existente, {"ProfLibre": float(getattr(coco_obj, "FondoModulo", 580.0))})
+        asignar_propiedades(existente, {"ProfLibre": medidas["prof_libre"]})
         # AnchoModulo es el ancho del COCO (módulo), no el del vano: R20-01 / D-20.
         asignar_propiedades(existente, {"AnchoModulo": float(coco_obj.Ancho)})
-        asignar_propiedades(existente, {"AltoFrente": h_frente})
-        asignar_propiedades(existente, {"AltoCaja": float(ALTO_CAJA_COCO)})
+        asignar_propiedades(existente, {"AltoFrente": medidas["alto_frente"]})
+        asignar_propiedades(existente, {"AltoCaja": medidas["alto_caja"]})
         asignar_propiedades(existente, {"GrosorCaja": float(CAJON_GROSOR_DEFAULT)})
         asignar_propiedades(existente, {"GrosorFondo": float(CAJON_FONDO_DEFAULT)})
         asignar_propiedades(existente, {"GrosorFachada": float(CAJON_FACHADA_DEFAULT)})
