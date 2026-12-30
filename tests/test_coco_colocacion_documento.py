@@ -55,7 +55,7 @@ class ColocacionInsertosEnDocumentoTests(unittest.TestCase):
     def _insertar(self, tipo, cfg):
         hijos = []
         _panel_falso()()._insertar_hijos_vanos(
-            self.doc, self.coco, {(0, 0): {"tipo": tipo, "config": cfg}},
+            self.doc, self.coco, {self.layout.get_cell(0, 0).id: {"tipo": tipo, "config": cfg}},
             self.layout, self.resolved_map, set(), hijos)
         self.doc.recompute()
         return hijos

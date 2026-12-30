@@ -420,7 +420,7 @@ class PuertaFeature:
         obj.addProperty("App::PropertyString", "HardwareSKU", "Herraje",
                         "SKU comercial del herraje activo").HardwareSKU = ""
         obj.addProperty("App::PropertyString", "VDO_Vano_ID", "Vinculación",
-                        "Identificador del vano vinculado (ej. '(x1,y1)')").VDO_Vano_ID = ""
+                        "Identificador de la celda del vano vinculado (id de celda, no posición)").VDO_Vano_ID = ""
         obj.addProperty("App::PropertyString", "FuerzaPistonRecomendada",
                         "Físico", "Fuerza de pistón recomendada (solo lectura)"
                         ).FuerzaPistonRecomendada = ""

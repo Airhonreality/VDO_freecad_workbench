@@ -173,15 +173,11 @@ class ReengroseDivisionesMixin:
         self._selected_key = ("cell",
                               self.layout.columns[0].id,
                               self.layout.rows[0].id)
-        # Cargar contenido de vanos persistido
+        # Contenido de vanos persistido: claves = id de celda (migradas al cargar el COCO).
         texto_contenido = getattr(obj, "VDO_Contenido_JSON", "") or "{}"
         try:
-            self._contenido_por_celda = json.loads(texto_contenido)
-            # Convertir claves de string "i,j" a tuplas
-            self._contenido_por_celda = {
-                tuple(map(int, k.split(","))): v
-                for k, v in self._contenido_por_celda.items()
-            }
+            contenido = json.loads(texto_contenido)
+            self._contenido_por_celda = dict(contenido) if isinstance(contenido, dict) else {}
         except (ValueError, TypeError, AttributeError) as exc:
             _LOG.warning("coco_reengrose_widgets: contenido por celda no leido: %s", exc)
             self._contenido_por_celda = {}
@@ -191,10 +187,7 @@ class ReengroseDivisionesMixin:
     def dumps_reengroses(self):
         return json.dumps(self.reengroses, ensure_ascii=False)
     def dumps_contenido(self):
-        serializable = {
-            f"{i},{j}": v for (i, j), v in self._contenido_por_celda.items()
-        }
-        return json.dumps(serializable, ensure_ascii=False)
+        return json.dumps(self._contenido_por_celda, ensure_ascii=False)
     def resumen(self):
         if self._resolved is None:
             return "Sin dimensiones."

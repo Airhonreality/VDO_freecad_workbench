@@ -30,6 +30,7 @@ class PaginaVano(_PaginaBase):
         self._obj_actual = None
         self._luz = {"w": 564.0, "h": 280.0, "d": 550.0}
         self._celda_actual = "(x1, y1)"
+        self._celda_id = None  # id de la celda: es lo que viaja en el habitante (persistido)
         # Medidas del vano cargado (alto nominal y espesor de balda), para validar Posiciones (D-47b).
         self._alto_nominal = None
         self._espesor = None
@@ -253,7 +254,7 @@ class PaginaVano(_PaginaBase):
 
     def _aplicar_vacio(self):
         self.lbl_subdiv.setText("Libre")
-        self.sigHabitanteCambiado.emit("vacio", {"tipo": "vacio", "celda": self._celda_actual})
+        self.sigHabitanteCambiado.emit("vacio", {"tipo": "vacio", "celda": self._celda_id})
 
     def get_habitante_config(self):
         act = "vacio"
@@ -269,7 +270,7 @@ class PaginaVano(_PaginaBase):
                 modo = "equitativo" if "Equitativo" in texto_modo else "fijo"
             return {
                 "tipo": "subdividir",
-                "celda": self._celda_actual,
+                "celda": self._celda_id,
                 "eje": "X" if "Vertical" in self.combo_eje.currentText() else "Y",
                 "n_partes": self.spin_n_partes.value(),
                 "modo": modo,
@@ -278,7 +279,7 @@ class PaginaVano(_PaginaBase):
         elif act == "cajon":
             return {
                 "tipo": "cajon",
-                "celda": self._celda_actual,
+                "celda": self._celda_id,
                 "n_cajones": self.spin_cajones.value(),
                 "corredera": self.combo_corredera.currentText(),
                 "agarre": self.combo_agarre_caj.currentText()
@@ -286,12 +287,12 @@ class PaginaVano(_PaginaBase):
         elif act == "puerta":
             return {
                 "tipo": "puerta",
-                "celda": self._celda_actual,
+                "celda": self._celda_id,
                 "sistema": self.combo_sistema_pue.currentText(),
                 "sentido": self.combo_sentido_pue.currentText(),
                 "agarre": self.combo_agarre_pue.currentText()
             }
-        return {"tipo": "vacio", "celda": self._celda_actual}
+        return {"tipo": "vacio", "celda": self._celda_id}
 
     def cargar_vano(self, obj):
         """Carga medidas de vano desde un objeto FreeCAD o dict."""
@@ -313,6 +314,7 @@ class PaginaVano(_PaginaBase):
         """
         if hasattr(cell, "label"):
             self._celda_actual = cell.label
+            self._celda_id = getattr(cell, "id", None)
         alto_nominal = getattr(cell, "nominal_h", None)
         self._alto_nominal = None if alto_nominal is None else float(alto_nominal)
         self._espesor = None if espesor is None else float(espesor)

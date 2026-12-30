@@ -160,7 +160,7 @@ class CajonFeature:
                         "Pose relativa al vano del COCO").LocalPlacement = _get_app().Placement()
         # Vano de la cuadrícula (como en la puerta). Vacío si lo creó el comando.
         obj.addProperty("App::PropertyString", "VDO_Vano_ID", "Vinculación",
-                        "Identificador del vano vinculado (ej. '(x1,y1)')").VDO_Vano_ID = ""
+                        "Identificador de la celda del vano vinculado (id de celda, no posición)").VDO_Vano_ID = ""
         marcar_placement_derivado(obj)
 
         obj.Proxy = self

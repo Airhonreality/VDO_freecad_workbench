@@ -51,7 +51,11 @@ class InspectorPosicionesTests(unittest.TestCase):
         return coco
 
     def _aplicar(self, texto, eje="Y", modo="posiciones"):
-        cfg = {"tipo": "subdividir", "celda": "(x1, y1)", "eje": eje, "n_partes": 2,
+        from freecad.vdo.core.layout_matriz import Layout
+
+        # El habitante lleva el id de la celda (la página lo emite así), no su etiqueta.
+        celda_id = Layout.loads(self.insp._obj_actual.VDO_Divisiones).find_label("(x1, y1)").id
+        cfg = {"tipo": "subdividir", "celda": celda_id, "eje": eje, "n_partes": 2,
                "modo": modo, "posiciones_texto": texto}
         self.insp._on_habitante_vano_cambiado("subdividir", cfg)
 

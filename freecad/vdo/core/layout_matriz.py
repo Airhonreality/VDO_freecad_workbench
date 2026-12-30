@@ -399,15 +399,37 @@ def buscar_celda_por_id(layout: Layout, cell_id: object) -> Cell | None:
     return None
 
 
+# Marca de enlace huérfano: la posición (o etiqueta) ya no tiene celda. Ningún id empieza así, así
+# que una marca nunca coincide con una celda y no puede reasignarse aunque luego aparezca una.
+PREFIJO_HUERFANO = "huerfano:"
+
+
+def marcar_huerfano(texto: str) -> str:
+    """Versión huérfana de un enlace. Idempotente: una clave ya marcada no se vuelve a marcar."""
+    return texto if texto.startswith(PREFIJO_HUERFANO) else f"{PREFIJO_HUERFANO}{texto}"
+
+
+def _celda_legada(layout: Layout, texto: str) -> Cell | None:
+    """Celda que corresponde a una clave legada, con la posición o etiqueta del layout actual."""
+    posicion = _RE_POSICION_LEGADA.match(texto)
+    if posicion:
+        return layout.get_cell(int(posicion.group(1)), int(posicion.group(2)))
+    if texto.startswith("(x"):  # etiqueta visible "(x1, y1)": la escribía el inspector antes
+        return layout.find_label(texto)
+    return buscar_celda_por_id(layout, texto)
+
+
 def migrar_vano_ids_legados(layout: Layout,
                             enlaces: Mapping[str, object]) -> tuple[dict[str, str], list[str]]:
-    """Traduce enlaces posicionales legados a ids de celda. Devuelve (mapa, huerfanos).
+    """Traduce enlaces legados a ids de celda. Devuelve (mapa, huerfanos).
 
-    Solo importan las claves de `enlaces`; el valor no se usa. Cada clave "(col,row)" o "col,row"
-    (índices base 0, como get_cell) se resuelve con la posición del layout actual, que es el
-    significado que tenían hasta ahora. El mapa va de la clave legada tal como llegó al id de la
-    celda. Si la posición no existe, la clave va a `huerfanos` y NO se reasigna a otra celda.
-    Una clave que ya es un id de celda existente se acepta (ya migrada).
+    Solo importan las claves de `enlaces`; el valor no se usa. Se aceptan tres formas:
+      - "(col,row)" o "col,row" (índices base 0, como get_cell): la celda de esa posición;
+      - "(x1, y1)" (etiqueta, como la escribía el inspector): la celda con esa etiqueta;
+      - un id de celda existente (ya migrada).
+    El mapa va de la clave tal como llegó al id de la celda. Una clave sin celda va a `huerfanos`
+    y NO se mapea ni se reasigna a otra celda: la capa que reescribe el documento la marca con
+    `marcar_huerfano`. Las claves ya marcadas se ignoran (no son nuevos huérfanos).
 
     Asigna id a las celdas que no lo tengan (documentos viejos). Es idempotente: una segunda
     llamada devuelve el mismo mapa y no cambia el layout.
@@ -417,19 +439,53 @@ def migrar_vano_ids_legados(layout: Layout,
     huerfanos: list[str] = []
     for clave in enlaces:
         texto = str(clave)
-        posicion = _RE_POSICION_LEGADA.match(texto)
-        if posicion:
-            cell = layout.get_cell(int(posicion.group(1)), int(posicion.group(2)))
-            if cell is not None:
-                mapa[texto] = cell.id
-                continue
-        elif (existente := buscar_celda_por_id(layout, texto)) is not None:
-            mapa[texto] = existente.id
+        if texto.startswith(PREFIJO_HUERFANO):
             continue
-        huerfanos.append(texto)
+        cell = _celda_legada(layout, texto)
+        if cell is not None:
+            mapa[texto] = cell.id
+        else:
+            huerfanos.append(texto)
     if huerfanos:
         _LOG.warning("layout_matriz: %d enlace(s) de vano sin celda, quedan huérfanos: %s",
                      len(huerfanos), huerfanos)
     _LOG.info("layout_matriz: %d enlace(s) migrados a id, %d id(s) de celda asignados",
               len(mapa), asignados)
     return mapa, huerfanos
+
+
+def reclavar_vano_id(mapa: Mapping[str, str], valor: object) -> str:
+    """Enlace nuevo para un valor persistido: su id si tiene celda, si no su marca de huérfano.
+
+    Nunca devuelve una posición o etiqueta sin marcar: así un
+    enlace sin celda no puede reasignarse a una celda nueva que ocupe esa posición después.
+    """
+    texto = "" if valor is None else str(valor)
+    if not texto:
+        return ""
+    return mapa[texto] if texto in mapa else marcar_huerfano(texto)
+
+
+def celda_de_contenido(layout: Layout, clave: object) -> Cell | None:
+    """Celda de una clave de contenido en memoria: su id, o la posición (col, row) como tupla."""
+    if isinstance(clave, tuple) and len(clave) == 2:
+        return layout.get_cell(int(clave[0]), int(clave[1]))
+    return buscar_celda_por_id(layout, clave)
+
+
+def reclavar_contenido(contenido: Mapping[str, Any], mapa: Mapping[str, str]) -> dict[str, Any]:
+    """Reclava VDO_Contenido_JSON con el mapa de migrar_vano_ids_legados.
+
+    Cada clave pasa a su id de celda; una clave sin celda pasa a su marca de huérfano
+    (reclavar_vano_id), así no se pierde contenido ni se reasigna a otra celda. Si dos claves
+    apuntan al mismo id, gana la primera y se avisa.
+    """
+    nuevo: dict[str, Any] = {}
+    for clave, datos in contenido.items():
+        destino = reclavar_vano_id(mapa, clave)
+        if destino in nuevo:
+            _LOG.warning("layout_matriz: contenido duplicado para la celda %s (clave %s); "
+                         "se conserva el primero", destino, clave)
+            continue
+        nuevo[destino] = datos
+    return nuevo

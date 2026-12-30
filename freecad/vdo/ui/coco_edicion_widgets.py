@@ -52,6 +52,16 @@ class EdicionDivisionesMixin:
                 child, item, kind="nested",
                 parent_axis=cell.axis)
         return item
+    def _contenido_de_posicion(self, col, row):
+        """Contenido guardado de la celda en (col,row) del layout actual. Vacío si no hay celda.
+
+        El contenido se guarda por id de celda; la posición solo sirve para encontrar la celda.
+        """
+        celda = self.layout.get_cell(col, row) if col is not None and row is not None else None
+        if celda is None:
+            return {"tipo": "vacio"}
+        return self._contenido_por_celda.get(celda.id, {"tipo": "vacio"})
+
     def _label_seleccionado(self):
         data = self._selected_data
         if not data:
@@ -258,14 +268,16 @@ class EdicionDivisionesMixin:
         row = data.get("row_index")
         if col is None or row is None:
             return
-        prev = self._contenido_por_celda.get((col, row), {"tipo": "vacio"})
+        prev = self._contenido_de_posicion(col, row)
         if prev["tipo"] == tipo:
             self._mostrar_panel_contenido(tipo)
             return
         # Solo actualizar el estado interno. NO crear objetos en el documento
         # aquí: la creación ocurre exclusivamente al presionar "Aceptar"
         # en CocoUnifiedTaskPanel.accept() -> _construir_insertos().
-        self._contenido_por_celda[(col, row)] = {"tipo": tipo}
+        celda_actual = self.layout.get_cell(col, row)
+        if celda_actual is not None:
+            self._contenido_por_celda[celda_actual.id] = {"tipo": tipo}
         self._guardar_config_actual(col, row)
         self._mostrar_panel_contenido(tipo)
         cell = data.get("cell")
@@ -290,8 +302,11 @@ class EdicionDivisionesMixin:
 
     def _guardar_config_actual(self, col, row):
         """Lee los valores de los paneles reactivos y los guarda en
-        _contenido_por_celda[(col, row)] para persistencia posterior."""
-        datos = self._contenido_por_celda.get((col, row), {"tipo": "vacio"})
+        _contenido_por_celda, por id de la celda, para persistencia posterior."""
+        celda = self.layout.get_cell(col, row)
+        if celda is None:
+            return
+        datos = self._contenido_por_celda.get(celda.id, {"tipo": "vacio"})
         tipo = datos.get("tipo", "vacio")
         cfg = dict(datos.get("config", {}))
 
@@ -308,7 +323,7 @@ class EdicionDivisionesMixin:
                     "Push Open": APERTURA_PUSH_OPEN,
                 }.get(self.combo_puerta_apertura.currentText(), APERTURA_TIRADOR),
                 "hardware_sku": self.combo_puerta_herraje.currentText(),
-                "vdo_vano_id": f"({col},{row})",
+                "vdo_vano_id": celda.id,
                 # Sin ancho/alto: la medida es la del vano resuelto (coco_unified_task).
                 "espesor": ESPESOR_DEFAULT,
                 "pos_x": 0.0,
@@ -323,7 +338,7 @@ class EdicionDivisionesMixin:
                 "cantidad": self.spin_cajon_cantidad.value(),
                 "corredera": self.combo_cajon_corredera.currentText(),
                 "apertura": self.combo_cajon_apertura.currentText(),
-                "vdo_vano_id": f"({col},{row})",
+                "vdo_vano_id": celda.id,
                 "ancho": 0.0,
                 "alto": 0.0,
                 "espesor": ESPESOR_DEFAULT,
@@ -332,4 +347,4 @@ class EdicionDivisionesMixin:
                 "pos_z": 0.0,
             })
 
-        self._contenido_por_celda[(col, row)] = {"tipo": tipo, "config": cfg}
+        self._contenido_por_celda[celda.id] = {"tipo": tipo, "config": cfg}

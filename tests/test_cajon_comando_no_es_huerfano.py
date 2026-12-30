@@ -39,11 +39,17 @@ def _panel_falso():
     return _PanelFalso
 
 
+def _layout_estable():
+    """Cuadrícula con ids de celda deterministas: como el documento guardado, sobrevive entre aceptaciones."""
+    from freecad.vdo.core.layout_matriz import Layout
+    from tests.soporte.vano_ids_coco import texto_sin_ids_de_celda
+    return Layout.loads(texto_sin_ids_de_celda(Layout()))
+
+
 def _editor(ancho, alto):
     """Cuadrícula de un COCO de medidas dadas (la cavidad interior descuenta 2 espesores de 18)."""
-    from freecad.vdo.core.layout_matriz import Layout
     from freecad.vdo.core.layout_resolucion import resolve_layout
-    layout = Layout()
+    layout = _layout_estable()
     resolved = resolve_layout(layout, ancho - 36.0, alto - 36.0, 18.0)
     return types.SimpleNamespace(
         layout=layout, _resolved_map={c.label: c for c in resolved.walk_cells()})
@@ -108,9 +114,10 @@ class CajonComandoNoHuerfanoTests(unittest.TestCase):
         self.assertEqual(self._nombres(self.coco_b), [nombre_b])
 
     def test_cajon_de_cuadricula_se_mantiene_y_se_borra_al_vaciar_su_celda(self):
-        contenido = json.dumps({"0,0": {"tipo": "cajon", "config": {
+        id_00 = _layout_estable().get_cell(0, 0).id
+        contenido = json.dumps({id_00: {"tipo": "cajon", "config": {
             "nombre": "Cajon_Cuad_A", "cantidad": 1, "corredera": "Oculta",
-            "apertura": "Tirador", "vdo_vano_id": "(0,0)"}}})
+            "apertura": "Tirador", "vdo_vano_id": id_00}}})
         self._aceptar(self.coco_a, 600.0, contenido)
         self.assertEqual(len(self._nombres(self.coco_a)), 1)
         self._aceptar(self.coco_a, 900.0, contenido)

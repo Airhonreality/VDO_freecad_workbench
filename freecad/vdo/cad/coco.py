@@ -20,7 +20,7 @@ from freecad.vdo.cad.coco_cortes import (
     cortar_shells_contra_nucleos,
     resolver_tiras_divisiones,
 )
-from freecad.vdo.cad.coco_divisiones import aplicar_divisiones
+from freecad.vdo.cad.coco_divisiones import aplicar_divisiones, migrar_vanos_legados
 from freecad.vdo.cad.coco_propiedades import (
     anadir_fondo_y_divisiones,
     ensamblar_forma,
@@ -256,6 +256,8 @@ class CocoFeature:
             # Vaciar antes de retirar: la arista guardada se quita del grafo de dependencias.
             fp.Hijos = []
             fp.removeProperty("Hijos")
+        # Enlaces posicionales "(col,row)" de documentos viejos -> id de celda (una vez por carga).
+        migrar_vanos_legados(fp)
 
     def dumps(self) -> None:
         return None

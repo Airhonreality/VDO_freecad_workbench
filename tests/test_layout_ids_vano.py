@@ -252,5 +252,100 @@ class IdsDeterministasDocumentoViejoTests(unittest.TestCase):
         self.assertEqual(recargado.get_cell(0, 0).id, _id_derivado_esperado("x1|y1") + ".2")
 
 
+class ReclaveContenidoLegadoTests(unittest.TestCase):
+    """VDO_Contenido_JSON: las claves "c,r" pasan a id de celda; las huérfanas no se reasignan."""
+
+    def test_claves_posicionales_se_reclavan_al_id_de_su_posicion(self):
+        layout = _matriz_2x2()
+        id_10 = layout.get_cell(1, 0).id
+        id_01 = layout.get_cell(0, 1).id
+        contenido = {"1,0": {"tipo": "puerta"}, "0,1": {"tipo": "cajon"}}
+
+        mapa, huerfanos = lm.migrar_vano_ids_legados(layout, contenido)
+        nuevo = lm.reclavar_contenido(contenido, mapa)
+
+        self.assertEqual(nuevo, {id_10: {"tipo": "puerta"}, id_01: {"tipo": "cajon"}})
+        self.assertEqual(huerfanos, [])
+
+    def test_contenido_reclavado_sigue_a_su_celda_tras_reordenar(self):
+        layout = _matriz_2x2()
+        celda = layout.get_cell(1, 0)
+        contenido = {"1,0": {"tipo": "puerta"}}
+        mapa, _ = lm.migrar_vano_ids_legados(layout, contenido)
+        nuevo = lm.reclavar_contenido(contenido, mapa)
+
+        layout.columns.reverse()
+
+        clave, = nuevo.keys()
+        self.assertIs(lm.buscar_celda_por_id(layout, clave), celda)
+        self.assertNotEqual(layout.get_cell(1, 0), celda)
+
+    def test_clave_huerfana_se_marca_y_no_se_reasigna(self):
+        layout = _matriz_2x2()
+        contenido = {"5,0": {"tipo": "cajon"}, "1,0": {"tipo": "puerta"}}
+
+        mapa, huerfanos = lm.migrar_vano_ids_legados(layout, contenido)
+        nuevo = lm.reclavar_contenido(contenido, mapa)
+
+        self.assertEqual(huerfanos, ["5,0"])
+        self.assertEqual(nuevo["huerfano:5,0"], {"tipo": "cajon"})
+        self.assertNotIn("5,0", nuevo)
+        self.assertIn(layout.get_cell(1, 0).id, nuevo)
+
+    def test_huerfano_no_se_liga_a_la_celda_que_ocupe_luego_su_posicion(self):
+        layout = Layout()  # una columna: la posición (1,0) no existe todavía
+        contenido = {"1,0": {"tipo": "puerta"}}
+        mapa, huerfanos = lm.migrar_vano_ids_legados(layout, contenido)
+        marcado = lm.reclavar_contenido(contenido, mapa)
+        self.assertEqual(huerfanos, ["1,0"])
+        self.assertEqual(list(marcado), ["huerfano:1,0"])
+
+        layout.add_column()  # aparece una celda en la posición (1,0)
+        nueva = layout.get_cell(1, 0)
+        recargado = Layout.loads(layout.dumps())
+        mapa2, huerfanos2 = lm.migrar_vano_ids_legados(recargado, marcado)
+        nuevo = lm.reclavar_contenido(marcado, mapa2)
+
+        self.assertEqual(huerfanos2, [])
+        self.assertEqual(list(nuevo), ["huerfano:1,0"])
+        self.assertNotIn(nueva.id, nuevo)
+        self.assertIsNone(lm.celda_de_contenido(recargado, "huerfano:1,0"))
+
+    def test_clave_por_etiqueta_se_migra_a_la_celda_de_esa_etiqueta(self):
+        layout = _matriz_2x2()
+        esperado = layout.find_label("(x2, y1)").id
+
+        mapa, huerfanos = lm.migrar_vano_ids_legados(layout, {"(x2, y1)": "a", "(x9, y1)": "b"})
+        nuevo = lm.reclavar_contenido({"(x2, y1)": {"tipo": "puerta"},
+                                       "(x9, y1)": {"tipo": "cajon"}}, mapa)
+
+        self.assertEqual(mapa, {"(x2, y1)": esperado})
+        self.assertEqual(huerfanos, ["(x9, y1)"])
+        self.assertEqual(nuevo, {esperado: {"tipo": "puerta"},
+                                 "huerfano:(x9, y1)": {"tipo": "cajon"}})
+
+    def test_reclavar_vano_id_nunca_devuelve_una_posicion_sin_marcar(self):
+        layout = _matriz_2x2()
+        mapa, _ = lm.migrar_vano_ids_legados(layout, {"(1,0)": None})
+
+        self.assertEqual(lm.reclavar_vano_id(mapa, "(1,0)"), layout.get_cell(1, 0).id)
+        self.assertEqual(lm.reclavar_vano_id(mapa, "(9,9)"), "huerfano:(9,9)")
+        self.assertEqual(lm.reclavar_vano_id(mapa, "huerfano:(9,9)"), "huerfano:(9,9)")
+        self.assertEqual(lm.reclavar_vano_id(mapa, ""), "")
+
+    def test_reclavar_ya_migrado_es_idempotente(self):
+        layout = _matriz_2x2()
+        contenido = {"1,0": {"tipo": "puerta"}}
+        mapa, _ = lm.migrar_vano_ids_legados(layout, contenido)
+        una_vez = lm.reclavar_contenido(contenido, mapa)
+
+        mapa2, huerfanos2 = lm.migrar_vano_ids_legados(layout, una_vez)
+        dos_veces = lm.reclavar_contenido(una_vez, mapa2)
+
+        self.assertEqual(dos_veces, una_vez)
+        self.assertEqual(huerfanos2, [])
+
+
+
 if __name__ == "__main__":
     unittest.main()

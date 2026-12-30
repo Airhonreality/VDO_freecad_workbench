@@ -76,8 +76,11 @@ class PertenenciaUnicaCocoUnificadoTests(unittest.TestCase):
         panel.editor_divisiones = self.editor
         return panel
 
+    def _id_00(self):
+        return self.editor.layout.get_cell(0, 0).id
+
     def _contenido(self, tipo, cfg):
-        return json.dumps({"0,0": {"tipo": tipo, "config": cfg}})
+        return json.dumps({self._id_00(): {"tipo": tipo, "config": cfg}})
 
     def _cfg_cajon(self, nombre):
         return {"nombre": nombre, "cantidad": 1, "corredera": "Oculta", "apertura": "Tirador",

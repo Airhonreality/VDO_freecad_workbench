@@ -41,6 +41,7 @@ from freecad.vdo.core.defaults import (
     ESPESOR_DEFAULT,
 )
 from freecad.vdo.core.errores import ParametroInvalido
+from freecad.vdo.core.layout_matriz import celda_de_contenido
 from freecad.vdo.core.facade_contract import CALLE_ENTRE_FRENTES_DEFAULT
 from freecad.vdo.datos.valores import ALTO_CAJA_COCO, BLUM_TANDEM
 from freecad.vdo.qt_compat import QtWidgets
@@ -129,36 +130,35 @@ class CocoUnifiedTaskPanel(
 
 
     def _leer_contenido_tuplas(self, coco_obj):
-        # Leer contenido persistido
+        """Contenido de celdas por id de celda (VDO_Contenido_JSON; migrado al cargar el COCO)."""
         texto = getattr(coco_obj, "VDO_Contenido_JSON", "") or "{}"
         try:
             contenido = json.loads(texto) if isinstance(texto, str) else {}
         except (ValueError, TypeError) as exc:
             App.Console.PrintWarning(f"[VDO] coco_unified_task: contenido de celdas no valido, usa vacio: {exc}\n")
             contenido = {}
-        # Convertir claves "i,j" a tuplas (col, row)
-        contenido_tuplas = {}
-        for k, v in contenido.items():
-            try:
-                col, row = map(int, str(k).split(","))
-                contenido_tuplas[(col, row)] = v
-            except (ValueError, TypeError) as exc:
-                _LOG.debug("coco_unified_task: celda malformada, se omite: %s", exc)
-                continue
-        return contenido_tuplas
+        if not isinstance(contenido, dict):
+            return {}
+        return {str(clave): datos for clave, datos in contenido.items()}
 
     def _insertar_hijos_vanos(self, doc, coco_obj, contenido_tuplas, layout,
                               resolved_map, celdas_procesadas, hijos_nuevos):
-        for (col, row), datos in contenido_tuplas.items():
-            celdas_procesadas.add((col, row))
+        for clave, datos in contenido_tuplas.items():
             tipo = datos.get("tipo", "vacio")
-            cfg = datos.get("config", {})
+            cfg = dict(datos.get("config", {}))
 
             if layout is None:
                 continue
-            cell = layout.get_cell(col, row)
+            # La clave es el id de celda (o, en memoria, la posición (col, row)). Reordenar pistas
+            # no cambia a qué vano va el contenido: se resuelve por id.
+            cell = celda_de_contenido(layout, clave)
             if cell is None:
+                App.Console.PrintWarning(
+                    f"[VDO] {coco_obj.Name}: contenido de la celda {clave} sin celda en el layout; "
+                    "no se construye.\n")
                 continue
+            celdas_procesadas.add(cell.id)
+            cfg["vdo_vano_id"] = cell.id
             resuelto = resolved_map.get(cell.label)
             if resuelto is None:
                 continue
@@ -286,7 +286,7 @@ class CocoUnifiedTaskPanel(
             # Cajones guardados antes no tienen la propiedad: se añade al volver a aceptarlos.
             if not hasattr(existente, "VDO_Vano_ID"):
                 anadir_propiedad_texto(existente, "VDO_Vano_ID", "Vinculación",
-                                       "Identificador del vano vinculado (ej. '(x1,y1)')")
+                                       "Identificador de la celda del vano vinculado (id de celda, no posición)")
             existente.VDO_Vano_ID = cfg.get("vdo_vano_id", "")
 
             # Vínculo padre-hijo con z escalonado

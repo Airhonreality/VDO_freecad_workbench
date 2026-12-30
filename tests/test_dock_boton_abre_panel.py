@@ -47,7 +47,7 @@ class DockBotonAbrePanelTests(unittest.TestCase):
         App.closeDocument(self.nombre_doc)
 
     def _coco_y_vano(self, alto_vano):
-        """COCO de un solo vano seleccionado en el inspector. Devuelve la etiqueta del vano."""
+        """COCO de un solo vano seleccionado en el inspector. Devuelve el id de celda del vano."""
         from freecad.vdo.cad.coco import make_coco
         from freecad.vdo.core.layout_matriz import Layout
 
@@ -61,7 +61,10 @@ class DockBotonAbrePanelTests(unittest.TestCase):
         return self._clic_en_vano_hoja()
 
     def _clic_en_vano_hoja(self, indice=0):
-        """Clic en el vano hoja número `indice` de "Vanos y Cavidades". Devuelve su etiqueta."""
+        """Clic en el vano hoja número `indice` de "Vanos y Cavidades". Devuelve su id de celda.
+
+        El contenido de celdas se persiste por id (no por etiqueta), así que el test lo usa igual.
+        """
         from freecad.vdo.qt_compat import QtCore
 
         raiz = self.insp.master_tree.topLevelItem(0)
@@ -78,7 +81,7 @@ class DockBotonAbrePanelTests(unittest.TestCase):
         item = hojas[indice]
         self.insp.master_tree.itemClicked.emit(item, 0)
         self._qapp.processEvents()
-        return item.data(0, QtCore.Qt.UserRole)["label"]
+        return item.data(0, QtCore.Qt.UserRole)["cell"].id
 
     def _dividir_en_dos_desde_el_panel(self):
         """Subdiv, modo Equitativo, N = 2 y Aplicar Subdivisión (el recorrido de D-45)."""

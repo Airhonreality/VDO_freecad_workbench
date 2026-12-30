@@ -68,7 +68,7 @@ class ArbolPintadoMixin:
 
     def _hijos_contenido_vano(self, item, i, j, cell):
         # Hijos del vano: puertas, cajones, torres
-        contenido = self._contenido_por_celda.get((i, j))
+        contenido = self._contenido_por_celda.get(cell.id)
         if contenido:
             tipo = contenido.get("tipo", "vacio")
             if tipo == "puerta":

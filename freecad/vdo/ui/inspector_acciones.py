@@ -39,12 +39,13 @@ def _objeto_vivo(obj):
     return True
 
 try:
-    from freecad.vdo.core.layout_matriz import Layout
+    from freecad.vdo.core.layout_matriz import Layout, buscar_celda_por_id
     from freecad.vdo.core.layout_modelo import LayoutError, cavidad_interior
     from freecad.vdo.core.layout_resolucion import resolve_layout, subdividir_por_posiciones
 except ImportError as exc:  # pragma: no cover
     _LOG.debug("inspector_acciones: Layout no disponible: %s", exc)
     Layout = None
+    buscar_celda_por_id = None
     resolve_layout = None
     cavidad_interior = None
     subdividir_por_posiciones = None
@@ -143,7 +144,8 @@ class AccionesInspectorMixin:
                 App.Console.PrintWarning(
                     f"[VDO] No se pudo guardar propiedad {prop_name}")
 
-        celda_lbl = cfg.get("celda", "(x1, y1)")
+        # El habitante lleva el id de la celda (no su etiqueta): es lo que se persiste.
+        celda_id = cfg.get("celda")
         texto_div = getattr(obj, "VDO_Divisiones", "") or ""
         layout = Layout.loads(texto_div)
         contenido = self._leer_contenido_vano(obj)
@@ -156,7 +158,7 @@ class AccionesInspectorMixin:
             if doc is not None:
                 doc.openTransaction("Editar vano COCO")
                 tx = True
-            self._aplicar_habitante_celda(tipo_hab, cfg, celda_lbl, layout, contenido,
+            self._aplicar_habitante_celda(tipo_hab, cfg, celda_id, layout, contenido,
                                           _guardar_prop, medidas_vano)
             if doc is not None:
                 recalcular(doc)
@@ -183,27 +185,38 @@ class AccionesInspectorMixin:
             App.Console.PrintWarning(f"[VDO] inspector_acciones: contenido no leido, usa vacio: {exc}\n")
             return {}
 
-    def _aplicar_habitante_celda(self, tipo_hab, cfg, celda_lbl, layout, contenido, guardar_prop,
+    def _aplicar_habitante_celda(self, tipo_hab, cfg, celda_id, layout, contenido, guardar_prop,
                                  medidas_vano=None):
+        # Sin celda elegida en el inspector, el vano es la primera celda (la raíz, como el
+        # "(x1, y1)" por defecto de antes). Un id que no existe no cambia nada.
+        if not celda_id:
+            cell = layout.get_cell(0, 0)
+        else:
+            cell = buscar_celda_por_id(layout, celda_id) if buscar_celda_por_id is not None else None
         if tipo_hab == "subdividir":
-            cell = layout.find_label(celda_lbl)
-            if cell is not None:
-                if cfg.get("modo") == "posiciones":
-                    ancho_int, alto_int, espesor = medidas_vano
-                    subdividir_por_posiciones(
-                        layout, celda_lbl, cfg.get("posiciones_texto", ""), cfg.get("eje", "Y"),
-                        ancho_int, alto_int, espesor)
-                else:
-                    layout.set_split(cell, cfg.get("eje", "Y"), int(cfg.get("n_partes", 2)))
-                guardar_prop("VDO_Divisiones", layout.dumps())
+            if cell is None:
+                App.Console.PrintWarning(
+                    f"[VDO] inspector_acciones: la celda {celda_id} no existe; no se subdivide.\n")
+                return
+            if cfg.get("modo") == "posiciones":
+                ancho_int, alto_int, espesor = medidas_vano
+                subdividir_por_posiciones(
+                    layout, cell.label, cfg.get("posiciones_texto", ""), cfg.get("eje", "Y"),
+                    ancho_int, alto_int, espesor)
+            else:
+                layout.set_split(cell, cfg.get("eje", "Y"), int(cfg.get("n_partes", 2)))
+            guardar_prop("VDO_Divisiones", layout.dumps())
         elif tipo_hab == "cajon" or tipo_hab == "puerta":
-            contenido[celda_lbl] = cfg
+            if cell is None:
+                App.Console.PrintWarning(
+                    f"[VDO] inspector_acciones: la celda {celda_id} no existe; no se guarda el inserto.\n")
+                return
+            contenido[cell.id] = {**cfg, "celda": cell.id}
             guardar_prop("VDO_Contenido_JSON", json.dumps(contenido))
         elif tipo_hab == "vacio":
-            cell = layout.find_label(celda_lbl)
             if cell is not None:
                 layout.disable_split(cell)
                 guardar_prop("VDO_Divisiones", layout.dumps())
-            if celda_lbl in contenido:
-                del contenido[celda_lbl]
+            if cell is not None and cell.id in contenido:
+                del contenido[cell.id]
                 guardar_prop("VDO_Contenido_JSON", json.dumps(contenido))

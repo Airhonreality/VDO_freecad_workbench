@@ -52,7 +52,7 @@ class ArbolInspectorMixin:
                 item_vanos.addChild(it_cell)
 
                 # Insertos anidados bajo la celda
-                ins_cfg = contenido_por_celda.get(lbl, {})
+                ins_cfg = contenido_por_celda.get(cell.id, {})
                 tipo_ins = ins_cfg.get("tipo")
                 if tipo_ins == "cajon":
                     it_ins = QtWidgets.QTreeWidgetItem([f"🗄️ Cajón ({ins_cfg.get('n_cajones', 1)}x)"])

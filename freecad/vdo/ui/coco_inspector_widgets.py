@@ -145,8 +145,7 @@ class InspectorDivisionesMixin:
         self.lbl_aviso.setText("")
 
     def _actualizar_contenido_celda(self, data):
-        contenido = self._contenido_por_celda.get(
-            (data.get("col_index"), data.get("row_index")), {"tipo": "vacio"})
+        contenido = self._contenido_de_posicion(data.get("col_index"), data.get("row_index"))
         idx = self.combo_contenido.findData(contenido["tipo"])
         if idx >= 0:
             self.combo_contenido.blockSignals(True)

@@ -34,6 +34,19 @@ class ArbolDivisionesMixin(ArbolPintadoMixin):
     # -----------------------------------------------------------------
     # Resolución y árbol
     # -----------------------------------------------------------------
+    def _contenido_por_posicion(self):
+        """Vista (col,row) del contenido de celdas, solo para el preview 2D.
+
+        El contenido se guarda por id de celda; el preview trabaja con la posición del layout actual.
+        """
+        vista = {}
+        for j in range(len(self.layout.rows)):
+            for i in range(len(self.layout.columns)):
+                celda = self.layout.get_cell(i, j)
+                if celda is not None and celda.id in self._contenido_por_celda:
+                    vista[(i, j)] = self._contenido_por_celda[celda.id]
+        return vista
+
     def _rebuild(self):
         if self.inner_w <= 0 or self.inner_h <= 0:
             self._resolved = resolve_layout(
@@ -65,7 +78,7 @@ class ArbolDivisionesMixin(ArbolPintadoMixin):
             reengroses=self.reengroses,
             entities=self._piezas_fisicas(),
             fondo=self._fondo,
-            contenido_por_celda=self._contenido_por_celda,
+            contenido_por_celda=self._contenido_por_posicion(),
             label_to_colrow=self._label_to_colrow)
         self.lbl_resumen.setText(self.resumen())
         self._poblar_elementos_reengrose()
