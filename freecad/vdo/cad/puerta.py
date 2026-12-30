@@ -83,23 +83,32 @@ def _asignar_forma(fp: Any, piezas: list[Any]) -> None:
     fp.Shape = _get_part().makeCompound(solidos) if solidos else _get_part().Shape()
 
 
-def _fachada_parche(dims: tuple[float, float, float],
-                    montaje: str) -> tuple[float, float, tuple[float, float, float]]:
+def _fachada_parche(dims: tuple[float, float, float], montaje: str,
+                    recorte_izq: float = 0.0, recorte_der: float = 0.0
+                    ) -> tuple[float, float, tuple[float, float, float]]:
     """Devuelve (w_fach, h_fach, desplazamiento) de la fachada respecto al origen del objeto.
 
-    El desplazamiento es geometría: la fachada se centra sobre el hueco y apoya en el plano
-    exterior (Y = -t). Sin montaje de parche el desplazamiento es nulo.
+    El desplazamiento es geometría: la fachada apoya en el plano exterior (Y = -t). Sin montaje
+    de parche el desplazamiento es nulo.
+
+    Cada lado sobresale SOBRESALIDA (15 mm) menos su recorte (mm). El recorte lo fija el COCO
+    cuando hay una puerta Parche contigua (core/parche_vecinos). Con recorte 0 la fachada es la
+    de siempre, centrada sobre el vano.
     """
     W, H, t = dims
     # El formulario guarda la etiqueta ("Parche"), no el valor del enumerado ("parche").
     if str(montaje).strip().lower() != MONTAJE_PARCHE:
         return W, H, (0.0, 0.0, 0.0)
-    w_fach, h_fach = calcular_fachada_base(
+    w_base, h_fach = calcular_fachada_base(
         W, H, montaje,
         holgura=HOLGURA_PERIMETRAL_DEFAULT,
         solape=SOLAPE_PARCHE_NOMINAL)
-    # Centrar la fachada sobre el hueco del vano; apoyar en el plano exterior (Y=-t)
-    desplazamiento = (-(w_fach - W) / 2.0, -t, -(h_fach - H) / 2.0)
+    sobre = (w_base - W) / 2.0
+    sobre_izq = max(0.0, sobre - max(0.0, float(recorte_izq)))
+    sobre_der = max(0.0, sobre - max(0.0, float(recorte_der)))
+    w_fach = W + sobre_izq + sobre_der
+    # Apoyar en el plano exterior (Y=-t). En X, el borde izquierdo queda sobre_izq fuera del vano
+    desplazamiento = (-sobre_izq, -t, -(h_fach - H) / 2.0)
     return w_fach, h_fach, desplazamiento
 
 
@@ -187,6 +196,23 @@ def props_marco_baldas(obj: Any) -> None:
         obj.Relleno = RELLENO_PANEL
 
 
+def props_recortes_parche(obj: Any) -> None:
+    """Recorte de la sobresalida Parche por lado (mm). Lo fija el COCO con los vecinos Parche.
+
+    0 = sin vecino Parche en ese lado (la fachada sobresale su medida completa). Idempotente.
+    """
+    if not hasattr(obj, "RecorteIzq"):
+        obj.addProperty("App::PropertyLength", "RecorteIzq", "Montaje",
+                        "Recorte (mm) de la sobresalida Parche por la izquierda, por vecino Parche "
+                        "contiguo. 0 = sin vecino."
+                        ).RecorteIzq = 0.0
+    if not hasattr(obj, "RecorteDer"):
+        obj.addProperty("App::PropertyLength", "RecorteDer", "Montaje",
+                        "Recorte (mm) de la sobresalida Parche por la derecha, por vecino Parche "
+                        "contiguo. 0 = sin vecino."
+                        ).RecorteDer = 0.0
+
+
 # Posiciones X de las cazoletas según el sentido de apertura
 _CUP_XS_POR_SENTIDO = {
     "Derecha": lambda cota, w: [w - cota],
@@ -227,7 +253,10 @@ def _construir_batiente(fp: Any, dims: tuple[float, float, float], sistema: str,
     (largo = X, ancho = Z, espesor = Y), para la lista de corte.
     """
     t = dims[2]
-    w_fach, h_fach, desplazamiento = _fachada_parche(dims, montaje)
+    w_fach, h_fach, desplazamiento = _fachada_parche(
+        dims, montaje,
+        recorte_izq=float(getattr(fp, "RecorteIzq", 0.0)),
+        recorte_der=float(getattr(fp, "RecorteDer", 0.0)))
     # Ajuste de altura por sistema de apertura (gola)
     H_efectiva, _descuento = ajuste_altura_apertura(apertura, h_fach)
     shape = _get_part().makeBox(w_fach, t, H_efectiva)
@@ -438,6 +467,7 @@ class PuertaFeature:
         add_common_props(obj)
         _props_vdo_puerta(obj)
         props_marco_baldas(obj)
+        props_recortes_parche(obj)
 
         # Vínculo padre-hijo (kinematics de Placement)
         obj.addProperty("App::PropertyLink", "ParentCOCO", "VDO",
@@ -463,6 +493,8 @@ class PuertaFeature:
         _props_vdo_puerta(fp)
         # Documentos guardados antes de la ronda 33 no tienen marco ni baldas.
         props_marco_baldas(fp)
+        # Documentos guardados antes del recorte por vecino Parche no tienen RecorteIzq/Der.
+        props_recortes_parche(fp)
         fp.VDO_Paneles_JSON = "[]"
         fp.VDO_Material_Ref = MELAMINA_ESTANDAR
 
@@ -539,6 +571,8 @@ def make_puerta(doc: Any, configuracion: dict[str, Any]) -> Any | None:
                                             APERTURA_TIRADOR)
     obj.HardwareSKU = configuracion.get("hardware_sku", "")
     obj.VDO_Vano_ID = configuracion.get("vdo_vano_id", "")
+    obj.RecorteIzq = float(configuracion.get("recorte_izq", 0.0))
+    obj.RecorteDer = float(configuracion.get("recorte_der", 0.0))
     obj.Ancho = configuracion.get("ancho", 400.0)
     obj.Alto = configuracion.get("alto", 700.0)
     obj.Espesor = configuracion.get("espesor", 18)

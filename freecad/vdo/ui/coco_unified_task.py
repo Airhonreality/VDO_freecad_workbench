@@ -42,7 +42,8 @@ from freecad.vdo.core.defaults import (
 )
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.layout_matriz import celda_de_contenido
-from freecad.vdo.core.facade_contract import CALLE_ENTRE_FRENTES_DEFAULT
+from freecad.vdo.core.facade_contract import CALLE_ENTRE_FRENTES_DEFAULT, MONTAJE_PARCHE
+from freecad.vdo.core.parche_vecinos import CeldaHoja, recortes_parche_vecinos
 from freecad.vdo.datos.valores import ALTO_CAJA_COCO, BLUM_TANDEM
 from freecad.vdo.qt_compat import QtWidgets
 from freecad.vdo.ui.avisos import avisar_medida_invalida
@@ -56,6 +57,32 @@ from freecad.vdo.ui.qt import aviso_no_numerico
 from freecad.vdo.ui.task_base import VDOTransactionMixin
 
 _LOG = logging.getLogger(__name__)
+
+
+
+def _recortes_parche_vecinos(contenido_tuplas, layout, resolved_map):
+    """Recorte (izq, der) en mm de cada puerta Parche, por su vecino Parche de la misma fila.
+
+    Devuelve {id de celda: (recorte_izq, recorte_der)}. El cálculo es puro (core/parche_vecinos);
+    aquí solo se junta cada celda hoja con su rectángulo de vano y si su contenido es Parche.
+    """
+    if layout is None:
+        return {}
+    ids_parche = set()
+    for clave, datos in contenido_tuplas.items():
+        cell = celda_de_contenido(layout, clave)
+        if cell is None:
+            continue
+        cfg = datos.get("config", {})
+        if (datos.get("tipo") == "puerta"
+                and str(cfg.get("tipo_montaje", "Parche")).strip().lower() == MONTAJE_PARCHE):
+            ids_parche.add(cell.id)
+    celdas = [
+        CeldaHoja(id=hoja.id, x=float(hoja.nominal_x), z=float(hoja.nominal_z),
+                  w=float(hoja.w), h=float(hoja.h), parche=hoja.id in ids_parche)
+        for hoja in resolved_map.values() if not hoja.children
+    ]
+    return recortes_parche_vecinos(celdas)
 
 
 class CocoUnifiedTaskPanel(
@@ -143,6 +170,7 @@ class CocoUnifiedTaskPanel(
 
     def _insertar_hijos_vanos(self, doc, coco_obj, contenido_tuplas, layout,
                               resolved_map, celdas_procesadas, hijos_nuevos):
+        recortes = _recortes_parche_vecinos(contenido_tuplas, layout, resolved_map)
         for clave, datos in contenido_tuplas.items():
             tipo = datos.get("tipo", "vacio")
             cfg = dict(datos.get("config", {}))
@@ -169,6 +197,7 @@ class CocoUnifiedTaskPanel(
             h = float(resuelto.h)
 
             if tipo == "puerta":
+                cfg["recorte_izq"], cfg["recorte_der"] = recortes.get(cell.id, (0.0, 0.0))
                 self._construir_puerta(
                     doc, coco_obj, cfg, x, z, w, h, hijos_nuevos)
             elif tipo == "cajon" or tipo == "cajon_torre":
@@ -216,6 +245,11 @@ class CocoUnifiedTaskPanel(
             "sistema_apertura", APERTURA_TIRADOR)})
         asignar_propiedades(existente, {"HardwareSKU": cfg.get("hardware_sku", "")})
         asignar_propiedades(existente, {"VDO_Vano_ID": cfg.get("vdo_vano_id", "")})
+        # Recorte de la sobresalida Parche por vecino Parche contiguo (0 = sin vecino).
+        from freecad.vdo.cad.puerta import props_recortes_parche
+        props_recortes_parche(existente)
+        asignar_propiedades(existente, {"RecorteIzq": float(cfg.get("recorte_izq", 0.0))})
+        asignar_propiedades(existente, {"RecorteDer": float(cfg.get("recorte_der", 0.0))})
         # La medida es la del vano resuelto (el vano manda). Ancho y Alto son de solo lectura
         # en el editor mientras la puerta esté vinculada (bloquear_medidas_vinculadas).
         asignar_propiedades(existente, {"Ancho": float(w)})
