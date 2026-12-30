@@ -21,6 +21,7 @@ from freecad.vdo.cad.propiedades import (
     asignar_placement_local,
     asignar_propiedades,
 )
+from freecad.vdo.cad.solapes_coco import detectar_solapes_coco
 from freecad.vdo.cad.transaccion import foto_propiedades, restaurar_propiedades
 from freecad.vdo.cad.colocacion_insertos import (
     posicion_cajon_en_coco,
@@ -367,10 +368,27 @@ class CocoUnifiedTaskPanel(
 
     def _confirmar(self):
         recalcular_activo()
+        self._avisar_solapes_insertos()
         self._vdo_cerrar("commit")
         self._vdo_aceptado = True
         self._vdo_call_accept()
         return True
+
+    def _avisar_solapes_insertos(self):
+        """Avisa de los insertos que solapan sólidos del COCO (p. ej. una puerta sobre un lateral).
+
+        Solo avisa: nunca bloquea la edición. Va después de recalcular, para que las formas estén
+        al día. Un fallo del chequeo no debe revertir la edición del COCO, así que se captura aquí.
+        """
+        try:
+            solapes = detectar_solapes_coco(self.obj)
+        except Exception as exc:
+            App.Console.PrintWarning(f"[VDO] No se pudo comprobar solapes del COCO: {exc}\n")
+            return
+        for solape in solapes:
+            App.Console.PrintWarning(
+                f"[VDO] Solape: el inserto {solape.inserto} solapa el sólido {solape.solido_coco} "
+                f"del COCO {self.obj.Name} ({solape.volumen_mm3:.0f} mm³)\n")
 
     def _fallar_accept(self, exc):
         self._vdo_cerrar("abort")
