@@ -122,13 +122,13 @@ class MarcoYBaldasGeometriaTests(unittest.TestCase):
 
     def test_dos_hojas_marco_una_vez(self):
         # Corrediza de dos hojas (600 x 800): el marco es un único anillo sobre la envolvente
-        # del conjunto. El conjunto mide X 882.5, Z 767 y profundidad D = 62 (paso 44 + 18).
-        # V_marco = (2*(882.5+767) - 4*40) * 40 * 62 = 3139 * 40 * 62 = 7784720
+        # del conjunto. El conjunto mide X 600 (= W), Z 767 y profundidad D = 40 (paso 22 + 18).
+        # V_marco = (2*(600+767) - 4*40) * 40 * 40 = 2574 * 40 * 40 = 4118400
         control = self._puerta(tipo_sistema="Corrediza", montaje="Embebida", W=600.0, H=800.0)
         self.assertEqual(len(control.Shape.Solids), 2)
         bb = control.Shape.BoundBox
         D = bb.YLength
-        self.assertAlmostEqual(D, 62.0, delta=TOL_MM)
+        self.assertAlmostEqual(D, 40.0, delta=TOL_MM)
         v_marco = (2 * (bb.XLength + bb.ZLength) - 4 * 40.0) * 40.0 * D
 
         obj = self._con_marco(self._puerta(tipo_sistema="Corrediza", montaje="Embebida",
@@ -142,6 +142,8 @@ class MarcoYBaldasGeometriaTests(unittest.TestCase):
 
     def test_por_defecto_la_geometria_no_cambia(self):
         # Control medido en HEAD (probe_control.py, ronda 33). Sin marco, sin baldas, Panel.
+        # Corrediza: el volumen no cambió; la caja sí. Antes el desplazamiento de cada hoja se
+        # aplicaba dos veces y la envolvente salía de W (882.5 y 726.7). Ahora es W exacta.
         casos = [
             ("Batiente Vertical", "Parche", 450.0, 590.0, "Izquierda",
              5334671.406746, (-15.0, 465.0, -18.0, 0.0, -15.0, 605.0), 1),
@@ -150,9 +152,9 @@ class MarcoYBaldasGeometriaTests(unittest.TestCase):
             ("Basculante Horizontal", "Parche", 600.0, 800.0, "Izquierda",
              9412200.0, (-15.0, 615.0, -18.0, 0.0, -15.0, 815.0), 1),
             ("Corrediza", "Parche", 600.0, 800.0, "Izquierda",
-             8766810.0, (0.0, 882.5, 0.0, 62.0, 0.0, 767.0), 2),
+             8766810.0, (0.0, 600.0, 0.0, 40.0, 0.0, 767.0), 2),
             ("Corrediza", "Parche", 450.0, 590.0, "Doble",
-             5213519.989974, (0.0, 726.666665, 0.0, 106.0, 0.0, 557.0), 3),
+             5213519.989974, (0.0, 450.0, 0.0, 62.0, 0.0, 557.0), 3),
         ]
         for tipo, montaje, W, H, sentido, vol, caja, n_solidos in casos:
             with self.subTest(tipo=tipo, montaje=montaje, W=W, H=H, sentido=sentido):

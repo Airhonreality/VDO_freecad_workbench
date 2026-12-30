@@ -344,13 +344,13 @@ def _construir_corrediza(fp: Any, dims: tuple[float, float, float], sentido: str
 
     hojas: list[Any] = []
     for i in range(n_hojas):
-        hoja = _get_part().makeBox(w_hoja, t, h_hoja)
-        # Desfasar en X con traslape y en Y con el paso del riel
+        # Desfasar en X con traslape y en Y con el paso del riel. translated() aplica el
+        # desplazamiento una vez; asignar Placement y luego transformShape lo aplicaba dos veces.
         x_i = i * (w_hoja - traslape)
         y_i = i * paso_y
-        hoja.Placement = _get_app().Placement(
-            _get_app().Vector(x_i, y_i, 0), _get_app().Rotation())
-        hojas.append(hoja.transformShape(hoja.Placement.toMatrix()))
+        hoja = _get_part().makeBox(w_hoja, t, h_hoja).translated(
+            _get_app().Vector(x_i, y_i, 0))
+        hojas.append(hoja)
 
     # Chaflán 45° si aplica (solo en la hoja delantera)
     if necesita_cantos_45(apertura) and hojas:
@@ -375,6 +375,19 @@ def _construir_corrediza(fp: Any, dims: tuple[float, float, float], sentido: str
 # ---------------------------------------------------------------------
 # FeaturePython
 # ---------------------------------------------------------------------
+
+def bloquear_medidas_vinculadas(fp: Any) -> None:
+    """Ancho y Alto son solo lectura en el editor cuando la puerta está ligada a un vano.
+
+    El vano manda: sus medidas salen de la celda resuelta del COCO y el formulario las vuelve
+    a escribir en cada reconstrucción, así que una edición manual se perdería en silencio.
+    Sin vano (puerta suelta) siguen editables. Igual que Placement, el modo se fija al crear,
+    al abrir el archivo y en cada execute.
+    """
+    vinculada = bool(getattr(fp, "VDO_Vano_ID", ""))
+    for nombre in ("Ancho", "Alto"):
+        fp.setEditorMode(nombre, 1 if vinculada else 0)  # 1 = solo lectura, 0 = editable
+
 
 class PuertaFeature:
     """Proxy de PuertaFeature para Part::FeaturePython."""
@@ -432,16 +445,19 @@ class PuertaFeature:
         obj.addProperty("App::PropertyPlacement", "LocalPlacement", "VDO",
                         "Pose relativa al vano del COCO").LocalPlacement = _get_app().Placement()
         marcar_placement_derivado(obj)
+        bloquear_medidas_vinculadas(obj)
 
         obj.Proxy = self
 
     def onDocumentRestored(self, fp: Any) -> None:  # Any: FeaturePython de FreeCAD
         """Vuelve a marcar Placement como solo lectura en archivos anteriores (D-10)."""
         marcar_placement_derivado(fp)
+        bloquear_medidas_vinculadas(fp)
 
     def execute(self, fp: Any) -> None:
         """Reconstruir la geometría de la puerta."""
         derivar_placement(fp)
+        bloquear_medidas_vinculadas(fp)
 
         # Documentos guardados antes de QA-D14 no tienen las propiedades VDO_*.
         _props_vdo_puerta(fp)
