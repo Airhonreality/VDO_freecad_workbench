@@ -188,19 +188,26 @@ def _admite_pertenencia(obj: Any) -> bool:
 
 
 def _asignar_pertenencia(obj: Any, mundo: Any) -> None:
-    """Asocia un inserto al COCO cuyo volumen contiene su caja en la pose ``mundo`` (R23-03, D-34).
+    """Asocia un inserto al COCO que contiene su centro en la pose ``mundo`` (R23-03, D-34).
 
-    El centro de la caja del inserto, en mundo, decide el COCO. Es la misma regla para todos los
-    insertos. Si ninguno lo contiene, el inserto conserva su pertenencia actual (D-29: no se
-    desasocia al salir). Debe llamarse antes de escribir la pose: LocalPlacement se expresa
-    respecto al COCO asociado.
+    El centro decide el COCO: el del hueco declarado si el inserto lo declara (la forma puede
+    sobresalir del vano), y el de la caja de su forma si no. La Y siempre sale de la caja de la
+    forma. Es la misma regla para todos los insertos. Si ninguno lo contiene, el inserto conserva
+    su pertenencia actual (D-29: no se desasocia al salir). Debe llamarse antes de escribir la
+    pose: LocalPlacement se expresa respecto al COCO asociado.
     """
     if not _admite_pertenencia(obj):
         return
     caja = _forma_local(obj).BoundBox
     if not caja.isValid():
         return
-    coco = coco_que_contiene(obj.Document, mundo.multVec(caja.Center))
+    hueco = _hueco_declarado(obj)
+    if hueco is None:
+        punto = caja.Center
+    else:
+        xmin, xmax, zmin, zmax = hueco
+        punto = App.Vector((xmin + xmax) / 2.0, caja.Center.y, (zmin + zmax) / 2.0)
+    coco = coco_que_contiene(obj.Document, mundo.multVec(punto))
     if coco is None or _mismo_padre(coco, getattr(obj, "ParentCOCO", None)):
         return
     asociar_inserto(coco, obj)
