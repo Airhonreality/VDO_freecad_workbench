@@ -205,12 +205,12 @@ class CajonFeature:
     # -----------------------------------------------------------------
     def _config(self, fp: Any) -> dict[str, Any]:
         """Construye el dict de entrada para calcular_despiece()."""
-        # Para telescópica: grosor de piso 5.5 mm y eje de ranura a 10 mm
+        # Telescópica: grosor de piso y eje de ranura del manifiesto (cajon_telescopica)
         grosor_fondo = float(fp.GrosorFondo)
         eje_ranura = VDO_D.CAJON_EJE_RANURA
         if fp.TipoCorredera == CORREDERA_TELESCOPICA:
-            grosor_fondo = 5.5
-            eje_ranura = 10.0
+            grosor_fondo = float(VDO_D.CAJON_TELESCOPICA_GROSOR_PISO)
+            eje_ranura = float(VDO_D.CAJON_TELESCOPICA_EJE_RANURA)
 
         return {
             "ancho_libre": float(fp.AnchoLibre),

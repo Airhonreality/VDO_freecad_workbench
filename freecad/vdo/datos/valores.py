@@ -11,3 +11,9 @@ TIRADOR = "tirador"
 
 # Telescópica: holgura lateral 12.7 mm por lado -> reducción de ancho 25.4 mm (QA-D11, H3).
 DELTA_TELESCOPICA = 25.4
+
+# Alto de la caja del cajón creado desde el COCO: intención 90 mm, independiente del espesor
+# del COCO. OJO: datos/manifest.json tiene parametros_cajon.alto_caja = 120 para el cajón de
+# comando; son defaults distintos a propósito y la discrepancia queda pendiente de decisión
+# del usuario.
+ALTO_CAJA_COCO = 90.0

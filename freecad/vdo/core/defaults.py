@@ -102,3 +102,5 @@ CAJON_HOLGURA_SUP_FACHADA = get_param("parametros_cajon.holgura_superior_fachada
 CAJON_HOLGURA_INF_FACHADA = get_param("parametros_cajon.holgura_inferior_fachada.valor", 2)
 CAJON_PENETRACION_RANURA = get_param("parametros_cajon.penetracion_ranura_piso.valor", 10)
 CAJON_EJE_RANURA = get_param("parametros_cajon.eje_ranura_piso.valor", 11.5)
+CAJON_TELESCOPICA_GROSOR_PISO = get_param("parametros_cajon_telescopica.grosor_piso.valor", 5.5)
+CAJON_TELESCOPICA_EJE_RANURA = get_param("parametros_cajon_telescopica.eje_ranura.valor", 10)

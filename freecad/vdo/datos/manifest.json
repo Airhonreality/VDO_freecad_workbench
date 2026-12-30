@@ -241,6 +241,23 @@
     }
   },
 
+  "parametros_cajon_telescopica": {
+    "grosor_piso": {
+      "valor": 5.5,
+      "unidad": "mm",
+      "min": 4,
+      "max": 12,
+      "descripcion": "Grosor del piso del cajón con corredera telescópica (valor fijo previo en el código)"
+    },
+    "eje_ranura": {
+      "valor": 10,
+      "unidad": "mm",
+      "min": 8,
+      "max": 20,
+      "descripcion": "Eje de la ranura del cajón con corredera telescópica (valor fijo previo en el código)"
+    }
+  },
+
   "correderas_ocultas": {
     "blum_tandem": {
       "nombre": "Blum Tandem",

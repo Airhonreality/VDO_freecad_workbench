@@ -41,7 +41,7 @@ from freecad.vdo.core.defaults import (
 )
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.facade_contract import CALLE_ENTRE_FRENTES_DEFAULT
-from freecad.vdo.datos.valores import BLUM_TANDEM
+from freecad.vdo.datos.valores import ALTO_CAJA_COCO, BLUM_TANDEM
 from freecad.vdo.qt_compat import QtWidgets
 from freecad.vdo.ui.avisos import avisar_medida_invalida
 from freecad.vdo.ui.coco_unified_celdas import CocoUnifiedCeldasMixin
@@ -304,8 +304,7 @@ class CocoUnifiedTaskPanel(
         # AnchoModulo es el ancho del COCO (módulo), no el del vano: R20-01 / D-20.
         asignar_propiedades(existente, {"AnchoModulo": float(coco_obj.Ancho)})
         asignar_propiedades(existente, {"AltoFrente": h_frente})
-        # default 90mm
-        asignar_propiedades(existente, {"AltoCaja": float(getattr(coco_obj, "Espesor", 18)) * 5})
+        asignar_propiedades(existente, {"AltoCaja": float(ALTO_CAJA_COCO)})
         asignar_propiedades(existente, {"GrosorCaja": float(CAJON_GROSOR_DEFAULT)})
         asignar_propiedades(existente, {"GrosorFondo": float(CAJON_FONDO_DEFAULT)})
         asignar_propiedades(existente, {"GrosorFachada": float(CAJON_FACHADA_DEFAULT)})
