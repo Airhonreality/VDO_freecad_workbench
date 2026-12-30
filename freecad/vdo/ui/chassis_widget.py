@@ -16,6 +16,7 @@ Compatible con PySide, PySide2 y PySide6 mediante qt.py.
 import logging
 import sys
 
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT
 from freecad.vdo.qt_compat import QtCore, QtGui, QtSvg, QtWidgets
 from freecad.vdo.ui import tema_colores
 from freecad.vdo.ui.chassis_config import ChassisConfigMixin
@@ -68,8 +69,8 @@ class VDOChassisControllerWidget(
         }
         self._base = {
             "estrategia": "zocalo",
-            "altura": 100.0,
-            "separacion_frente": 50.0,
+            "altura": BASE_ALTURA_DEFAULT,
+            "separacion_frente": BASE_SEPARACION_FRENTE_DEFAULT,
         }
 
         self._init_ui()

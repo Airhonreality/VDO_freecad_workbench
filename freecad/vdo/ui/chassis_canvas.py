@@ -1,5 +1,6 @@
 """Canvas 2D de seccion transversal del chasis. Parte de ui/chassis_widget.py (M7, D-45)."""
 
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_colores
 
@@ -41,8 +42,8 @@ class _VDOChassisCrossSectionCanvas(QtWidgets.QWidget):
         }
         self._base = {
             "estrategia": "zocalo",
-            "altura": 100.0,
-            "separacion_frente": 50.0,
+            "altura": BASE_ALTURA_DEFAULT,
+            "separacion_frente": BASE_SEPARACION_FRENTE_DEFAULT,
         }
 
         self._hover_target = None

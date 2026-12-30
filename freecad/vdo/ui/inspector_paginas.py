@@ -9,7 +9,7 @@ from freecad.vdo.cad.documento import recalcular
 from freecad.vdo.cad.propiedades import anadir_propiedad_texto, asignar_propiedades
 from freecad.vdo.core import hardware_hub as HH
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
-from freecad.vdo.datos.valores import BLUM_TANDEM, OCULTA
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT, BLUM_TANDEM, OCULTA
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.selection_bridge import VDOSelectionBridge
@@ -210,8 +210,8 @@ class PaginaChasis(_PaginaBase):
                 },
                 "base": {
                     "estrategia": "zocalo",
-                    "altura": _float_seguro(getattr(obj, "AltoZocalo", None), 100.0),
-                    "separacion_frente": _float_seguro(getattr(obj, "DistanciaFrente", None), 50.0),
+                    "altura": _float_seguro(getattr(obj, "AltoZocalo", None), BASE_ALTURA_DEFAULT),
+                    "separacion_frente": _float_seguro(getattr(obj, "DistanciaFrente", None), BASE_SEPARACION_FRENTE_DEFAULT),
                 }
             }
             self.box_chassis.setChassisConfig(cfg_default)

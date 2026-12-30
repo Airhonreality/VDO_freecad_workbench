@@ -1,7 +1,9 @@
 """Construccion visual, senales y redimensionado. Parte de ui/box_controller.py (M7, D-44)."""
 
 from freecad.vdo.core import reengrose_modelo as VDO_RE_MODELO
+from freecad.vdo.core.defaults import ESPESOR_DEFAULT
 from freecad.vdo.datos.formularios import BOX_PANEL_MEDIDAS
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT
 from freecad.vdo.qt_compat import QtCore, QtWidgets
 from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.box_canvas import _VDOConcentricCenterCanvas
@@ -225,9 +227,9 @@ class BoxConstruccionMixin:
 
         self.chips_offset = [
             ("0 mm (Al ras)", 0.0),
-            ("18 mm (1 Espesor)", 18.0),
+            ("18 mm (1 Espesor)", float(ESPESOR_DEFAULT)),
             ("36 mm (2 Espesores)", 36.0),
-            ("50 mm (Zócalo)", 50.0),
+            ("50 mm (Zócalo)", BASE_SEPARACION_FRENTE_DEFAULT),
         ]
         for texto, val in self.chips_offset:
             chip = QtWidgets.QPushButton(texto)
@@ -243,7 +245,7 @@ class BoxConstruccionMixin:
         self.spin_ancho_borde = {}
         self.spin_offset_borde = {}
         for b in VDO_RE_MODELO.BORDES_2D:
-            self.spin_ancho_borde[b] = self._spin(70.0)
+            self.spin_ancho_borde[b] = self._spin(ANCHO_TIRA_DEFAULT)
             self.spin_offset_borde[b] = self._spin(0.0)
 
     def _construir_resumen(self, vbox):

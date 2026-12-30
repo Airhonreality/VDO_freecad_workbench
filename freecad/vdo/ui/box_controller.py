@@ -19,6 +19,7 @@ import logging
 import sys
 
 from freecad.vdo.core import reengrose_modelo as VDO_RE_MODELO
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_colores, tema_estilos
 from freecad.vdo.ui.box_config import BoxConfigMixin
@@ -60,7 +61,7 @@ class VDOBoxControllerWidget(
         self._margen_seleccionado = "frente"
         self._borde_seleccionado = "frente"
         self._valores_bordes = {
-            borde: {"ancho": 70.0, "offset": 0.0}
+            borde: {"ancho": ANCHO_TIRA_DEFAULT, "offset": 0.0}
             for borde in VDO_RE_MODELO.BORDES_2D
         }
         self._esquinas = {
@@ -109,11 +110,11 @@ if __name__ == "__main__":
     widget.setConfig({
         "activo": True,
         "uniforme": True,
-        "ancho_uniforme": 70.0,
+        "ancho_uniforme": ANCHO_TIRA_DEFAULT,
         "distancia_uniforme": 0.0,
         "esquinas": "inglete_45",
         "bordes": {
-            b: {"activo": True, "ancho": 70.0, "offset_borde": 0.0}
+            b: {"activo": True, "ancho": ANCHO_TIRA_DEFAULT, "offset_borde": 0.0}
             for b in VDO_RE_MODELO.BORDES_2D
         }
     })

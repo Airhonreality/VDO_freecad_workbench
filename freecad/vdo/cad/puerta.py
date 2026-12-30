@@ -17,6 +17,7 @@ from freecad.vdo.core.aperturas import (
     APERTURA_TIRADOR,
     necesita_cantos_45,
 )
+from freecad.vdo.core.defaults import ESPESOR_DEFAULT
 from freecad.vdo.core.facade_contract import (
     HOLGURA_PERIMETRAL_DEFAULT,
     MONTAJE_PARCHE,
@@ -241,7 +242,7 @@ def _taladrar_cazoletas(shape: Any, sentido: str, dims_fach: tuple[float, float,
 def _construir_batiente(fp: Any, dims: tuple[float, float, float], sistema: str, montaje: str,
                         sentido: str, apertura: str, marco: float = 0.0,
                         posiciones: list[float] | None = None,
-                        espesor_balda: float = 18.0,
+                        espesor_balda: float = float(ESPESOR_DEFAULT),
                         referencia: tuple[float, float] | None = None
                         ) -> tuple[float, float, float]:
     """Panel de batiente (vertical o basculante) con chaflán y cazoletas.
@@ -350,7 +351,7 @@ def _avisar_intersecciones(hojas: list[Any]) -> None:
 def _construir_corrediza(fp: Any, dims: tuple[float, float, float], sentido: str,
                          apertura: str, marco: float = 0.0,
                          posiciones: list[float] | None = None,
-                         espesor_balda: float = 18.0) -> None:
+                         espesor_balda: float = float(ESPESOR_DEFAULT)) -> None:
     """Hojas de puerta corredera con traslape y paso de riel.
 
     Con marco o baldas, las hojas se funden en un cuerpo y se reparten igual que el batiente.
@@ -575,7 +576,7 @@ def make_puerta(doc: Any, configuracion: dict[str, Any]) -> Any | None:
     obj.RecorteDer = float(configuracion.get("recorte_der", 0.0))
     obj.Ancho = configuracion.get("ancho", 400.0)
     obj.Alto = configuracion.get("alto", 700.0)
-    obj.Espesor = configuracion.get("espesor", 18)
+    obj.Espesor = configuracion.get("espesor", ESPESOR_DEFAULT)
     obj.VDO_Anclaje = configuracion.get(
         "anclaje", "inferior_izquierda_frente")
 

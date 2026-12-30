@@ -9,6 +9,7 @@ from freecad.vdo.core import (
 from freecad.vdo.core import (
     reengrose_modificador_normalizacion as VDO_RE_NORMALIZACION,
 )
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT
 from freecad.vdo.ui.box_constantes import ESQUINAS
 from freecad.vdo.ui.tema_iconos import obtener_svg_icon
 
@@ -76,7 +77,7 @@ class BoxConfigMixin:
             if hasattr(b_cfg, "to_dict"):
                 b_cfg = b_cfg.to_dict()
             b_activo = bool(b_cfg.get("activo", False))
-            w = float(b_cfg.get("ancho", cfg.get("ancho", 70.0)))
+            w = float(b_cfg.get("ancho", cfg.get("ancho", ANCHO_TIRA_DEFAULT)))
             d = float(b_cfg.get("distancia_al_canto",
                                b_cfg.get("offset_borde",
                                          cfg.get("offset", 0.0))))

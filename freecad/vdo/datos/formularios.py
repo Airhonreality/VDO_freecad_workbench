@@ -7,7 +7,7 @@ fila i de la rejilla del grupo.
 
 from freecad.vdo.core import frames as VDO_FR
 from freecad.vdo.core.aperturas import ETIQUETAS, SISTEMAS_APERTURA
-from freecad.vdo.core.defaults import ORIENTACIONES_VALIDAS
+from freecad.vdo.core.defaults import ESPESOR_DEFAULT, ORIENTACIONES_VALIDAS
 from freecad.vdo.core.facade_contract import (
     MONTAJE_EMBEBIDA,
     MONTAJE_PARCHE,
@@ -20,6 +20,7 @@ from freecad.vdo.core.module_props import ANCLAJE_LABELS, ANCLAJES
 from freecad.vdo.core.panel_core import RANGO_NUMERO_SURCOS
 from freecad.vdo.core.simbolos import SIMBOLO_MENOS
 from freecad.vdo.core.zocalo_core import RANGO_MEDIDA_POSITIVA
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT
 
 ITEMS_ANCLAJE = [(ANCLAJE_LABELS.get(a, a), a) for a in ANCLAJES]
 
@@ -72,7 +73,7 @@ ZOCALO_GRUPOS = (
          "sufijo": " mm",
          "tooltip": "Altura física del zócalo (por ejemplo 100 o 120 mm)."},
         {"tipo": "spin", "clave": "espesor", "etiqueta": "Espesor tablero (mm):",
-         "valor_defecto": 18, "rango": (1, 40), "sufijo": " mm",
+         "valor_defecto": ESPESOR_DEFAULT, "rango": (1, 40), "sufijo": " mm",
          "tooltip": "Espesor de las tiras de melamina del zócalo."},
     )),
     ("Separación y encuentros", (
@@ -203,7 +204,7 @@ PUERTA_BLOQUES = (
         {"tipo": "vdo_double_spin", "clave": "alto", "etiqueta": "Alto (H):",
          "valor_defecto": 100.0, "rango": (100, 2600), "decimales": 1, "sufijo": " mm"},
         {"tipo": "spin", "clave": "espesor", "etiqueta": "Espesor (mm):",
-         "valor_defecto": 18, "rango": (10, 50), "sufijo": " mm"},
+         "valor_defecto": ESPESOR_DEFAULT, "rango": (10, 50), "sufijo": " mm"},
     )),
     ("marco", "Marco común (mm)", (
         {"tipo": "vdo_double_spin", "clave": "marco", "etiqueta": "Ancho de marco:",
@@ -220,7 +221,8 @@ PUERTA_BLOQUES = (
          "tooltip": "Altura de cada balda, en mm, desde la cara interior inferior del vano, "
                     "separadas por ';' (p. ej. 300; 600). Vacío = sin baldas."},
         {"tipo": "vdo_double_spin", "clave": "espesor_balda", "etiqueta": "Espesor de balda:",
-         "valor_defecto": 18.0, "rango": (1, 100), "decimales": 1, "sufijo": " mm"},
+         "valor_defecto": float(ESPESOR_DEFAULT), "rango": (1, 100), "decimales": 1,
+         "sufijo": " mm"},
     )),
     ("apertura", "Sistema de apertura / fachada", (
         {"tipo": "combo", "clave": "apertura", "etiqueta": "Tipo:",
@@ -418,7 +420,7 @@ NESTING_ALGORITMO = (
 BOX_PANEL_MEDIDAS = (
     (
         {"tipo": "vdo_double_spin", "clave": "box_ancho",
-         "etiqueta": "Ancho tira (3px):", "valor_defecto": 70.0,
+         "etiqueta": "Ancho tira (3px):", "valor_defecto": ANCHO_TIRA_DEFAULT,
          "rango": (0.0, 1000.0), "decimales": 1, "sufijo": " mm",
          "tooltip": "Ancho del listón de reengrose (3px)."},
         {"tipo": "vdo_double_spin", "clave": "box_offset",

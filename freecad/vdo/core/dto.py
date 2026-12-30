@@ -10,6 +10,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from freecad.vdo.core.defaults import (
+    CAJON_ALTO_DEFAULT,
+    CAJON_FACHADA_DEFAULT,
+    CAJON_FONDO_DEFAULT,
+    CAJON_GROSOR_DEFAULT,
+    ESPESOR_DEFAULT,
+    FONDO_CALIBRE,
+)
 from freecad.vdo.datos.valores import BLUM_TANDEM, MELAMINA_ESTANDAR, OCULTA, TIRADOR
 
 
@@ -40,9 +48,9 @@ class CocoDTO:
     alto: float
     ancho: float
     fondo_modulo: float
-    espesor: float = 18.0
+    espesor: float = float(ESPESOR_DEFAULT)
     tiene_fondo: bool = True
-    calibre_fondo: float = 6.0
+    calibre_fondo: float = float(FONDO_CALIBRE)
     divisiones: str = ""
     reengroses: dict[str, Any] | None = None  # estructura por modulo, sin tipo fijo aqui
     rotacion: float = 0.0
@@ -63,7 +71,7 @@ class ZocaloDTO:
     ancho: float
     fondo: float
     alto_zocalo: float
-    espesor_tablero: float = 18.0
+    espesor_tablero: float = float(ESPESOR_DEFAULT)
     distancia_frente: float = 0.0
     distancia_costados: float = 0.0
     distancia_trasera: float = 0.0
@@ -87,10 +95,10 @@ class CajonDTO:
     prof_libre: float
     ancho_modulo: float
     alto_frente: float
-    alto_caja: float = 120.0
-    grosor_caja: float = 16.0
-    grosor_fondo: float = 6.0
-    grosor_fachada: float = 18.0
+    alto_caja: float = float(CAJON_ALTO_DEFAULT)
+    grosor_caja: float = float(CAJON_GROSOR_DEFAULT)
+    grosor_fondo: float = float(CAJON_FONDO_DEFAULT)
+    grosor_fachada: float = float(CAJON_FACHADA_DEFAULT)
     marca: str = BLUM_TANDEM
     longitud_guia: float = 0.0
     montaje_trasera: str = "entre_laterales"
@@ -113,7 +121,7 @@ class PuertaDTO:
     nombre: str
     ancho: float
     alto: float
-    espesor: float = 18.0
+    espesor: float = float(ESPESOR_DEFAULT)
     tipo_montaje: str = "parche"
     sistema_apertura: str = TIRADOR
     material_ref: str = MELAMINA_ESTANDAR

@@ -12,7 +12,7 @@ from freecad.vdo.core import defaults as VDO_D
 from freecad.vdo.core import module_props as VDO_MOD
 from freecad.vdo.core.helpers import _get_app, _get_part
 from freecad.vdo.core.zocalo_core import calcular_geometria_zocalo
-from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, MELAMINA_ESTANDAR
 
 
 class ZocaloFeature:
@@ -24,7 +24,7 @@ class ZocaloFeature:
         obj.addProperty("App::PropertyLength", "Fondo", "Dimensiones",
                         "Fondo total del mueble (mm)").Fondo = 580.0
         obj.addProperty("App::PropertyLength", "AltoZocalo", "Dimensiones",
-                        "Alto del zócalo (mm)").AltoZocalo = 100.0
+                        "Alto del zócalo (mm)").AltoZocalo = BASE_ALTURA_DEFAULT
         obj.addProperty("App::PropertyLength", "EspesorTablero", "Dimensiones",
                         "Espesor del tablero del zócalo (mm)"
                         ).EspesorTablero = VDO_D.ESPESOR_DEFAULT
@@ -145,7 +145,7 @@ def make_zocalo(doc: Any, configuracion: dict[str, Any]) -> Any | None:
 
     obj.Ancho = configuracion.get("ancho", 600.0)
     obj.Fondo = configuracion.get("fondo", 580.0)
-    obj.AltoZocalo = configuracion.get("alto_zocalo", 100.0)
+    obj.AltoZocalo = configuracion.get("alto_zocalo", BASE_ALTURA_DEFAULT)
     obj.EspesorTablero = configuracion.get(
         "espesor_tablero", VDO_D.ESPESOR_DEFAULT)
     obj.DistanciaFrente = configuracion.get("distancia_frente", 0.0)

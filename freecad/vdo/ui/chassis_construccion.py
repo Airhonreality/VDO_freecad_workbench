@@ -1,5 +1,6 @@
 """Construccion de interfaz y senales del chasis. Parte de ui/chassis_widget.py (M7, D-45)."""
 
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT
 from freecad.vdo.qt_compat import QtCore, QtWidgets
 from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.chassis_canvas import _VDOChassisCrossSectionCanvas
@@ -199,8 +200,8 @@ class ChassisConstruccionMixin:
     def _construir_pagina_zocalo(self):
         # Página Zócalo
         self.spin_altura_zocalo, self.spin_offset_zocalo = self._crear_pagina_parametros([
-            ("Altura zócalo:", (20.0, 300.0), 100.0),
-            ("Separación:", (0.0, 150.0), 50.0),
+            ("Altura zócalo:", (20.0, 300.0), BASE_ALTURA_DEFAULT),
+            ("Separación:", (0.0, 150.0), BASE_SEPARACION_FRENTE_DEFAULT),
         ])
 
     def _crear_pagina_parametros(self, filas):
@@ -248,6 +249,6 @@ class ChassisConstruccionMixin:
     def _construir_pagina_patas(self):
         # Página Patas
         self.spin_altura_patas, self.spin_offset_patas = self._crear_pagina_parametros([
-            ("Altura patas:", (50.0, 200.0), 100.0),
-            ("Retranqueo:", (0.0, 100.0), 50.0),
+            ("Altura patas:", (50.0, 200.0), BASE_ALTURA_DEFAULT),
+            ("Retranqueo:", (0.0, 100.0), BASE_SEPARACION_FRENTE_DEFAULT),
         ])

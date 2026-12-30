@@ -6,6 +6,7 @@ import logging
 from freecad.vdo.core import frames as VDO_FR
 from freecad.vdo.core.module_props import ANCLAJE_DEFAULT
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT
 from freecad.vdo.ui.qt import seleccionar_por_dato
 from freecad.vdo.ui.task_base import cerrar_dialogo
 
@@ -60,8 +61,8 @@ class CocoUnifiedValoresMixin:
                     },
                     "base": {
                         "estrategia": "zocalo",
-                        "altura": float(getattr(obj, "AltoZocalo", 100.0) or 100.0),
-                        "separacion_frente": float(getattr(obj, "DistanciaFrente", 50.0) or 50.0),
+                        "altura": float(getattr(obj, "AltoZocalo", BASE_ALTURA_DEFAULT) or BASE_ALTURA_DEFAULT),
+                        "separacion_frente": float(getattr(obj, "DistanciaFrente", BASE_SEPARACION_FRENTE_DEFAULT) or BASE_SEPARACION_FRENTE_DEFAULT),
                     }
                 }
             self.box_chassis.setChassisConfig(cfg)

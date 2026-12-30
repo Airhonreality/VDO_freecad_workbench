@@ -2,6 +2,7 @@
 
 from freecad.vdo.core import reengrose_modelo as VDO_RE_MODELO
 from freecad.vdo.core.simbolos import SIMBOLO_MENOS
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT
 from freecad.vdo.qt_compat import QtCore, QtWidgets
 from freecad.vdo.ui import tema_colores, tema_estilos
 from freecad.vdo.ui.fila_envolvente import FilaEnvolvente
@@ -16,7 +17,7 @@ class ReengroseConstruccionMixin:
     # -----------------------------------------------------------------
     # Construccion
     # -----------------------------------------------------------------
-    def _spin(self, valor=70.0, maximo=5000.0):
+    def _spin(self, valor=ANCHO_TIRA_DEFAULT, maximo=5000.0):
         spin = VDO_DoubleSpinBox()
         spin.setRange(0.0, maximo)
         spin.setDecimals(1)
@@ -81,7 +82,7 @@ class ReengroseConstruccionMixin:
             "independientes.")
         fila_medidas.addWidget(self.chk_uniforme)
         fila_medidas.addWidget(QtWidgets.QLabel("Ancho:"))
-        self.spin_ancho = self._spin(70.0)
+        self.spin_ancho = self._spin(ANCHO_TIRA_DEFAULT)
         self.spin_ancho.setToolTip(
             "Ancho de la tira. 70 mm es habitual para bisagras; "
             "100 mm para zocalos.")
@@ -227,7 +228,7 @@ class ReengroseConstruccionMixin:
             etiqueta = QtWidgets.QLabel(LABEL_BORDE[borde])
             tema_estilos.aplicar_estilo(etiqueta, tema_estilos.ESTILO_NEGRITA_11PX)
             grid.addWidget(etiqueta, 0, col)
-            ancho = self._spin(70.0)
+            ancho = self._spin(ANCHO_TIRA_DEFAULT)
             ancho.setMaximumWidth(96)
             offset = self._spin(0.0, 500.0)
             offset.setMaximumWidth(96)

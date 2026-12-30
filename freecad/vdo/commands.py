@@ -14,6 +14,7 @@ from typing import ClassVar
 import FreeCAD as App
 
 from freecad.vdo.core.aperturas import APERTURA_TIRADOR
+from freecad.vdo.core.defaults import ESPESOR_DEFAULT
 from freecad.vdo.core.errores import ParametroInvalido
 from freecad.vdo.core.paths import ruta_icono
 from freecad.vdo.core.view_base import _es_coco
@@ -198,7 +199,7 @@ class CmdPuerta(_ComandoCreacion):
         "vdo_vano_id": "",
         "ancho": 400.0,
         "alto": 700.0,
-        "espesor": 18,
+        "espesor": ESPESOR_DEFAULT,
         "pos_x": 0.0,
         "pos_y": 0.0,
         "pos_z": 0.0,

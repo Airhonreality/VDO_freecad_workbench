@@ -8,7 +8,9 @@ import FreeCAD as App
 from freecad.vdo.cad.documento import recalcular
 from freecad.vdo.cad.panel import leer_fresado
 from freecad.vdo.cad.propiedades import anadir_propiedad_texto, asignar_propiedades
+from freecad.vdo.core.defaults import ESPESOR_DEFAULT
 from freecad.vdo.core.panel_core import ROTULO_ANCHO, rotulo_largo
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_estilos
 from freecad.vdo.ui.inspector_paginas import (
@@ -131,11 +133,11 @@ class PaginaPieza(_PaginaBase):
             self.box_controller.setConfig({
                 "activo": True,
                 "uniforme": True,
-                "ancho_uniforme": 70.0,
+                "ancho_uniforme": ANCHO_TIRA_DEFAULT,
                 "distancia_uniforme": 0.0,
                 "espesor": espesor if espesor else None,
                 "bordes": {
-                    b: {"activo": True, "ancho": 70.0, "offset_borde": 0.0}
+                    b: {"activo": True, "ancho": ANCHO_TIRA_DEFAULT, "offset_borde": 0.0}
                     for b in ("frente", "fondo", "izquierda", "derecha")
                 },
             })
@@ -144,7 +146,7 @@ class PaginaPieza(_PaginaBase):
         """Carga las cotas de una pieza física a partir de un dict calculado."""
         largo = float(pieza.get("largo", 0.0))
         ancho = float(pieza.get("ancho", 0.0))
-        espesor = float(pieza.get("espesor", 18.0))
+        espesor = float(pieza.get("espesor", ESPESOR_DEFAULT))
         self.lbl_largo.setText(f"{largo:.1f}")
         self.lbl_ancho.setText(f"{ancho:.1f}")
         self.lbl_espesor.setText(f"{espesor:.1f}")

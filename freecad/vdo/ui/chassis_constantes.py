@@ -1,5 +1,7 @@
 """Constantes, tablas e iconos del chasis. Parte de ui/chassis_widget.py (M7, D-45)."""
 
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT
+
 
 # ----------------------------------------------------------------------
 # Iconografía Vectorial Lucide Embebida (SVG)
@@ -49,7 +51,7 @@ _ARQUETIPOS = {
             "inferior_izq": "lateral_domina",
             "inferior_der": "lateral_domina",
         },
-        "base": {"estrategia": "zocalo", "altura": 100.0, "separacion_frente": 50.0},
+        "base": {"estrategia": "zocalo", "altura": BASE_ALTURA_DEFAULT, "separacion_frente": BASE_SEPARACION_FRENTE_DEFAULT},
     },
     "Mesa": {
         "caras": {

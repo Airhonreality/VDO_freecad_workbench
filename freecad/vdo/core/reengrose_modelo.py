@@ -3,6 +3,7 @@ validadores de valor."""
 
 from collections.abc import Mapping, Sequence
 from typing import Any
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT
 
 
 class ReengroseError(ValueError):
@@ -68,7 +69,7 @@ class BordeConfig:
     encuentro_esquinas: str | None
     espesor: float | None
 
-    def __init__(self, activo: object = False, ancho: float | str = 70.0,
+    def __init__(self, activo: object = False, ancho: float | str = ANCHO_TIRA_DEFAULT,
                  distancia_al_canto: float | str | None = None,
                  largo_tira: str = LARGO_TIRA_DEFAULT, espesor: float | None = None,
                  encuentro_esquinas: str | None = None,
@@ -110,7 +111,7 @@ class BordeConfig:
         datos = datos or {}
         return cls(
             activo=datos.get("activo", False),
-            ancho=datos.get("ancho", 70.0),
+            ancho=datos.get("ancho", ANCHO_TIRA_DEFAULT),
             distancia_al_canto=datos.get("distancia_al_canto"),
             largo_tira=datos.get("largo_tira", LARGO_TIRA_DEFAULT),
             espesor=datos.get("espesor"),
@@ -177,7 +178,7 @@ PROPS = {
 DEFAULTS: dict[str, Any] = {
     "activo": False,
     "orientacion": "paralela",
-    "ancho": 70.0,
+    "ancho": ANCHO_TIRA_DEFAULT,
     "espesor": None,
     "cara": "cara_a",
     "alineacion_profundidad": "frente",

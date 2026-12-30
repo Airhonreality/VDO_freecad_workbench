@@ -24,7 +24,7 @@ from freecad.vdo.core.panel_core import (
     matriz_orientacion,
     validar_fresado,
 )
-from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT, MELAMINA_ESTANDAR
 
 # (nombre, tipo, descripción, valor por defecto, opciones o None)
 _PROPS_REENGROSE = (
@@ -34,7 +34,7 @@ _PROPS_REENGROSE = (
      "Paralela al largo del panel o transversal cruzando el ancho",
      "paralela", VDO_RE_MODELO.ORIENTACIONES),
     ("VDO_Reengrose_Ancho", "App::PropertyLength",
-     "Ancho de la tira de refuerzo en mm", 70.0, None),
+     "Ancho de la tira de refuerzo en mm", ANCHO_TIRA_DEFAULT, None),
     ("VDO_Reengrose_Espesor", "App::PropertyLength",
      "Espesor de la tira; 0 usa el espesor del panel base", 0.0, None),
     ("VDO_Reengrose_Cara", "App::PropertyEnumeration",

@@ -17,7 +17,11 @@ from freecad.vdo.core.layout_matriz import Layout
 from freecad.vdo.core.layout_modelo import AXIS_X, Track
 from freecad.vdo.core.layout_resolucion import resolve_layout
 from freecad.vdo.core.simbolos import SIMBOLO_MULTIPLICAR
-from freecad.vdo.datos.valores import MELAMINA_ESTANDAR
+from freecad.vdo.datos.valores import (
+    BASE_SEPARACION_FRENTE_DEFAULT,
+    MELAMINA_ESTANDAR,
+    ZOCALO_DISTANCIA_TRASERA_DEFAULT,
+)
 
 
 class ZocaloError(ValueError):
@@ -304,9 +308,9 @@ def _resumen_zocalo(
 def calcular_geometria_zocalo(
     # Any: parametros de usuario, validados en _validar_parametros.
     ancho: Any, fondo: Any, alto_zocalo: Any, espesor_tablero: Any,
-    distancia_frente: Any = 50.0,
+    distancia_frente: Any = BASE_SEPARACION_FRENTE_DEFAULT,
     distancia_costados: Any = 0.0,
-    distancia_trasera: Any = 20.0,
+    distancia_trasera: Any = ZOCALO_DISTANCIA_TRASERA_DEFAULT,
     tiene_trasera: Any = True,
     amarres_intermedios: Any = 0,
     material_ref: str = MELAMINA_ESTANDAR,

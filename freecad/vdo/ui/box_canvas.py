@@ -1,6 +1,7 @@
 """Canvas concentrico gestaltico. Parte de ui/box_controller.py (M7, D-44)."""
 
 from freecad.vdo.core import reengrose_modelo as VDO_RE_MODELO
+from freecad.vdo.datos.valores import ANCHO_TIRA_DEFAULT
 from freecad.vdo.qt_compat import QtCore, QtGui, QtWidgets
 from freecad.vdo.ui import tema_colores
 from freecad.vdo.ui.box_constantes import _SEGMENTO_MARGEN_SEL, ESQUINAS
@@ -25,7 +26,7 @@ class _VDOConcentricCenterCanvas(QtWidgets.QWidget):
             QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Expanding)
         self.setMouseTracking(True)
         self.activos = {b: False for b in VDO_RE_MODELO.BORDES_2D}
-        self.valores = {b: {"ancho": 70.0, "offset": 0.0} for b in VDO_RE_MODELO.BORDES_2D}
+        self.valores = {b: {"ancho": ANCHO_TIRA_DEFAULT, "offset": 0.0} for b in VDO_RE_MODELO.BORDES_2D}
         self.esquinas = {e: "vertical_domina" for e in ESQUINAS}
         self.margen_sel = "frente"
 

@@ -1,6 +1,7 @@
 """API publica de configuracion del chasis. Parte de ui/chassis_widget.py (M7, D-45)."""
 
 
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT
 from freecad.vdo.ui.chassis_constantes import (
     CARAS,
     ENCUENTROS,
@@ -56,8 +57,8 @@ class ChassisConfigMixin:
             },
             "base": {
                 "estrategia": self._base.get("estrategia", "zocalo"),
-                "altura": float(self._base.get("altura", 100.0)),
-                "separacion_frente": float(self._base.get("separacion_frente", 50.0)),
+                "altura": float(self._base.get("altura", BASE_ALTURA_DEFAULT)),
+                "separacion_frente": float(self._base.get("separacion_frente", BASE_SEPARACION_FRENTE_DEFAULT)),
             }
         }
 

@@ -17,3 +17,12 @@ DELTA_TELESCOPICA = 25.4
 # comando; son defaults distintos a propósito y la discrepancia queda pendiente de decisión
 # del usuario.
 ALTO_CAJA_COCO = 90.0
+
+# Base del chasis (zócalo o patas): altura y separación frente por defecto, en mm.
+# Son los mismos valores que usa el zócalo del núcleo.
+BASE_ALTURA_DEFAULT = 100.0
+BASE_SEPARACION_FRENTE_DEFAULT = 50.0
+# Ancho por defecto de la tira de refuerzo / reengrose, en mm.
+ANCHO_TIRA_DEFAULT = 70.0
+# Distancia trasera por defecto del zócalo del núcleo, en mm.
+ZOCALO_DISTANCIA_TRASERA_DEFAULT = 20.0

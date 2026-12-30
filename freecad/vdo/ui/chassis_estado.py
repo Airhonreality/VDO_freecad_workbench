@@ -1,6 +1,7 @@
 """Sincronizacion visual del chasis con su estado. Parte de ui/chassis_widget.py (M7, D-45)."""
 
 
+from freecad.vdo.datos.valores import BASE_ALTURA_DEFAULT, BASE_SEPARACION_FRENTE_DEFAULT
 from freecad.vdo.ui.chassis_constantes import (
     ENCUENTRO_LABELS,
     ENCUENTRO_TOOLTIPS,
@@ -77,13 +78,13 @@ class ChassisEstadoMixin:
         self.spin_offset_patas.blockSignals(True)
 
         if estrategia == "zocalo":
-            self.spin_altura_zocalo.setValue(float(self._base.get("altura", 100.0)))
-            self.spin_offset_zocalo.setValue(float(self._base.get("separacion_frente", 50.0)))
+            self.spin_altura_zocalo.setValue(float(self._base.get("altura", BASE_ALTURA_DEFAULT)))
+            self.spin_offset_zocalo.setValue(float(self._base.get("separacion_frente", BASE_SEPARACION_FRENTE_DEFAULT)))
         elif estrategia == "suspendido":
             self.spin_despegue_piso.setValue(float(self._base.get("altura", 300.0)))
         elif estrategia == "patas":
-            self.spin_altura_patas.setValue(float(self._base.get("altura", 100.0)))
-            self.spin_offset_patas.setValue(float(self._base.get("separacion_frente", 50.0)))
+            self.spin_altura_patas.setValue(float(self._base.get("altura", BASE_ALTURA_DEFAULT)))
+            self.spin_offset_patas.setValue(float(self._base.get("separacion_frente", BASE_SEPARACION_FRENTE_DEFAULT)))
 
         self.spin_altura_zocalo.blockSignals(False)
         self.spin_offset_zocalo.blockSignals(False)
